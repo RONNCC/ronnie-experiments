@@ -1,0 +1,535 @@
+{
+ "turns": [
+  {
+   "n": 1,
+   "id": "open",
+   "phase": "Clarify",
+   "timeHint": "0:00-2:00",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "Thanks for making the time. Here is the prompt. Design an AI agent that handles prior authorizations for a health system's specialty pharmacy, from the moment a prescription is written to the payer's decision. Think of a GLP-1 weight-loss drug or a biologic for an autoimmune disease. We have about 45 to 55 minutes. Where do you want to start?",
+   "candidate": "Before I start: I have not built in healthcare, so I will state my assumptions out loud and ask you to correct them. That is the fastest way for us both to use the hour.\n\nMy plan: clarify, requirements and numbers, a v0 I could ship in a month, then evolve it stage by stage as problems show up, with evaluation and safety built in from the start. I will finish with what I would build first.\n\nMy restatement: a **prior authorization (PA)** means the insurer must approve a drug before it pays. Today a pharmacy specialist reads the chart, finds the insurer's rules, fills forms, submits and chases the answer. The agent prepares and tracks that work, and a pharmacist stays accountable for the decision. I assume provider-side, since you sell to health-system pharmacy teams.\n\nQuestions:\n- Who is the user, and who signs the submission?\n- Which drugs, and which type of insurance benefit?\n- What volume, and how many **EHR** (electronic health record) systems?\n- What does 'done' mean?\n- How autonomous may the agent be?\n- How do you measure success today?\n\nIf you would rather I assume: pharmacist signs, a few thousand cases a month, mostly one big EHR vendor.",
+   "why": "At staff level the first two minutes set the whole interview. A senior candidate asks good questions and waits; a staff candidate runs the interview: admits the domain gap once, turns it into a process (assumptions stated, interviewer invited to correct them), shows the shape of the hour, and commits to defaults so the conversation never stalls. Each question changes a design decision (user, benefit type, volume, EHR, definition of done, autonomy, success metric).",
+   "probing": "Can the candidate manage the interview itself (scope, time, defaults) instead of waiting to be led, and name the design decisions that depend on each answer?",
+   "pitfalls": [
+    "Starting to draw boxes and naming an LLM or a vector database before the problem is understood.",
+    "Pretending to know the domain, then getting a basic fact wrong.",
+    "Asking a long list of questions with no stated defaults, so the interviewer has to do the design work.",
+    "Never asking who signs the submission or how autonomous the agent may be."
+   ]
+  },
+  {
+   "n": 2,
+   "id": "reqs",
+   "phase": "Requirements",
+   "timeHint": "2:00-4:30",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "Good questions. My answers. Users are pharmacists and pharmacy technicians in a central specialty pharmacy that serves a health system of about ten hospitals. Drugs are GLP-1s and biologics, under both the pharmacy benefit and the medical benefit, so a mix. Volume is about 6,000 PA cases a month for this system, and we would run many health systems. The EHR is mostly Epic, with one site on Oracle. 'Done' means the payer has decided and the order is either unblocked or being appealed. The pharmacist decides; you can argue otherwise. Leadership cares about turnaround and denials, pharmacists about minutes of rework. So, what are your requirements?",
+   "candidate": "Thank you. I will write the functional scope first, then the things I will not build.\n\n**Functional:**\n1. Detect whether a new order needs PA at all, and stop early if it does not.\n2. Gather evidence from the chart, including scanned and faxed documents.\n3. Compare the evidence to the payer's criteria and show each criterion as met, not met or unknown.\n4. Prepare the submission, and have a pharmacist approve it before it leaves.\n5. Submit through whatever channel that payer accepts, track status, handle requests for more information, and draft appeals for denials.\n\n**Non-goals, to confirm:** the agent never decides medical necessity, never changes the prescription, and we do not build payer-side review tools.\n\n**Outcomes:** fewer pharmacist minutes per case, faster time to decision, fewer denials, and zero wrong submissions. I rank 'zero wrong submissions' above speed, because a false statement in a submission is worse than a slow submission. That ranking will drive many later choices.\n\nIs that the right scope?",
+   "why": "Requirements are stated as capabilities, a boundary and a ranked outcome list. The key staff-level move is the explicit ranking (correctness over speed) and the non-goal 'agent never decides medical necessity', which is both a safety stance and a scope cut. Nice to know, not required: this matches how provider-side vendors describe themselves, assistive with a pharmacist decision, and it keeps the product away from the payer-side 'AI denies care' controversy.",
+   "probing": "Can the candidate turn an answer dump into a crisp scope, and do they state what they will not build and what they will trade away?",
+   "pitfalls": [
+    "Echoing the interviewer's answers back as a feature list with no priorities.",
+    "No non-goals, so the agent drifts into deciding care.",
+    "Treating speed as the only outcome."
+   ]
+  },
+  {
+   "n": 3,
+   "id": "nfrs",
+   "phase": "Requirements",
+   "timeHint": "4:30-6:00",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "That is the scope I had in mind. Which non-functional requirements will shape the architecture most? Please pick and rank them, not list all of them.",
+   "candidate": "I will rank five, and say what each forces.\n\n1. **Correctness and traceability.** Every statement in a submission must point to a place in the chart. That forces cited extraction and an audit trail.\n2. **Durability.** A case lives for days and waits on humans and payers. That forces durable workflow state, timers and safe retries, not an in-memory loop.\n3. **Safety of patient data.** Patient health information (PHI) is regulated, and vendors that touch it sign a **BAA**, a business associate agreement. That forces one controlled path for model calls and minimal data sent to them.\n4. **Auditability and configurable autonomy.** Customers must be able to show who approved what, and dial automation up or down per rule.\n5. **Integration reality.** Many EHRs, many payer channels (web portal, fax, electronic network). Adapters and per-tenant configuration.\n\nLatency is lower in my ranking than people expect. Payers take hours to days, so the agent does not need to be fast in milliseconds. It needs to be **prompt enough that the pharmacist is never waiting on it**, which I would set as case preparation in under ten minutes for 95 percent of cases, and the review screen loading in about two seconds.\n\nThe real service-level objective is **never missing a payer deadline**.",
+   "why": "The candidate ranks, which signals judgment, and for each requirement names the architectural consequence. The statement that latency is a weak driver but missed deadlines are the real SLO shows the candidate has understood the shape of the workload (long-running, human and payer paced) rather than defaulting to a request/response mindset.",
+   "probing": "Can the candidate rank requirements and connect each to a concrete design consequence? Do they understand that this is a long-running workflow problem?",
+   "pitfalls": [
+    "Listing every NFR with no ranking.",
+    "Demanding sub-second latency for a process that takes days.",
+    "Leaving out data privacy because 'we will deal with that later'."
+   ]
+  },
+  {
+   "n": 4,
+   "id": "autonomy",
+   "phase": "Requirements",
+   "timeHint": "6:00-7:30",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "You keep saying a pharmacist signs. Is that a permanent design rule, or a launch constraint? Imagine a customer asks you to auto-submit the routine cases.",
+   "candidate": "I would treat it as **a dial, not a rule**. My assumption is that the first launch is 'pharmacist approves every submission', and the system is built so that stays true by default while allowing the dial to turn later.\n\nHow I would build the dial:\n- The **approval is an explicit step in the workflow** that waits for a signal. Auto-submit is the same step with a policy that says 'no human needed for this case'. No rewrite.\n- The policy is **configuration per customer, per payer, per drug**, and it defaults to human approval.\n- A case becomes eligible for auto-submit only with evidence: a high agreement rate between the agent and pharmacists on that exact slice, low risk, and a customer opt-in.\n- There is a **kill switch**, and a random sample of automated cases is still reviewed.\n\nThe tradeoff is that autonomy earns its way in slowly, which delays the savings. I accept that, because the first wrong automated submission would cost more trust than months of savings buy.\n\nI would say this plainly to customers: assistive first, autonomous by slice when the data supports it.",
+   "why": "The candidate refuses the false binary and shows that the dial is an architectural property: an approval gate that is a workflow step plus a policy object. Tying eligibility to measured agreement per slice is how autonomy is earned. The explicit tradeoff (slower savings for trust) is what a staff engineer should articulate. Latent says its agents operate with oversight from pharmacy teams and describes an autonomous PA agent as in development, so a dial matches their stated direction.",
+   "probing": "Can the candidate design for a human-in-the-loop requirement that will change over time, instead of hard-coding either extreme?",
+   "pitfalls": [
+    "Hard-coding 'human approves everything' in the workflow so autonomy needs a rewrite.",
+    "Promising full autonomy because the model is accurate on average.",
+    "No evidence criteria or kill switch for turning automation on."
+   ]
+  },
+  {
+   "n": 5,
+   "id": "estimates-volume",
+   "phase": "Estimates",
+   "timeHint": "7:30-9:30",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "Put some numbers on it. How many cases, how big is the data, and what does that tell you about the architecture?",
+   "candidate": "All my assumption, so please say if any is far off.\n\n**Cases.** 6,000 a month for one health system is about 300 per business day, about 40 an hour, under one every minute on average. If we serve 50 health systems, that is roughly 15,000 cases a day, around 0.5 a second during working hours. Even with Monday-morning bursts of 5x, that is a few cases a second. **It is not a requests-per-second problem.** It is a durable workflow and cost problem.\n\n**Data per case.** A chart for a specialty drug is maybe 100 pages typical and 300 or more in the tail, partly scanned. At roughly 500 tokens a page, that is **50,000 to 65,000 tokens typical** and up to 200,000 in the tail.\n\n**Storage.** 15,000 cases a day with about 5 MB each is 75 GB a day of documents and derived text, so tens of terabytes a year, in object storage with encryption and a retention policy.\n\n**Concurrent open cases.** If a case lives five days on average, that is about 75,000 open workflows at 15,000 a day. That is the number that sizes the workflow engine.\n\nSo my architecture bias is: queues and durable state, cheap storage, per-tenant isolation, and careful model cost.",
+   "why": "A staff answer converts raw numbers into architecture. The sizing number is open workflows (arrival rate times lifetime, Little's law), not QPS. It separates typical from tail document size, names storage and retention, and flags every number as an assumption with an invitation to correct it. The 6,000 a month is the interviewer's figure; the derivation is what scores. Nice to know: Latent's public material cites a customer at roughly 6,700 PAs a month and a network of about 5.8 million medication 'journeys' a year (company claims, unaudited), so the order of magnitude is right.",
+   "probing": "Back-of-envelope fluency, and whether the candidate derives the sizing quantity (open workflows) rather than quoting QPS.",
+   "pitfalls": [
+    "Quoting peak QPS as the main sizing number.",
+    "Giving numbers without stating they are assumptions.",
+    "Ignoring the tail of very large charts."
+   ]
+  },
+  {
+   "n": 6,
+   "id": "estimates-cost",
+   "phase": "Estimates",
+   "timeHint": "9:30-11:00",
+   "stage": 0,
+   "stageTitle": "Problem framing: who is involved",
+   "interviewer": "And the money. What does a case cost to run in model spend, and does that make sense compared with the human time it replaces?",
+   "candidate": "My assumptions, using list prices as of November 2026: a small model (Haiku-class) at $0.10 per million input tokens and $0.50 output, a mid-tier model (Sonnet-class) at $2 and $10. Prices change, so they live in config.\n\n**Per case, for a 65,000-token chart (about 100 pages):**\n- Classify and segment all pages on the small model: **about 1 cent**.\n- Per-criterion extraction on the mid-tier, about 10 criteria at 8k tokens: 80k in, 5k out, **about 21 cents**. Caching the shared chart prefix cuts this.\n- Verifier, small model: **under 1 cent**. Packet draft, mid-tier: **about 5 cents**.\n- Full-context second pass on the roughly 20% of cases with unknowns, averaged: **about 3 cents**.\n- Portal browser agent, 30 to 60 steps: **10 cents to a dollar**, the most variable item.\n\n**Core reasoning is about 30 cents. My planning range is $0.30 to $1.50 per case**, covering retries, long charts and the portal agent.\n\n**Human time today:** about 20 minutes at a loaded $30 an hour, **roughly $10**. Target: about 5 minutes of review.\n\nSo model cost is **3 to 15 percent** of the labour it replaces. Review time, integrations and portal upkeep cost more. The real risk is the tail: giant charts, retry loops, unbounded agent steps, so I set a **hard budget per case**.",
+   "why": "The candidate derives per-step costs from stated list prices (Haiku 5.5 $0.10 in and $0.50 out, Sonnet 5.5 $2 and $10, per million tokens, November 2026), shows model spend is minor against labour, then identifies where the real costs and the real risk are (tail cases, unbounded loops, integration upkeep). A senior answer stops at 'cheap'; a staff answer ends with a design rule (per-case budgets). Prices are labelled as list prices and will date; the structure of the estimate is what scores.",
+   "probing": "Unit economics: can the candidate compare cost per case to value per case and find the true cost drivers?",
+   "pitfalls": [
+    "Saying 'LLM cost is negligible' with no numbers.",
+    "Ignoring the cost of retries and agent loops.",
+    "Comparing only to model cost, not to the human time saved."
+   ]
+  },
+  {
+   "n": 7,
+   "id": "v0",
+   "phase": "High-level design",
+   "timeHint": "11:00-14:00",
+   "stage": 1,
+   "stageTitle": "v0 skeleton: one LLM call, human submits",
+   "interviewer": "Good. Now draw me a v0 you could ship in about a month, to real users, safely. I want to see the smallest end-to-end loop, and what you deliberately leave out.",
+   "candidate": "The smallest loop that produces real data, left to right on the diagram:\n\n1. An **order event** from the EHR, which is the electronic record system, arrives at an **intake service**. It creates a **case** in a **Postgres case store**.\n2. One **agent step**: a single LLM call that gets the order and the chart text and returns a draft packet as structured JSON, with a list of what it could not find.\n3. A **reviewer UI**: a worklist of cases with the draft, which a specialist edits and approves.\n4. **Manual submission.** The specialist copies the approved draft into the payer portal or fax. I deliberately build **no submission automation** yet.\n\nWhat I leave out on purpose: payer-rule lookup, OCR (text recognition for scanned pages), durable workflows, auto-submit, appeals. Each is a stage later, forced by a measured problem.\n\nWhat I do build on day one, because it is cheap now and impossible to retrofit: every case, prompt, model output, reviewer edit and final outcome is **logged against a case id**. That log becomes the evaluation set.\n\nTradeoff: v0 will be wrong in obvious ways. That is the point. It is safe because a human reads and submits every packet, and it teaches us which failures matter first.",
+   "why": "The staff-level move is to choose a v0 that is safe (human submits everything) and generative of data (every interaction logged for the later gold set), then to name what is excluded and why. Starting with manual submission avoids the hardest integration risk while still saving the preparation time, which is where most minutes go.",
+   "probing": "Scoping discipline: can the candidate cut to a shippable, safe slice that teaches them the most, and do they know what must be built on day one?",
+   "pitfalls": [
+    "Designing the final architecture as v0.",
+    "A v0 that auto-submits.",
+    "No logging of outcomes, so the evaluation set can never be built later.",
+    "A v0 so thin that it has no user value."
+   ]
+  },
+  {
+   "n": 8,
+   "id": "v0-data",
+   "phase": "High-level design",
+   "timeHint": "14:00-15:30",
+   "stage": 1,
+   "stageTitle": "v0 skeleton: one LLM call, human submits",
+   "interviewer": "Walk me through the data model of a case. What is in it, and what do you refuse to store?",
+   "candidate": "A **case** is the unit of work, keyed by a tenant id plus the order id from the EHR, so a duplicate order event cannot create a second case.\n\nCore tables, simplified:\n- **case:** tenant, order id, patient reference, drug, payer and plan, status, deadlines, current policy version once known.\n- **case_event:** an append-only log of everything that happened: state changes, model calls, human actions, payer responses. Status is derived from this, which makes audit and replay easy.\n- **document:** each chart or fax document, with a pointer to encrypted object storage, page count, and source.\n- **fact:** later stage, an extracted value with its source citations.\n- **submission:** channel, idempotency key, payer reference number, payload version.\n\nDecisions:\n- **Patient identity** is an opaque id plus fields fetched on demand. I do not copy more of the chart than needed, which is the **minimum necessary** principle.\n- **Tenant id on every row**, with row-level isolation in Postgres from the start.\n- Large files live in object storage, not the database.\n- I refuse to store free-form copies of PHI in logs or error trackers. Logs carry ids only.\n\nTradeoff: an event log is more work than a status column, but it pays off in every later stage: audit, replay, evaluation and debugging.",
+   "why": "A short, concrete data model with the three decisions that are expensive to change later: idempotent case key, append-only event log, and tenant id on every row. Minimum-necessary storage and 'no PHI in logs' are stated as design rules rather than compliance afterthoughts.",
+   "probing": "Does the candidate think about idempotency, auditability and tenancy at the schema level, before they become problems?",
+   "pitfalls": [
+    "A single mutable status column with no history.",
+    "Copying the entire chart into the case record.",
+    "No tenant id, planning to add multi-tenancy later."
+   ]
+  },
+  {
+   "n": 9,
+   "id": "coverage",
+   "phase": "High-level design",
+   "timeHint": "15:30-17:00",
+   "stage": 2,
+   "stageTitle": "Coverage check: does this even need PA?",
+   "interviewer": "Suppose v0 has been live on real cases for a month. What is the first thing you would expect to go wrong, and what do you add?",
+   "candidate": "My prediction, and please correct me: a large share of orders **do not need a PA at all**. Whether one is needed depends on the insurer, the plan, the drug, and sometimes the dose or the site of care. v0 drafts a packet for every order, so specialists waste time on cases that never needed one, and miss the quiet ones that did.\n\nSo the first addition is a **coverage check** before the agent does anything expensive. It sits between the case store and the agent step on the diagram.\n\nWhat it does:\n1. Resolves the patient's **insurance plan** and the drug.\n2. Looks up a **coverage rules** store: formulary status, PA lists, plan quirks, with the source and date of each rule.\n3. Returns one of three answers: **needs PA**, **does not**, or **unknown**.\n\nUnknown is a **first-class result**, not an error. Unknown cases go to a person with the question 'please confirm', and I record the answer, which improves the rules.\n\nTradeoff: a wrong 'no PA needed' is costly, because the claim is denied later and delays the patient. So the check is conservative: when in doubt, proceed or ask. I also keep the evidence of the check on the case.",
+   "why": "The candidate predicts the failure from first principles (most work is wasted on cases that need nothing), puts the cheapest, highest-leverage filter first, and designs for uncertainty with three-valued logic and an explicit asymmetry of errors. Nice to know, not required: payers publish lists of what needs PA, and a standard exists for the electronic check at order time, but coverage varies by plan and is not universal.",
+   "probing": "Does the candidate sequence work by value (cheap filters first) and treat uncertainty as a state instead of forcing a boolean?",
+   "pitfalls": [
+    "A boolean 'needs PA' with no unknown state.",
+    "Asking the LLM to guess coverage from the chart.",
+    "No recorded provenance for the answer."
+   ]
+  },
+  {
+   "n": 10,
+   "id": "coverage-rules",
+   "phase": "High-level design",
+   "timeHint": "17:00-18:30",
+   "stage": 2,
+   "stageTitle": "Coverage check: does this even need PA?",
+   "interviewer": "Where do the coverage rules come from? What if a payer has no API at all, and how stale can the rules get before they hurt?",
+   "candidate": "I would use **several sources, ranked by trust**, and keep the source on every answer.\n\n1. **An electronic coverage check from the EHR or payer**, where the payer supports one. It is real-time and authoritative, but not universal, and I would ask you which payers support it for your customers.\n2. **Published payer lists and formularies**, ingested on a schedule with a hash of the document, so I notice changes.\n3. **Learned history**: previous cases for the same plan and drug, with their outcomes.\n4. **A human confirmation**, recorded when the first three disagree or are missing.\n\nEach answer carries a **time-to-live**, tuned per payer by how often the payer changes things. Past it, the answer degrades to unknown instead of being trusted.\n\nIf a payer has no API and no clear list, the honest design is: the rules store says unknown, a specialist confirms, the answer is stored with provenance, and we **watch how often that payer needs human help**. That ranks which payer integrations are worth building. I would not try to scrape or guess my way to certainty.\n\nThe system stays correct under staleness because **uncertainty is allowed to propagate**, not because the rules are perfect.",
+   "why": "The candidate ranks sources by trust, attaches provenance and expiry, and turns the 'no API' case into a prioritisation signal. Asking the interviewer which payers support electronic checks is the 'ask the interviewer to confirm domain facts' move.",
+   "probing": "Handling messy external knowledge: provenance, decay and graceful degradation.",
+   "pitfalls": [
+    "Assuming every payer has an API.",
+    "Caching rules with no expiry.",
+    "Scraping payer sites without noting reliability and permission issues."
+   ]
+  },
+  {
+   "n": 11,
+   "id": "chart",
+   "phase": "Deep dive",
+   "timeHint": "18:30-20:30",
+   "stage": 3,
+   "stageTitle": "Chart evidence with citations",
+   "interviewer": "Now the chart. It is a mix of coded data, free-text notes, and scanned or faxed documents from outside providers, often a hundred pages or more. Take me through how the agent gets the evidence it needs.",
+   "candidate": "I will break it into ingest, index, and extract, and show it on the diagram as new boxes between the EHR and the agent.\n\n**Ingest.** A **chart connector** pulls structured data over **FHIR**, the standard web interface for health records: diagnoses, medications, lab results. It also pulls notes and document references. Older hospital systems send HL7 version 2 messages for events, which I would also listen to. Everything is normalised into one internal chart model, so the rest of the system is EHR-agnostic.\n\n**Documents.** Scans and faxes go through **OCR** and a document parser that records, for every piece of text, **document, page and position**. I classify each document, for example 'clinic note', 'lab report', 'outside letter', and I check that every page is accounted for.\n\n**Index.** Chunks go into a **retrieval index** that combines keyword and meaning-based search, partitioned per tenant.\n\n**Extract.** For each question the policy asks, retrieve the best few pages and have a model extract a **fact with citations** to source spans.\n\nThe decision I care about most: **every fact keeps a pointer to where it came from**. That pointer is what lets a pharmacist verify in seconds.",
+   "why": "The answer names the pipeline in stages, normalises across EHRs behind a canonical model, and sets the one invariant that makes the product trustworthy: every fact carries a citation to a source span. Acronyms are defined as used. Choosing retrieve-then-read over reading everything sets up the cost and minimum-necessary arguments.",
+   "probing": "Can the candidate design a document pipeline for messy inputs, and do they establish provenance as an invariant from the start?",
+   "pitfalls": [
+    "Sending the entire chart to a model in one prompt.",
+    "Only using structured data, missing the notes where the evidence lives.",
+    "Facts with no source pointer.",
+    "Coupling the rest of the system directly to one EHR's data format."
+   ]
+  },
+  {
+   "n": 12,
+   "id": "chart-ocr",
+   "phase": "Deep dive",
+   "timeHint": "20:30-22:30",
+   "stage": 3,
+   "stageTitle": "Chart evidence with citations",
+   "interviewer": "Make it concrete. A 300-page chart, half of it a fax. The criterion asks: 'has the patient tried and failed two other drugs?' How does the system find that answer, reliably, in a reasonable time?",
+   "candidate": "I use **retrieve, then read, then check**, instead of reading all 300 pages.\n\n1. **Segment and label.** Cheap pass: split the pile into documents, classify each, extract date and author. I check the invariant that **every page is assigned exactly once**. A dropped page is a silent failure.\n2. **Retrieve per criterion.** For 'tried two other drugs', search the medication list, the clinic notes and the pharmacy history. I mix keyword search, which is good for drug names, with meaning-based search, which is good for paraphrases ('stopped due to side effects'). Add filters by date and document type.\n3. **Read the shortlist** with a stronger model: the ten best pages, not three hundred. It returns the answer, **quoted spans with page and position**, and a confidence.\n4. **Fallback.** If the answer is unknown or low-confidence, run a wider, more expensive pass, or ask a human.\n\nOCR on poor faxes is the weak link. I keep the **original page image** for the reviewer, run a vision-capable model on low-confidence pages, and never hide that a page was hard to read.\n\nLatency: segmentation and OCR run when the case opens, in the background, so criteria questions hit a warm index. Target: a few seconds per criterion.",
+   "why": "The candidate lays out a concrete, cost-aware retrieval pipeline with the key invariants (page coverage, citations), the right retrieval mix, a fallback ladder, and a sensible latency design (precompute). Honest handling of OCR weakness, with the original image preserved for the human, is the kind of operational detail that scores.",
+   "probing": "Practical retrieval engineering on messy documents, including failure handling.",
+   "pitfalls": [
+    "Pure embedding search for drug names and exact values.",
+    "No handling of unreadable pages.",
+    "Running OCR on demand when the reviewer opens the case."
+   ]
+  },
+  {
+   "n": 13,
+   "id": "evidence-cites",
+   "phase": "Deep dive",
+   "timeHint": "22:30-24:00",
+   "stage": 3,
+   "stageTitle": "Chart evidence with citations",
+   "interviewer": "Models make things up. In this domain a made-up fact in a submission is serious. What stops it?",
+   "candidate": "Layers, and the first one is the architecture: **the model never writes facts into the packet freely. It extracts facts, and each fact must carry a citation.**\n\n1. **Structured output.** A fact is a record: the value, a normalised code if there is one, the date, and one or more **source spans** (document, page, position).\n2. **Verifier.** A separate step re-reads each cited span and checks that it really supports the claim. For numbers and dates it is mostly a **deterministic match**: the value must appear in the span. For meaning, a small model checks entailment. On the diagram that is the citation verifier next to the extractor.\n3. **Un-cited means dropped.** A fact without a verified citation cannot enter the packet. If it is critical, it becomes 'unknown' and a task.\n4. **Free text is constrained.** Any narrative, such as a letter of medical necessity, is built from verified facts and flagged where it adds anything else.\n5. **Reviewer UI** shows the cited text beside each claim.\n\nResidual risk: a citation can be real but misread, for example a negation. I measure **citation faithfulness** on the gold set and sample real cases for audit.\n\nThe target is the unsupported-claim rate in submitted packets, and I would aim for as close to zero as I can measure.",
+   "why": "This is the key grounding mechanism. The candidate separates extraction from verification, uses deterministic checks where possible, drops uncited facts by construction, and names the residual risk (misread negation) and how it is measured. The metric 'unsupported-claim rate' is the safety outcome.",
+   "probing": "Depth on hallucination mitigation: defence in depth and honest residual risk.",
+   "pitfalls": [
+    "'We tell the model not to hallucinate.'",
+    "Using the same model call to generate and to verify.",
+    "Citations that point to a whole document, not a span."
+   ]
+  },
+  {
+   "n": 14,
+   "id": "policy",
+   "phase": "Deep dive",
+   "timeHint": "24:00-26:00",
+   "stage": 4,
+   "stageTitle": "Policy knowledge: criteria as checklists",
+   "interviewer": "So the system has cited facts. Now the insurer's rules. Each payer publishes a policy for each drug, as long documents that change. How does the agent decide whether the evidence satisfies the policy?",
+   "candidate": "I would **compile policies into checklists ahead of time**, and **evaluate the checklist in plain code**. The model answers small questions, and does not make the approval decision.\n\n**Policy corpus.** A versioned store of payer policy documents, with source address, effective date and content hash.\n\n**Compile.** Each policy becomes a tree of atomic criteria: for example 'diagnosis is X' AND ('tried drug A for 3 months' OR 'has contraindication to drug A') AND NOT 'pregnant'. The compile step uses a model, and a **clinical reviewer approves each compiled version** before it goes live.\n\n**Evaluate.** For each leaf, the extractor returns **MET, NOT_MET or UNKNOWN**, with the cited evidence. The tree logic itself runs as ordinary deterministic code. On the diagram, the criteria evaluator sits between the evidence store and the packet builder.\n\nWhy this shape:\n- **Testable.** I can unit test the tree and measure each leaf question with the gold set.\n- **Stable under change.** A new policy version means a new checklist, not a prompt rewrite.\n- **UNKNOWN is honest**, and it drives a task: find the missing evidence or ask the prescriber.\n\nTradeoff: compiling takes effort and some policy text is vague. For vague criteria I keep the original wording beside the leaf and mark it for human judgment.",
+   "why": "The central modelling decision: separate language understanding (leaf questions) from decision logic (deterministic tree), with a human-approved compile step. That gives testability, versioning and an honest unknown state. The tradeoff (vague criteria) is acknowledged. Nice to know, not required: research papers on prior authorization reasoning split the task into checklist items in this way and report good item-level accuracy.",
+   "probing": "Can the candidate structure a reasoning task so the risky part is small, testable and auditable?",
+   "pitfalls": [
+    "Putting the whole policy and chart in one prompt and asking for approve or deny.",
+    "No versioning of the policy used for a case.",
+    "Treating unknown as not met."
+   ]
+  },
+  {
+   "n": 15,
+   "id": "policy-evaluator",
+   "phase": "Deep dive",
+   "timeHint": "26:00-27:30",
+   "stage": 4,
+   "stageTitle": "Policy knowledge: criteria as checklists",
+   "interviewer": "Walk me through one run. A criterion comes back UNKNOWN. What does the system do, and how do you avoid it asking a human about everything?",
+   "candidate": "For each leaf, there is a **ladder** and I would climb only as far as it pays.\n\n1. **Look in the evidence store** for a fact already extracted, with its citations. If verified, done.\n2. **Targeted retrieval and extraction** with the leaf question. That is the usual path.\n3. **Wider pass**: a stronger model over more of the chart, or the full-context fallback.\n4. **Ask a person**, with a specific question: 'Is there a record of the patient trying drug A? We found a mention on page 12 but no dates.' The answer is stored as a fact with the person as the source.\n5. **Mark unknown** if still unresolved, and let the checklist and router decide what that means for the case.\n\nHow to avoid noise: each unknown has a **reason** (no data, conflicting data, ambiguous wording), and I **batch the questions** per case, so a prescriber gets one message, not five. I also track which leaf questions are repeatedly unknown per drug, because that is a signal to fix extraction or ask for a field in the order form.\n\nThe evaluator's result is the tree outcome plus a **gap list**. The packet builder uses the list to write what is missing instead of guessing.",
+   "why": "A concrete resolution ladder that spends model effort in proportion to need and treats a human question as a precise, batched, recorded step. Tracking repeated unknowns closes the loop back to upstream fixes.",
+   "probing": "Whether the candidate designs the uncertainty path in detail, not just the happy path.",
+   "pitfalls": [
+    "Treating UNKNOWN as failure and stopping.",
+    "Asking humans one question at a time.",
+    "No record of why something was unknown."
+   ]
+  },
+  {
+   "n": 16,
+   "id": "policy-version",
+   "phase": "Deep dive",
+   "timeHint": "27:30-29:00",
+   "stage": 4,
+   "stageTitle": "Policy knowledge: criteria as checklists",
+   "interviewer": "Payer policies change, sometimes quietly. How do you keep the corpus current and make sure you never submit against an outdated policy?",
+   "candidate": "Policies are **data with a lifecycle**, not prompt text.\n\n**Detect.** A scheduled fetch of each payer's policy sources, storing a hash. A change triggers a diff, plus any payer bulletins or customer reports of a new request.\n\n**Compile and review.** The new text is compiled into a candidate checklist. A **diff of criteria** is shown to a clinical reviewer: criteria added, removed, changed. They approve or edit.\n\n**Test.** Before activation, run the candidate on a **frozen regression set** for that payer and drug. If outcomes shift in unexpected ways, a person looks.\n\n**Activate with effective dates.** Versions are immutable, each case records **the exact policy version it used**, and the active version is chosen by the case date, not by today.\n\n**Re-evaluate open cases.** When a version changes, open cases are re-run and flagged if the verdict changed.\n\n**Monitor.** A staleness alarm if a policy has not been checked in N days. A spike in 'criteria not met' denials for a payer is a sign our checklist is outdated.\n\nTradeoff: a human approves each version, which adds delay, so I would begin with the highest-volume payers and drugs and widen as the process earns trust.",
+   "why": "The answer treats policy as versioned, tested data with diffs, regression gating, effective dates, re-evaluation of open cases and monitoring. Recording the version used per case supports audit and appeals. Nice to know: licensed clinical criteria sets exist that cannot simply be copied into a product; use payer-published policies and license what is needed.",
+   "probing": "Knowledge-freshness engineering: lifecycle, testing and traceability.",
+   "pitfalls": [
+    "Re-prompting by hand when someone notices a change.",
+    "No regression gate before a new version goes live.",
+    "Not recording which version a case used."
+   ]
+  },
+  {
+   "n": 17,
+   "id": "orch",
+   "phase": "Deep dive",
+   "timeHint": "29:00-31:00",
+   "stage": 5,
+   "stageTitle": "Durable orchestration and submission",
+   "interviewer": "A case now lives for days: it waits for a pharmacist, waits for the payer, maybe waits for a clinic to send a document. What runs it, and how do you make it reliable?",
+   "candidate": "A **durable workflow engine**, one workflow per case. The stack I would reach for is Temporal, and I will say why in terms of what it gives me.\n\n- **State survives crashes and deploys.** The workflow is code that resumes where it left off.\n- **Timers.** 'Check status in 24 hours', 'escalate at 80 percent of the payer's deadline', which are first-class and not cron jobs.\n- **Signals.** A pharmacist approval or a payer response arrives as an event into the running workflow.\n- **Retries with backoff** for each side-effecting step, with history.\n- **Replay and audit.** The full history of the case is stored.\n\nShape of the workflow, on the diagram: coverage check, gather evidence, evaluate, build packet, wait for review, submit, wait for decision, then handle pends, denials or approval.\n\nRules I keep:\n- **Activities** do the side effects (call a model, call a payer). Each is **idempotent** or guarded by an idempotency key.\n- Model outputs are **recorded** so replays do not re-call the model.\n- Child workflows for long sub-processes such as appeals.\n- Workers scale horizontally, and the engine's database is sized for open cases, which I estimated earlier.\n\nTradeoff: a workflow engine adds a platform to run, but the alternative is a queue plus a hand-built state machine, which re-creates it badly.",
+   "why": "The candidate ties the engine to specific needs (crash-safe state, timers, signals, retries, replay), names the rules that keep workflows deterministic and side effects idempotent, and acknowledges the operational cost. Latent's public job material names Temporal and Kafka for high-volume asynchronous workloads, so this is aligned with their stack without relying on it.",
+   "probing": "Durable orchestration fluency: determinism, idempotency and where side effects live.",
+   "pitfalls": [
+    "Cron jobs and status columns for multi-day workflows.",
+    "Calling the model inside workflow code, so replay is nondeterministic.",
+    "Retrying submissions with no idempotency."
+   ]
+  },
+  {
+   "n": 18,
+   "id": "submit",
+   "phase": "Deep dive",
+   "timeHint": "31:00-33:00",
+   "stage": 5,
+   "stageTitle": "Durable orchestration and submission",
+   "interviewer": "Submission. Each payer is different: some have a web portal and no API, some accept fax, some support an electronic network. How do you build a submission layer that is reliable and does not submit twice?",
+   "candidate": "A **submission service** with one internal contract and **adapters per channel**, behind the workflow.\n\n**Contract.** The workflow sends 'submit this packet version for this case to this payer', with an **idempotency key** built from tenant, case, payer and packet version. The service returns a payer reference number or a structured failure.\n\n**Adapters, from most to least preferred:**\n1. **Electronic network** for the pharmacy benefit, where available. Structured and reliable.\n2. **Portal agent.** A browser automation per payer, scripted and deterministic where possible, with a model as fallback for layout drift. A human approves before the final click while we are earning trust.\n3. **Fax** via a business-associate-covered fax provider, with delivery receipts stored as proof of submission time.\n4. **Phone**, by a person or a voice agent, for status where nothing else exists.\n\n**Capability registry.** For each payer: channels supported, fallbacks, limits, credentials.\n\n**Reliability rules:**\n- Store the payer reference **before** acknowledging success, and on any timeout **query status before retrying**.\n- An **outbox** for anything written back to the EHR.\n- Per-payer concurrency limits and circuit breakers. Credentials in a vault.\n\nFailure ends in a **human task**, never in silence.",
+   "why": "A clean abstraction (one contract, many adapters), a preference order, a capability registry, and the idempotency discipline for non-idempotent external systems (query before retry, store reference first). Ending every failure in a human task is the operational principle. Nice to know: portals have no stable API, so portal automation is the brittle edge and needs its own monitoring.",
+   "probing": "Integration realism and exactly-once effects against uncooperative external systems.",
+   "pitfalls": [
+    "Retrying a timed-out submission blindly.",
+    "One-off scripts per payer with no common interface.",
+    "Ignoring credentials, MFA and automation permission issues for portals."
+   ]
+  },
+  {
+   "n": 19,
+   "id": "pend",
+   "phase": "Deep dive",
+   "timeHint": "33:00-34:30",
+   "stage": 5,
+   "stageTitle": "Durable orchestration and submission",
+   "interviewer": "The payer comes back with 'pended: please send more information within three days'. Show me how the workflow handles that.",
+   "candidate": "A pend is a **normal branch of the workflow, not an error**, and I model it as a loop.\n\n1. **Receive.** The status tracker, which polls or receives a notice, signals the workflow with the payer's text.\n2. **Interpret.** A model extracts what is being asked into a structured list, such as 'most recent lab result' or 'documentation of prior drug trial', and links each to a checklist criterion if it can. A person confirms in the first versions.\n3. **Clock.** The deadline is taken from the notice and the **timer** starts right away. Alerts fire at 50 and 80 percent of the time left.\n4. **Gather.** Run the evidence step again for the missing items. If the chart does not have them, create a task for the clinic with a **specific ask** and the deadline.\n5. **Review, then resubmit** as a new **packet version** against the same payer case, never as a new case.\n6. **Cap the loop.** After a set number of pends, escalate to a person with full context.\n\nDeadlines are in **calendar time**, not business hours, as I understand it, so timers and the on-call process must not assume a nine-to-five. Please correct me if that is wrong for this payer.\n\nEverything is in the event log, so a pharmacist opening the case sees the story.",
+   "why": "The candidate treats pends as a first-class loop with parsing, timers, escalation thresholds, packet versioning and a loop cap. Asking the interviewer about calendar versus business time is the 'confirm domain fact' move. Nice to know: federal rules set payer decision clocks in calendar time for some programs.",
+   "probing": "Workflow modelling of the non-happy path, with deadlines as a first-class concept.",
+   "pitfalls": [
+    "Treating a pend as a failed case.",
+    "No timers or escalation tied to the deadline.",
+    "Creating a new case instead of a new packet version."
+   ]
+  },
+  {
+   "n": 20,
+   "id": "hitl",
+   "phase": "Deep dive",
+   "timeHint": "34:30-36:30",
+   "stage": 6,
+   "stageTitle": "Human in the loop that stays meaningful",
+   "interviewer": "You keep a pharmacist in the loop. Make it concrete. What does the review step look like, and how do you keep it from becoming a rubber stamp?",
+   "candidate": "I design the review step as the **core of the product**, and I assume people will become less careful over time unless the design resists it.\n\n**What the reviewer sees.**\n- A summary of the **decision to make**: submit, send back, or ask the prescriber.\n- Each criterion as **met, not met or unknown**, with the cited text from the chart next to it, highlighted in the page image.\n- A **gap list** and anything the system was unsure about, at the top.\n- The exact **packet** that will be sent.\n\n**What the reviewer does.** Approve, edit, send back, or ask. An edit asks for a reason from a short list. These are training signals.\n\n**Resisting rubber-stamping:**\n- Show **evidence, not just a verdict**. Reviewing means reading the quote.\n- Require an explicit acknowledgment on **unknown** criteria.\n- Seed a small number of **known-wrong cases** and measure whether they are caught.\n- Watch **time-on-case and override rate**. Near-zero for both is a warning, not a success.\n- Sample cases that were approved fast for second review.\n\nThe result of review is also data: every edit and reason goes to the gold set.",
+   "why": "A concrete screen design plus specific, measurable countermeasures against automation bias (evidence-first, acknowledgment, seeded errors, behavioural metrics, sampling). It also closes the loop by turning edits into labelled data. Nice to know: the reporting and lawsuits about payer batch denials (for example Cigna's roughly 1.2 seconds per case) show that a human merely clicking a button is not treated as meaningful review.",
+   "probing": "Human factors: does the candidate know that review quality is a system property that must be designed and measured?",
+   "pitfalls": [
+    "A final yes/no approve button.",
+    "No metric for review quality.",
+    "Treating human review as a pure compliance checkbox."
+   ]
+  },
+  {
+   "n": 21,
+   "id": "hitl-router",
+   "phase": "Deep dive",
+   "timeHint": "36:30-38:00",
+   "stage": 6,
+   "stageTitle": "Human in the loop that stays meaningful",
+   "interviewer": "You mentioned routing. How does the system decide how much human attention a case gets, and how does a customer dial it up?",
+   "candidate": "A **confidence router** sits between the packet builder and the reviewer UI on the diagram. It assigns each case to one of three lanes.\n\n**Lanes.**\n- **Escalate:** contradictions in the chart, urgent or expedited requests, identity doubts, a payer or policy new to us, or a clinical red flag. A senior pharmacist, with extra checks.\n- **Review:** any unknown, any low-confidence leaf, or any criterion where our history is thin. Normal deep review.\n- **Routine:** all criteria met with verified citations, a payer-drug combination with a strong track record, and no risk flags. A light review, or, only where the tenant policy allows, the **auto lane**.\n\n**Inputs to the decision:** leaf confidences, verifier results, policy complexity, historical agreement for this payer and drug, and how late the case is.\n\n**Thresholds are per slice (payer, drug), set from shadow data and not guessed.** New slices start at the strictest setting.\n\n**The dial for a customer:** a tenant policy, adjustable by role, with an audit trail. Moving a slice toward automation requires evidence on the gold set and live agreement, and a **random sample of automated cases still gets reviewed**.\n\n**Kill switch** at slice and tenant level.\n\nTradeoff: the router itself can be wrong, so its calibration is something I measure continuously.",
+   "why": "The answer defines lanes with explicit triggers, per-slice thresholds derived from data, and an auditable customer-facing dial with sampling and a kill switch. Acknowledging that the router needs its own calibration monitoring shows second-order thinking.",
+   "probing": "Risk-based routing design and calibrated confidence.",
+   "pitfalls": [
+    "A single global threshold.",
+    "Using the model's self-reported confidence with no calibration.",
+    "No sampling of automated cases."
+   ]
+  },
+  {
+   "n": 22,
+   "id": "eval",
+   "phase": "Evaluation",
+   "timeHint": "38:00-40:00",
+   "stage": 7,
+   "stageTitle": "Evaluation and observability",
+   "interviewer": "Evaluation. How do you know this works, how do you know a change did not make it worse, and how do you know it is still working in six months?",
+   "candidate": "Evaluation is **the engine of progress**. Every change to prompts, models, policies or code is a measured experiment.\n\n**1. Gold set.** Built from **historical cases**: the chart as it was at request time, the policy, what the pharmacist submitted, and what the payer decided. Labels are **per criterion**, with supporting spans, reviewed by pharmacists, because agreement is cheap and specific at that level. I include only information that existed at request time, so outcomes do not leak into inputs.\n\n**2. Size, as my assumption.** Start with about 300 cases for one drug class, roughly 3,000 criterion labels. That catches gross regressions, not small gains. A two-point change needs thousands of labels, so I compare versions **paired, on the same cases**, which cuts the noise.\n\n**3. Offline harness.** Replay any version in minutes: extraction accuracy, citation faithfulness, criterion agreement, cost and latency. **Sliced by payer, drug class, document quality and chart size**, never one average.\n\n**4. Gates.** A change to a prompt, model or policy must pass regression thresholds on the slices it touches.\n\n**5. Shadow mode, then production monitoring:** override rate, unknown rate, pend and denial rates per slice.\n\nThe gold set is PHI, so it lives inside the same protected boundary.",
+   "why": "The answer sets up the full evaluation ladder (gold set, sizing, offline harness with slices, CI gates, shadow, monitoring) and the key subtlety of label leakage. It also does the arithmetic on statistical power, which is where senior answers stop: a small gold set cannot resolve small gains, so use paired comparison. Latent says it treats evaluations as a core part of product development and has published work that optimises the agent scaffold against expert labels, so the emphasis fits, but it is the discipline that matters, not the reference.",
+   "probing": "Evaluation depth: unit of labelling, sample size versus effect size, slicing, gating, leakage awareness.",
+   "pitfalls": [
+    "Using only end-to-end approval rate as the metric.",
+    "No gold set, relying on spot checks.",
+    "Leaking outcomes into the inputs.",
+    "A single global accuracy number."
+   ]
+  },
+  {
+   "n": 23,
+   "id": "eval-shadow",
+   "phase": "Evaluation",
+   "timeHint": "40:00-41:30",
+   "stage": 7,
+   "stageTitle": "Evaluation and observability",
+   "interviewer": "Walk me through rolling out a change, say a new prompt or a new model, from idea to all customers. And what do you trace and log?",
+   "candidate": "A **staged ladder**, and each rung has an exit criterion.\n\n1. **Offline** on the gold set, sliced. It must beat or match the current version on the slices it touches, and not regress elsewhere.\n2. **Shadow** on live cases. The new version runs silently. I compare its criterion answers and packets with what the humans submitted. I look at disagreements with a pharmacist, which doubles as new labelled data.\n3. **Assist lane for one tenant and slice**, with reviewers seeing it, and an **instant rollback switch**.\n4. **Widen** by slice and tenant, with watch metrics: override rate, unknown rate, reviewer time, denial and pend rates.\n5. **Pin versions.** Every case records the model, prompt, policy and code version, so I can reproduce any decision.\n\n**Observability.** Each case has a trace through the workflow: step timings, token counts, cost, model and verifier results, retries. **Traces are redacted of patient data**: they hold ids, hashes and structured fields. Raw prompts and outputs are stored in the protected PHI store, with limited access and a retention period, linked by case id.\n\n**Alerts** on the things that hurt: missed deadlines, spike in unknowns for a payer, adapter failure rate, cost per case above budget.\n\nTradeoff: shadow doubles model cost for a while, which I accept as the price of safe change.",
+   "why": "A rollout ladder with exit criteria, pinned versions for reproducibility, PHI-safe observability (ids and hashes in traces, raw data in a protected vault), and alerts tied to business harm. It states the cost of shadowing as an explicit trade.",
+   "probing": "Release engineering for probabilistic systems.",
+   "pitfalls": [
+    "Shipping a prompt change straight to production.",
+    "Logging raw patient text into a general logging vendor.",
+    "No version pinning, making incidents unreproducible."
+   ]
+  },
+  {
+   "n": 24,
+   "id": "safety",
+   "phase": "Safety",
+   "timeHint": "41:30-43:30",
+   "stage": 8,
+   "stageTitle": "Safety and compliance boundary",
+   "interviewer": "Safety and compliance. This is patient health information. Where is your boundary, and what can the model see?",
+   "candidate": "I will state the boundary first, then the rules.\n\n**Boundary.** Patient data lives in a **protected plane per tenant**: encrypted storage, per-tenant keys, access by role. Everything that leaves goes through narrow, audited doors.\n\n**The model door: an LLM gateway.** Every model call goes through one service, shown on the diagram, which enforces:\n- Only **approved models and features** under a **BAA**, the contract that makes the vendor accountable for patient data. Coverage is per feature, so I would verify it with the vendor and not assume it.\n- **Retention**: zero retention where offered for the models I need, otherwise a documented window. Also an assumption to confirm.\n- **Minimum necessary**: only the pages and fields the question needs.\n- **Budgets and rate limits** per tenant and per case.\n- A record of **who called what, for which case**, without content in general logs.\n\n**Elsewhere:** no patient data in analytics, error trackers, chat, tickets or developer tools without a BAA. Logs carry ids. Development uses synthetic or de-identified data.\n\n**Customer options:** some customers will require inference inside their own cloud account, so the gateway can point at different backends.\n\nTradeoff: the gateway is a single choke point, which is the purpose, so I make it highly available.",
+   "why": "A boundary-first answer that identifies the single model door, the specific controls at it (approved models, retention, minimum necessary, budgets, audit) and the places where PHI commonly leaks. It notes that 'zero retention' and coverage are vendor-specific and must be verified, which is accurate and a good example of 'state it as an assumption to confirm'. Nice to know: some enterprise customers insist that model inference run inside their own cloud account.",
+   "probing": "Security architecture for LLM systems handling regulated data.",
+   "pitfalls": [
+    "'We use a HIPAA-compliant model' with no detail.",
+    "Sending whole charts to the model.",
+    "PHI in logs, traces or third-party tools."
+   ]
+  },
+  {
+   "n": 25,
+   "id": "safety-audit",
+   "phase": "Safety",
+   "timeHint": "43:30-45:00",
+   "stage": 8,
+   "stageTitle": "Safety and compliance boundary",
+   "interviewer": "A hospital compliance officer asks: 'show me everything this system did for patient X, who approved it, and who looked at their data.' Can you?",
+   "candidate": "Yes, because the audit log is **designed in, not bolted on**, and it is append-only.\n\n**What it records:** every access to patient data (who or which service, which case, which fields, why), every model call (model version, prompt and policy version, case id, token counts), every human action (approve, edit, reject, with identity and time), every submission and payer response.\n\n**How it answers the question.** A query by patient reference returns the full **timeline of a case**: each fact with its source span and the model that extracted it, the policy version, the reviewer, what they changed, what was sent, and when. It uses the case event log from v0 plus the gateway's call log.\n\n**Properties:**\n- **Append-only and tamper-evident**, with separate permissions so the engineers who run the system cannot edit it.\n- **Retention** per contract and regulation. I would confirm the requirement with compliance, and I believe multi-year retention is common.\n- **Access is itself audited**, and engineers get patient data access only through a break-glass process with a reason, time limit and review.\n- **Least privilege** through roles, per tenant.\n\nI keep the **content** of PHI out of the audit log itself: it points to ids, so the log can be shared more widely.",
+   "why": "A practical audit design: what to record, how it answers the concrete question, and the properties (append-only, separate permissions, audited access, break-glass, retention). Referring to confirmation with compliance for retention rather than asserting specifics follows the framing rule.",
+   "probing": "Whether audit is part of the architecture and not a reporting afterthought.",
+   "pitfalls": [
+    "Using application logs as the audit trail.",
+    "Engineers having standing access to all patient data.",
+    "The audit log holding raw patient text."
+   ]
+  },
+  {
+   "n": 26,
+   "id": "scale",
+   "phase": "Scale",
+   "timeHint": "45:00-46:30",
+   "stage": 9,
+   "stageTitle": "Scale and cost",
+   "interviewer": "You mentioned many health systems. Suppose we onboard fifty. What changes in the architecture?",
+   "candidate": "Three things change: **isolation, queueing and configuration**. The compute scales out easily, as I computed earlier.\n\n**Event bus.** Order events go to a **Kafka-style event bus** with per-tenant topics or partitions instead of straight into workflows. It absorbs bursts, lets me replay, and gives each tenant backpressure that cannot hurt others.\n\n**Isolation.** A tenant id on everything, row-level security, per-tenant encryption keys and retrieval indexes. For large or sensitive customers, a dedicated cell with its own database and keys. **Cell-based deployment** also limits the blast radius of a bad deploy.\n\n**Fairness.** Per-tenant quotas on model tokens, portal sessions and concurrent workflows, so a noisy tenant cannot starve the rest.\n\n**Tenant configuration** as data: autonomy policy, payer channel settings, EHR adapter and its capabilities, retention, model backend.\n\n**Onboarding as a product**: a checklist, a sandbox, a shadow period per tenant, and a metric for days to first live case.\n\n**Policy cache.** Compiled checklists are shared across tenants, since payer policy is not patient data, and cached near the evaluator.\n\nThe main tradeoff is operating complexity versus isolation. I would start with logical isolation and add cells as customers require.",
+   "why": "Focus on what actually changes at 50 tenants: event bus, isolation strategy with a path to cells, fairness quotas, config as data and onboarding as a measurable process. The observation that payer policy is shared knowledge but patient data is not guides what can be shared across tenants.",
+   "probing": "Multi-tenant architecture judgment, including what to share and what to isolate.",
+   "pitfalls": [
+    "Separate codebases per customer.",
+    "No fairness controls.",
+    "Sharing anything derived from patient data across tenants without analysis."
+   ]
+  },
+  {
+   "n": 27,
+   "id": "cost",
+   "phase": "Scale",
+   "timeHint": "46:30-48:00",
+   "stage": 9,
+   "stageTitle": "Scale and cost",
+   "interviewer": "Back to cost. How do you keep model spend predictable and low as volume grows, without hurting quality?",
+   "candidate": "**Tier the work, cache what is shared, and cap what is unbounded.**\n\n**Model tiers**, behind the gateway. At list prices as of November 2026, a small model costs about $0.10 per million input tokens and a mid-tier about $2, a 20x gap:\n- **Small model:** page classification, segmentation, verification, identity checks.\n- **Mid-tier model:** criterion-level extraction and packet drafting.\n- **Large model:** only hard reasoning: the unknown fallback, appeals, odd payer requests.\n- **Own small models** later, for stable high-volume steps, if the numbers justify it.\n\n**Routing** is config per step. For each step I pick the cheapest model that passes the quality gate on the gold set.\n\n**Caching:** prompt caching on the shared chart prefix (a cache read costs about a tenth of the input price), compiled criteria, and document classification results.\n\n**Caps:** a **token and step budget per case** at the gateway, sized so a case cannot exceed roughly $1.50. A case over budget stops and escalates with what it has.\n\n**Visibility:** cost per case, step and tenant, with alerts on the **p99**, since the average hides runaway cases.\n\n**Caveat:** some cost levers, such as batch endpoints, may not be under the BAA, so I check before using them on patient data.",
+   "why": "A layered cost strategy (tiers by step, empirical routing, caching, hard caps, tail visibility). 'Cheapest model that passes the gate per step' is an evaluation-driven rule. It ends with a compliance caveat on batch features, tying cost to the safety boundary.",
+   "probing": "Cost engineering for LLM pipelines, tied to evaluation.",
+   "pitfalls": [
+    "One large model for everything.",
+    "No per-case budget or tail alerts.",
+    "Optimising the average and missing runaway cases."
+   ]
+  },
+  {
+   "n": 28,
+   "id": "appeals",
+   "phase": "Deep dive",
+   "timeHint": "48:00-49:30",
+   "stage": 10,
+   "stageTitle": "Appeals and the learning loop",
+   "interviewer": "Last stage of the case lifecycle. The payer denies the request. What does your system do, and how is an appeal different from the original submission?",
+   "candidate": "A denial is a **new input to the same workflow**, handled by an appeal branch.\n\n**Ingest.** The status tracker captures the denial notice and a model extracts the **reason and the criteria cited**, and the **appeal deadline**. The deadline starts a timer, as I understand appeal windows are limited and I would confirm per payer.\n\n**Analyse.** Classify the reason: criteria genuinely not met, evidence existed but was not shown, wrong form or missing documents, a payer error, or a policy dispute. The classes lead to different actions.\n\n**Draft.** The appeal drafter writes a letter that **addresses the stated reason**, cites the payer's own policy criterion, and cites chart evidence from verified spans, with the same no-claim-without-citation rule.\n\n**Review.** A pharmacist or clinician reviews and signs. Appeals often need the prescriber's attestation, so the task goes to them.\n\n**Differences from the original submission:** the input is adversarial rather than neutral, since there is a stated reason to rebut. The letter is longer and persuasive, so the risk of overreach is higher. The deadline is firm. And **peer-to-peer** may be an option, so the agent also prepares a 60-second brief for the clinician.\n\nI have read that overturn rates are high and filing rates low, which I would verify. If true, this is high-value work.",
+   "why": "Appeals as a branch of the same workflow, with denial analysis by class, a persuasive-but-grounded letter under the same citation rule, the human signature, and a clinician brief. Nice to know numbers (high overturn and low filing rates in federal analyses of one insurance program) are flagged as background, not recall.",
+   "probing": "Extending the architecture to a new use case by reuse, and keeping safety rules under persuasive writing.",
+   "pitfalls": [
+    "A separate appeals system with no shared evidence pipeline.",
+    "Letting the letter include uncited claims.",
+    "Missing the appeal deadline."
+   ]
+  },
+  {
+   "n": 29,
+   "id": "loop",
+   "phase": "Deep dive",
+   "timeHint": "49:30-51:00",
+   "stage": 10,
+   "stageTitle": "Appeals and the learning loop",
+   "interviewer": "You now have approvals, pends, denials and appeal results on thousands of cases. How does the system get better because of them?",
+   "candidate": "A **learning loop** with three outputs, each reviewed by a person before it changes behaviour.\n\n**1. Evaluation data.** Every outcome joins the gold set candidates: the chart snapshot, the packet, the decision and reason. A clinician labels disagreements and surprises, because those are most informative. This keeps the gold set fresh with new payers, drugs and quirks.\n\n**2. Policy and checklist fixes.** Denials that cite criteria we marked as met, or a requirement missing in our checklist, point to a **policy gap**. They create a ticket for the clinical reviewer to update the checklist. A pattern, such as one payer denying for a certain missing item, becomes a new check.\n\n**3. Pipeline improvements.** Error clusters guide work: a document type the extractor misreads, a leaf question with high override rates, a prompt or retrieval setting worth tuning. I would use **automated scaffold search against the gold set** where it applies, with the same gates.\n\n**Constraints:**\n- Nothing changes automatically in production. Each change passes the **offline, shadow and rollout ladder**.\n- Patient data used for training or evaluation stays in the protected plane, or is de-identified.\n- Learning across tenants is limited to knowledge about **payers and policies**, not patient content.\n\nThe loop is the product's long-term moat: an ever-growing record of what each payer actually accepts.",
+   "why": "Three concrete outputs (eval data, policy fixes, pipeline improvements), human review in the loop, the same release gates, and a clear boundary on what may be learned across tenants. It closes the arc started in v0 where logging made this possible.",
+   "probing": "Whether the learning loop is controlled, safe and tied to the evaluation infrastructure.",
+   "pitfalls": [
+    "Auto-updating prompts or models from outcomes with no gate.",
+    "Mixing patient data across tenants for training.",
+    "Treating payer decisions as perfect labels."
+   ]
+  },
+  {
+   "n": 30,
+   "id": "ninety",
+   "phase": "Wrap-up",
+   "timeHint": "51:00-53:00",
+   "stage": 10,
+   "stageTitle": "Appeals and the learning loop",
+   "interviewer": "We are near the end. Looking at everything on the board, what would you build first, and what would your first 90 days look like?",
+   "candidate": "I would sequence by **risk retired per unit of work**, not by feature list.\n\n**Days 1 to 30: learn and ship v0 in shadow.** Sit with pharmacists and walk real cases. Stand up intake, the case store with an event log, one prompt-based draft, the reviewer UI and the gateway boundary. Shadow on one drug and a few payers. Deliverable: a ranked list of real failure modes and the first labelled set.\n\n**Days 30 to 60: the backbone.** Cited extraction with the verifier, the coverage check, and one compiled checklist with the deterministic evaluator. The durable workflow with manual-assist submission. The offline eval harness and the first CI gate. Deliverable: measured agreement with pharmacists per criterion.\n\n**Days 60 to 90: assist in production.** Reviewer UI with citations, strictest routing, one submission adapter for the highest-volume payer, PHI-free tracing and the audit log. Deliverable: one customer in **assist mode** on one slice, with pharmacist minutes per case against baseline.\n\n**Not yet:** auto-submission, appeals, many adapters.\n\n**What would change the plan:** the failure-mode ranking, the customer's integration constraints, and where the gold set shows accuracy is weakest.\n\nThe theme: **earn trust with evidence, one slice at a time**.",
+   "why": "A staged plan with deliverables and an explicit sequencing principle (risk retired per unit of work), a not-yet list, and what would change the plan. It re-uses the architecture stages as a roadmap and shows the candidate understands that trust, not features, is the critical path.",
+   "probing": "Prioritisation, ownership and a plan that survives contact with reality.",
+   "pitfalls": [
+    "Listing every component with no sequence.",
+    "No deliverable per phase.",
+    "Starting with autonomy or appeals."
+   ]
+  },
+  {
+   "n": 31,
+   "id": "questions",
+   "phase": "Wrap-up",
+   "timeHint": "53:00-55:00",
+   "stage": 10,
+   "stageTitle": "Appeals and the learning loop",
+   "interviewer": "That is all from me. Thank you, that was a thorough walk. What questions do you have for us?",
+   "candidate": "Thank you, I enjoyed it. A few questions, chosen because the answers would change how I would build.\n\n1. **How do you measure correctness today, per drug class?** Who defines 'correct', how often do pharmacists disagree with each other, and what does your evaluation set look like?\n2. **What is the autonomy split today?** What share of cases does a pharmacist touch, what share go out with a light review, and how does a customer move a slice up or down?\n3. **Where does the system hurt most right now:** document quality, a particular payer channel, EHR variation, or cost?\n4. **How do you onboard a new health system,** and what is your typical time from contract to first live case?\n5. **Which steps run on in-house models and which on external ones,** and what evidence decided each?\n6. **What does a great first year look like** for this role, and what would make you say it did not work?\n\nOne closing note: I made several assumptions today about volumes, channels and review. I would be glad to hear which were wrong, since that is exactly what I would want to learn first.",
+   "why": "Questions that reveal real engineering priorities (correctness definition, autonomy split, pain points, onboarding speed, model decision-making, success criteria) and a closing that invites correction of assumptions. These mirror public emphasis on evaluation, autonomy and speed to go-live without claiming inside knowledge.",
+   "probing": "Curiosity, prioritisation and fit: do the candidate's questions show how they think about the work?",
+   "pitfalls": [
+    "Only asking about perks or process.",
+    "Asking questions answered on the public website.",
+    "No questions."
+   ]
+  }
+ ]
+}
