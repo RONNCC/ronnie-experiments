@@ -1,5 +1,22 @@
 [
   {
+    "id": "healthcare-prior-auth-agent",
+    "title": "Designing a Prior Authorization AI Agent — A Simulated Staff-Level Interview",
+    "description": "A simulated staff-level system design interview for a healthcare AI agent, set in prior authorization: a 75-turn interview graph (a 31-turn main path plus 44 branches, including curveballs) with interviewer and candidate dialogue, why each answer scores, what is probed and the weak answers, shareable path links, and an architecture diagram that evolves across 11 stages with the reason for each change. Eight chapters (healthcare in 10 minutes for a systems engineer, the Latent Health market context, deep dives, 50 follow-up drills, an evidence-labeled source ledger), two interactive labs, 13 architecture figures, and a printable TEXTBOOK.md with the main-path transcript.",
+    "path": "experiments/healthcare-prior-auth-agent/",
+    "category": "Education",
+    "tags": [
+      "Healthcare AI",
+      "Prior Authorization",
+      "AI Agents",
+      "System Design",
+      "Interview Prep",
+      "Interactive",
+      "FHIR"
+    ],
+    "date": "2026-11-29"
+  },
+  {
     "id": "agent-architectures",
     "title": "AI Agent Architectures — A Staff-Level System Design Field Guide",
     "description": "An interactive textbook for the staff-level AI agent system design interview: ReAct, Plan-and-Execute, ReWOO, LLMCompiler, Reflexion and tree search; workflow patterns and multi-agent designs; memory and context engineering; tools and MCP; durable production runtimes; evaluation; prompt-injection security; real case studies; and an interview playbook with model-answer drills. Six in-browser labs (architecture trace player, reliability and cost model, context-budget simulator, architecture picker, injection simulator, 45-minute interview drill) and 31 diagrams. Printable TEXTBOOK.md included.",

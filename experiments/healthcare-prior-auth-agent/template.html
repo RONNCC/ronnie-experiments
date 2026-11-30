@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A simulated staff level system design interview: design a prior authorization AI agent for healthcare. Interviewer and candidate dialogue, why each answer scores, branching follow ups, and an architecture diagram that evolves stage by stage.">
+  <title>{{BOOK_TITLE}}</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#page-book">Skip to the guide</a>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="back-link" href="../../" aria-label="Back to Ronnie's Experiments">← Experiments</a>
+      <a class="wordmark" href="#page-top">Prior Authorization Agent</a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#page-labs">Labs</a>
+        <a href="#page-book">The guide</a>
+        <a class="nav-download" href="TEXTBOOK.md" download>Download Markdown</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero shell" id="page-top" aria-labelledby="hero-title">
+      <p class="eyebrow">SIMULATED STAFF LEVEL SYSTEM DESIGN INTERVIEW</p>
+      <h1 id="hero-title">Design the agent. Defend every box.</h1>
+      <p class="hero-lead">Sit through a full interview for a healthcare AI agent, from the first question to the wrap up. Every answer comes with the reason it scores, what the interviewer is really testing, and the weak answer to avoid. The architecture diagram grows one justified change at a time.</p>
+      <div class="hero-actions">
+        <a class="button primary" href="#lab-interview-sim">Start the interview</a>
+        <a class="button" href="#chapter-0">Read the guide</a>
+      </div>
+    </section>
+    <section class="stats-wrap" aria-label="Guide overview">
+      <div class="shell stat-grid">
+        <div><strong>{{CHAPTER_COUNT}}</strong><span>chapters</span></div>
+        <div><strong>{{LAB_COUNT}}</strong><span>interactive labs</span></div>
+        <div><strong>{{DIAGRAM_COUNT}}</strong><span>architecture figures</span></div>
+        <div><strong>{{WORD_COUNT}}</strong><span>words</span></div>
+      </div>
+    </section>
+    <section class="routes shell" aria-labelledby="routes-title">
+      <h2 id="routes-title">Pick a route</h2>
+      <div class="route-grid">
+        <a class="route-card" href="#lab-interview-sim"><span>INTERVIEW TOMORROW</span><strong>Run the simulation first</strong><p>Play the whole interview, open every explanation, then branch into the follow ups you fear most.</p></a>
+        <a class="route-card" href="#chapter-0"><span>FULL READ</span><strong>Chapters in order</strong><p>The domain in plain English, the design, and the reasoning behind each choice.</p></a>
+        <a class="route-card" href="#page-labs"><span>LEARN BY DOING</span><strong>Start with the labs</strong><p>Step the architecture through its stages, or take the candidate seat in the simulator.</p></a>
+      </div>
+    </section>
+    <section class="labs-index shell" id="page-labs" aria-labelledby="labs-title">
+      <h2 id="labs-title">Interactive labs</h2>
+      <p class="section-lead">Each lab sits inside the chapter that teaches it. Numbers in the guide are assumptions to state in an interview, not measurements.</p>
+      <div class="lab-grid">
+{{LAB_CARDS}}
+      </div>
+    </section>
+    <section class="book-wrap shell" id="page-book" aria-label="The guide">
+      <div class="book-layout">
+        <aside class="book-sidebar" aria-label="Guide navigation">
+          <div class="sidebar-sticky">
+            <label for="book-search">Search the guide</label>
+            <input type="search" id="book-search" placeholder="e.g. FHIR, idempotency, human review" autocomplete="off" aria-controls="search-results">
+            <div id="search-results" class="search-results" hidden></div>
+            <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="chapter-nav">Contents</button>
+            <nav id="chapter-nav" aria-label="Table of contents">
+{{CHAPTER_NAV}}
+            </nav>
+          </div>
+        </aside>
+        <article class="book-article prose">
+{{BOOK_CONTENT}}
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>A study guide synthesised from public sources. It is not affiliated with any company and contains no inside knowledge. Verify regulations and vendor facts before relying on them.</p>
+      <a href="#page-top">Back to top</a>
+    </div>
+  </footer>
+</body>
+</html>
