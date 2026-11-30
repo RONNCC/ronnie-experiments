@@ -107,6 +107,40 @@
       </button>`).join('');
   }
 
+  /* ---------- design considerations & scenarios ---------- */
+  function renderDesignSection(entry) {
+    const d = entry.design;
+    if (!d) return '';
+    const assumptions = (d.assumptions || []).map((a) => `<li>${escapeHTML(a)}</li>`).join('');
+    const considerations = (d.considerations || []).map((a) => `<li>${escapeHTML(a)}</li>`).join('');
+    const scenarios = (d.scenarios || []).map((s, i) => `
+      <li class="scenario">
+        <div class="scenario-head"><span class="scenario-num">S${i + 1}</span><span class="scenario-trigger">${escapeHTML(s.trigger)}</span>${sourceKind(s.label)}</div>
+        <dl class="scenario-body">
+          <div class="scenario-field"><dt>System behavior</dt><dd>${escapeHTML(s.behavior)}</dd></div>
+          <div class="scenario-field"><dt>State kept</dt><dd>${escapeHTML(s.state)}</dd></div>
+          <div class="scenario-field"><dt>Why this design</dt><dd>${escapeHTML(s.why)}</dd></div>
+        </dl>
+      </li>`).join('');
+
+    return `
+      <section class="panel-section" aria-label="Design considerations and scenarios">
+        <h4><span class="sec-num">4</span>Design considerations &amp; scenarios</h4>
+        <details class="design-block">
+          <summary><span>Assumptions · considerations · ${d.scenarios.length} scenarios · when not to build it this way</span><span class="db-glyph" aria-hidden="true"></span></summary>
+          <div class="design-body">
+            <p class="design-label">Assumptions</p>
+            <ul class="design-list">${assumptions}</ul>
+            <p class="design-label">Design considerations — what changes if an assumption changes</p>
+            <ul class="design-list">${considerations}</ul>
+            <p class="design-label">Scenarios — trigger → behavior → state → why</p>
+            <ol class="scenario-list">${scenarios}</ol>
+            <p class="design-not"><span class="design-not-k">When I would NOT build it this way</span>${escapeHTML(d.notThisWay)}</p>
+          </div>
+        </details>
+      </section>`;
+  }
+
   /* ---------- tabs + panel ---------- */
   function renderTabs() {
     const tabs = byId('atlas-tabs');
@@ -186,8 +220,10 @@
         </table></div>
       </section>
 
+      ${renderDesignSection(entry)}
+
       <section class="panel-section" aria-label="How to answer this in an interview">
-        <h4><span class="sec-num">4</span>In the interview</h4>
+        <h4><span class="sec-num">5</span>In the interview</h4>
         <div class="interview-box">
           <p class="script-label">60-second whiteboard script</p>
           <p class="interview-script">“${escapeHTML(entry.interview.script)}”</p>
@@ -196,7 +232,7 @@
       </section>
 
       <section class="panel-section" aria-label="Sources">
-        <h4><span class="sec-num">5</span>Evidence &amp; sources</h4>
+        <h4><span class="sec-num">6</span>Evidence &amp; sources</h4>
         <ul class="src-list">${sources}</ul>
         <p class="matrix-hint"><span class="tag public">PUBLIC</span> linked, vendor-stated or reputable secondary coverage ·
         <span class="tag inferred">INFERRED</span> reconstruction of unpublished internals ·

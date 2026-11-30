@@ -276,3 +276,45 @@ h2 { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -0.02em; line-heigh
   .panel, .diagram-card { break-inside: avoid; box-shadow: none; }
   body { background: #fff; color: #111; }
 }
+
+/* ---------- Design considerations & scenarios (collapsible) ---------- */
+.design-block { border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); overflow: hidden; }
+.design-block > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.7rem; padding: 0.85rem 1rem; color: var(--ink); font-weight: 650; font-size: 0.92rem; -webkit-tap-highlight-color: transparent; }
+.design-block > summary::-webkit-details-marker { display: none; }
+.design-block > summary:hover { background: rgba(255, 255, 255, 0.025); }
+.db-glyph { margin-left: auto; flex: 0 0 auto; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 6px; position: relative; transition: transform 0.18s ease; }
+.db-glyph::before { content: ""; position: absolute; left: 6px; right: 6px; top: 9px; height: 2px; background: var(--accent); }
+.db-glyph::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 9px; width: 2px; background: var(--accent); transition: opacity 0.18s ease; }
+.design-block[open] > summary .db-glyph::after { opacity: 0; }
+.design-body { padding: 0.2rem 1rem 1rem; border-top: 1px solid var(--line-soft); }
+.design-label { font-size: 0.66rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); font-weight: 800; margin: 0.95rem 0 0.45rem; }
+.design-list { margin: 0; padding-left: 1.15rem; display: grid; gap: 0.3rem; }
+.design-list li { color: #c3cde4; line-height: 1.5; font-size: 0.9rem; }
+.scenario-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; counter-reset: none; }
+.scenario { border: 1px solid var(--line-soft); border-radius: 10px; padding: 0.55rem 0.7rem; background: rgba(11, 16, 32, 0.35); }
+.scenario-head { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.scenario-num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.68rem; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 0.05rem 0.4rem; }
+.scenario-trigger { font-weight: 700; color: var(--ink); font-size: 0.9rem; flex: 1 1 14rem; line-height: 1.4; }
+.scenario-body { margin: 0; display: grid; gap: 0.32rem; }
+.scenario-field { display: grid; grid-template-columns: 8.2rem 1fr; gap: 0.55rem; }
+.scenario-field dt { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding-top: 0.14rem; font-weight: 700; }
+.scenario-field dd { margin: 0; color: #c3cde4; line-height: 1.5; font-size: 0.86rem; }
+.design-not { margin: 0.95rem 0 0; padding: 0.6rem 0.75rem; border-left: 3px solid var(--amber); background: rgba(240, 180, 41, 0.07); border-radius: 6px; color: var(--ink); font-size: 0.88rem; line-height: 1.5; }
+.design-not-k { display: block; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.13em; color: var(--amber); font-weight: 800; margin-bottom: 0.25rem; }
+@media (max-width: 640px) {
+  .scenario-field { grid-template-columns: 1fr; gap: 0.02rem; }
+  .scenario-field dt { padding-top: 0; margin-top: 0.15rem; }
+  .scenario-trigger { flex-basis: 100%; }
+  .design-block > summary { font-size: 0.86rem; padding: 0.75rem 0.85rem; }
+  .design-body { padding: 0.2rem 0.85rem 0.85rem; }
+}
+
+/* ---------- Method review note + state list ---------- */
+.review-note { margin: 1rem 0 0; padding: 0.7rem 0.9rem; border: 1px solid var(--line-soft); border-left: 3px solid var(--accent); border-radius: 8px; color: #c3cde4; font-size: 0.88rem; line-height: 1.55; background: var(--panel-2); }
+.review-note strong { color: var(--ink); }
+.state-list { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line-soft); border-radius: 8px; font-size: 0.82rem; line-height: 1.6; color: #c3cde4; background: rgba(11, 16, 32, 0.35); }
+.state-list strong { color: var(--accent-strong); letter-spacing: 0.03em; }
+
+@media print {
+  .design-block > summary { pointer-events: none; }
+}
