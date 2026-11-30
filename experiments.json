@@ -1,5 +1,24 @@
 [
   {
+    "id": "agent-architectures",
+    "title": "AI Agent Architectures — A Staff-Level System Design Field Guide",
+    "description": "An interactive textbook for the staff-level AI agent system design interview: ReAct, Plan-and-Execute, ReWOO, LLMCompiler, Reflexion and tree search; workflow patterns and multi-agent designs; memory and context engineering; tools and MCP; durable production runtimes; evaluation; prompt-injection security; real case studies; and an interview playbook with model-answer drills. Six in-browser labs (architecture trace player, reliability and cost model, context-budget simulator, architecture picker, injection simulator, 45-minute interview drill) and 31 diagrams. Printable TEXTBOOK.md included.",
+    "path": "experiments/agent-architectures/",
+    "category": "Education",
+    "tags": [
+      "AI Agents",
+      "System Design",
+      "ReAct",
+      "Multi-Agent",
+      "MCP",
+      "Evaluation",
+      "Security",
+      "Interview Prep",
+      "Interactive"
+    ],
+    "date": "2026-11-29"
+  },
+  {
     "id": "startup-comp-calculator",
     "title": "Startup Equity Offer Calculator — Shares, Dilution, and Exit Payout",
     "description": "Turn a startup grant into ownership, dilution, and a pretax payout. Enter options or RSUs as shares, percent, or dollar value, plus fully diluted shares outstanding, post money valuation, 409A, preferences raised, and up to six future rounds with pool top ups. Shows ownership at exit, a nonparticipating or participating liquidation waterfall, a payout curve across exit values, break even exit versus salary elsewhere, exercise cost, and a shareable link. All math runs in the browser and is unit tested.",

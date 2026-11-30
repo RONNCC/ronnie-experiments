@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A staff level field guide to AI agent architectures: ReAct and its alternatives, workflows, multi agent systems, memory, tools, production runtime, evaluation, security, case studies, and an interview playbook, with six interactive labs.">
+  <title>{{BOOK_TITLE}}</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+  <script type="module" src="diagrams.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#page-book">Skip to the book</a>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="back-link" href="../../" aria-label="Back to Ronnie's Experiments">← Experiments</a>
+      <a class="wordmark" href="#page-top">AI Agent Architectures</a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#page-labs">Labs</a>
+        <a href="#page-book">The book</a>
+        <a class="nav-download" href="TEXTBOOK.md" download>Download Markdown</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero shell" id="page-top" aria-labelledby="hero-title">
+      <p class="eyebrow">STAFF LEVEL SYSTEM DESIGN FIELD GUIDE</p>
+      <h1 id="hero-title">Design an agent, then defend every box.</h1>
+      <p class="hero-lead">Every major agent architecture from ReAct to multi agent systems, then the memory, tools, runtime, evaluation and security that make one shippable. Built for the interview where you have 45 minutes and a whiteboard.</p>
+      <div class="hero-actions">
+        <a class="button primary" href="#chapter-0">Start reading</a>
+        <a class="button" href="#page-labs">Try the labs</a>
+      </div>
+    </section>
+    <section class="stats-wrap" aria-label="Book overview">
+      <div class="shell stat-grid">
+        <div><strong>{{CHAPTER_COUNT}}</strong><span>chapters</span></div>
+        <div><strong>{{LAB_COUNT}}</strong><span>interactive labs</span></div>
+        <div><strong>{{DIAGRAM_COUNT}}</strong><span>diagrams</span></div>
+        <div><strong>{{WORD_COUNT}}</strong><span>words</span></div>
+      </div>
+    </section>
+    <section class="routes shell" aria-labelledby="routes-title">
+      <h2 id="routes-title">Pick a route</h2>
+      <div class="route-grid">
+        <a class="route-card" href="#chapter-0"><span>INTERVIEW TOMORROW</span><strong>Chapters 0, 2, 3, 4, 9, 11, then the drills</strong><p>The architectures, the trade offs, the security story, and the playbook. Chapter 0 has the plan.</p></a>
+        <a class="route-card" href="#chapter-1"><span>FULL READ</span><strong>Chapters 1 to 13 in order</strong><p>Foundations, architectures, production machinery, then evidence and practice.</p></a>
+        <a class="route-card" href="#page-labs"><span>LEARN BY DOING</span><strong>Start with the labs</strong><p>Replay six architectures on one task, price reliability, budget a context window, break an agent with an injection.</p></a>
+      </div>
+    </section>
+    <section class="labs-index shell" id="page-labs" aria-labelledby="labs-title">
+      <h2 id="labs-title">Interactive labs</h2>
+      <p class="section-lead">Each lab sits inside the chapter that teaches it. Numbers in the labs are illustrative, not measurements.</p>
+      <div class="lab-grid">
+{{LAB_CARDS}}
+      </div>
+    </section>
+    <section class="book-wrap shell" id="page-book" aria-label="The book">
+      <div class="book-layout">
+        <aside class="book-sidebar" aria-label="Book navigation">
+          <div class="sidebar-sticky">
+            <label for="book-search">Search the book</label>
+            <input type="search" id="book-search" placeholder="e.g. ReWOO, idempotency, trifecta" autocomplete="off" aria-controls="search-results">
+            <div id="search-results" class="search-results" hidden></div>
+            <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="chapter-nav">Contents</button>
+            <nav id="chapter-nav" aria-label="Table of contents">
+{{CHAPTER_NAV}}
+            </nav>
+          </div>
+        </aside>
+        <article class="book-article prose">
+{{BOOK_CONTENT}}
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>A study guide synthesised from public sources. Verify current APIs, papers and prices before relying on them.</p>
+      <a href="#page-top">Back to top</a>
+    </div>
+  </footer>
+</body>
+</html>
