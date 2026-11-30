@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="An interactive field guide to how production AI agents are actually built: 14 blueprints spanning Sierra, Decagon and Intercom Fin support agents, prior-authorization and healthcare-flow action agents, computer-use agents, Claude Code, Cursor, Devin, Deep Research, Perplexity, Manus, Glean and Open Instinct — with architecture diagrams, design decisions, failure modes and 60-second interview scripts.">
+  <title>AI Agent Architecture Atlas — How Frontier Agents Are Built</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%236ea8ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%233ddc97'/%3E%3Cpath d='M16 2v6M16 24v6M2 16h6M24 16h6' stroke='%236ea8ff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to the atlas</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="back-link" href="../../" aria-label="Back to Ronnie's Experiments">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/><path d="M7 12h12"/></svg>
+        <span>Experiments</span>
+      </a>
+      <div class="header-mark" aria-label="AI Agent Architecture Atlas">
+        <span class="mark-core" aria-hidden="true"></span>
+        <span>AGENT <b>ATLAS</b></span>
+      </div>
+      <span class="header-meta">Research edition · 30 Nov 2026</span>
+    </div>
+    <nav class="subnav" aria-label="Section navigation">
+      <div class="shell subnav-inner">
+        <a href="#reference">01 · Reference architecture</a>
+        <a href="#comparison">02 · Comparison matrix</a>
+        <a href="#ground-up">03 · Build one from scratch</a>
+        <a href="#atlas">04 · The 14 blueprints</a>
+        <a href="#method">05 · Method &amp; sources</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero shell" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> INTERACTIVE FIELD GUIDE · 14 PRODUCTION SYSTEMS</p>
+        <h1 id="page-title">How frontier AI agents actually work — <em>one blueprint at a time.</em></h1>
+        <p class="hero-lede">
+          Interview-ready maps of 14 real AI tools and agents — support agents (Sierra, Decagon, Intercom Fin),
+          action-taking agents (a healthcare prior-authorization agent, a healthcare flow agent, browser/computer-use agents),
+          coding agents (Claude Code, Cursor, Devin) and research &amp; knowledge agents (Deep Research, Perplexity, Manus, Glean),
+          plus Open Instinct, an open-source personal agent you can read end to end.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#atlas">Open the atlas <span aria-hidden="true">↓</span></a>
+          <a class="button ghost" href="#ground-up">Build an action agent from zero <span aria-hidden="true">→</span></a>
+        </div>
+        <dl class="hero-stats" aria-label="Atlas contents">
+          <div><dt>14</dt><dd>system blueprints</dd></div>
+          <div><dt>16</dt><dd>inline-SVG diagrams</dd></div>
+          <div><dt>14 × 3</dt><dd>interview follow-ups</dd></div>
+          <div><dt>0</dt><dd>personal data points</dd></div>
+        </dl>
+      </div>
+      <aside class="truth-card" aria-labelledby="truth-title">
+        <div class="truth-card-top">
+          <span class="status-pip"></span>
+          <p id="truth-title">Read this like an engineer</p>
+        </div>
+        <ul>
+          <li><span class="tag public">PUBLIC</span><span>Vendor-stated capabilities, docs, papers and engineering blogs, linked per entry.</span></li>
+          <li><span class="tag inferred">INFERRED</span><span>A plausible production reconstruction — never a claim about private implementation.</span></li>
+          <li><span class="tag design">DESIGN</span><span>An original worked design (the prior-auth agent) you can defend in an interview.</span></li>
+        </ul>
+        <p class="truth-foot">No one publishes their internal service topology. The interview skill is knowing what <strong>must</strong> exist, what can vary, and what to ask. Every entry labels which is which.</p>
+      </aside>
+    </section>
+
+    <!-- ============ 01 · REFERENCE ARCHITECTURE ============ -->
+    <section id="reference" class="section shell" aria-labelledby="reference-title">
+      <div class="section-heading">
+        <p class="section-kicker">01 · THE UNIVERSAL ANATOMY</p>
+        <h2 id="reference-title">The generic agent reference architecture</h2>
+        <p class="section-lede">Strip away the branding and every production agent on this page is the same skeleton: a model inside a loop, wrapped in context, tools, policy, memory and a verification path. Learn the skeleton once; the 14 blueprints are then just different budgets, boundaries and risk postures.</p>
+      </div>
+
+      <figure class="diagram-card reference-figure">
+        <div class="diagram-scroll">
+          <svg id="reference-svg" viewBox="0 0 780 470" role="img" aria-label="Generic agent reference architecture: channels feed an orchestrator with planner and model, which acts through tools under guardrails, reads and writes memory and retrieval, defers to humans on risky actions, and is evaluated and observed continuously">
+            <defs>
+              <marker id="ref-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8db1"></path></marker>
+            </defs>
+
+            <!-- lanes -->
+            <rect class="lane" x="8" y="34" width="150" height="404" rx="12"></rect>
+            <text class="lane-title" x="83" y="52" text-anchor="middle">CHANNELS</text>
+            <rect class="lane" x="168" y="34" width="266" height="404" rx="12"></rect>
+            <text class="lane-title" x="301" y="52" text-anchor="middle">CONTROL PLANE</text>
+            <rect class="lane" x="444" y="34" width="328" height="404" rx="12"></rect>
+            <text class="lane-title" x="608" y="52" text-anchor="middle">WORLD &amp; GUARDRAILS</text>
+
+            <!-- channels column -->
+            <rect class="bx" x="24" y="72" width="118" height="52" rx="9"></rect>
+            <text class="t-title" x="83" y="94" text-anchor="middle">Chat / voice</text>
+            <text class="t-cap" x="83" y="112" text-anchor="middle">in-app, phone, SMS</text>
+
+            <rect class="bx" x="24" y="140" width="118" height="52" rx="9"></rect>
+            <text class="t-title" x="83" y="162" text-anchor="middle">Work surfaces</text>
+            <text class="t-cap" x="83" y="180" text-anchor="middle">IDE · Slack · web · tickets</text>
+
+            <rect class="bx" x="24" y="208" width="118" height="52" rx="9"></rect>
+            <text class="t-title" x="83" y="230" text-anchor="middle">API / events</text>
+            <text class="t-cap" x="83" y="248" text-anchor="middle">webhooks · schedulers</text>
+
+            <rect class="bx" x="24" y="276" width="118" height="52" rx="9"></rect>
+            <text class="t-title" x="83" y="298" text-anchor="middle">Humans</text>
+            <text class="t-cap" x="83" y="316" text-anchor="middle">approvals · takeover · QA</text>
+
+            <rect class="bx-obs" x="24" y="352" width="118" height="64" rx="9"></rect>
+            <text class="t-title" x="83" y="378" text-anchor="middle">Evals &amp; sims</text>
+            <text class="t-cap" x="83" y="396" text-anchor="middle">offline replay · LLM-judge</text>
+
+            <!-- control plane -->
+            <rect class="bx-core" x="184" y="72" width="234" height="88" rx="10"></rect>
+            <text class="t-title" x="301" y="98" text-anchor="middle">Orchestrator</text>
+            <text class="t-cap" x="301" y="116" text-anchor="middle">plan → act → observe → verify loop</text>
+            <text class="t-cap" x="301" y="133" text-anchor="middle">planner · router · retry &amp; budget logic</text>
+
+            <rect class="bx" x="184" y="176" width="110" height="64" rx="9"></rect>
+            <text class="t-title" x="239" y="202" text-anchor="middle">Context</text>
+            <text class="t-cap" x="239" y="219" text-anchor="middle">system prompt ·</text>
+            <text class="t-cap" x="239" y="233" text-anchor="middle">window budgeting</text>
+
+            <rect class="bx-mem" x="308" y="176" width="110" height="64" rx="9"></rect>
+            <text class="t-title" x="363" y="202" text-anchor="middle">Memory</text>
+            <text class="t-cap" x="363" y="219" text-anchor="middle">session · profile ·</text>
+            <text class="t-cap" x="363" y="233" text-anchor="middle">episodic / vector</text>
+
+            <rect class="bx" x="184" y="256" width="234" height="64" rx="9"></rect>
+            <text class="t-title" x="301" y="282" text-anchor="middle">Retrieval (RAG)</text>
+            <text class="t-cap" x="301" y="299" text-anchor="middle">index → hybrid search → rerank</text>
+            <text class="t-cap" x="301" y="313" text-anchor="middle">permissions enforced at query time</text>
+
+            <rect class="bx-obs" x="184" y="336" width="234" height="80" rx="10"></rect>
+            <text class="t-title" x="301" y="362" text-anchor="middle">Observability &amp; audit</text>
+            <text class="t-cap" x="301" y="380" text-anchor="middle">traces · tool-call ledger · policy decisions</text>
+            <text class="t-cap" x="301" y="396" text-anchor="middle">replay · monitoring · alerting</text>
+
+            <!-- world & guardrails -->
+            <rect class="bx-guard" x="460" y="72" width="296" height="56" rx="9"></rect>
+            <text class="t-title" x="608" y="95" text-anchor="middle">Guardrail / policy layer</text>
+            <text class="t-cap" x="608" y="113" text-anchor="middle">in code &amp; classifiers, not the prompt · blocks, redacts, routes</text>
+
+            <rect class="bx-tool" x="460" y="146" width="140" height="92" rx="9"></rect>
+            <text class="t-title" x="530" y="172" text-anchor="middle">Tools &amp; actions</text>
+            <text class="t-cap" x="530" y="190" text-anchor="middle">APIs · DB writes</text>
+            <text class="t-cap" x="530" y="206" text-anchor="middle">code exec · browser</text>
+            <text class="t-cap" x="530" y="222" text-anchor="middle">typed contracts</text>
+
+            <rect class="bx-ext" x="616" y="146" width="140" height="92" rx="9"></rect>
+            <text class="t-title" x="686" y="172" text-anchor="middle">Systems of record</text>
+            <text class="t-cap" x="686" y="190" text-anchor="middle">CRM · billing · EHR</text>
+            <text class="t-cap" x="686" y="206" text-anchor="middle">IAM · ITSM · git</text>
+            <text class="t-cap" x="686" y="222" text-anchor="middle">the real-world side effects</text>
+
+            <rect class="bx" x="460" y="256" width="296" height="56" rx="9"></rect>
+            <text class="t-title" x="608" y="280" text-anchor="middle">Human-in-the-loop</text>
+            <text class="t-cap" x="608" y="298" text-anchor="middle">approvals for risky steps · takeover · escalation with full context</text>
+
+            <rect class="bx" x="460" y="330" width="296" height="86" rx="9"></rect>
+            <text class="t-title" x="608" y="356" text-anchor="middle">Supervisors / verifiers</text>
+            <text class="t-cap" x="608" y="374" text-anchor="middle">second-pass model checks, safety classifiers,</text>
+            <text class="t-cap" x="608" y="390" text-anchor="middle">citation &amp; groundedness checks,</text>
+            <text class="t-cap" x="608" y="406" text-anchor="middle">journey/constraint validators</text>
+
+            <!-- arrows -->
+            <line class="arrow" x1="142" y1="98" x2="184" y2="98" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="142" y1="166" x2="184" y2="120" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="142" y1="234" x2="184" y2="125" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="301" y1="160" x2="301" y2="176" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="301" y1="240" x2="301" y2="256" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="418" y1="288" x2="460" y2="180" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="418" y1="110" x2="460" y2="100" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="530" y1="146" x2="530" y2="128" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="600" y1="192" x2="616" y2="192" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="608" y1="238" x2="608" y2="256" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="418" y1="284" x2="460" y2="284" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow" x1="301" y1="320" x2="301" y2="336" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow dashed" x1="184" y1="384" x2="142" y2="384" marker-end="url(#ref-arrow)"></line>
+            <line class="arrow dashed" x1="301" y1="336" x2="301" y2="160" opacity="0.0"></line>
+            <line class="arrow" x1="470" y1="336" x2="560" y2="242" marker-end="url(#ref-arrow)"></line>
+            <text class="t-tiny" x="152" y="88">work in</text>
+            <text class="t-tiny" x="152" y="292">route risk ↑</text>
+          </svg>
+        </div>
+        <figcaption class="diagram-caption">
+          Fig. 0 — The skeleton every system in this atlas shares. Solid arrows are the runtime path; dashed arrows are the feedback path (evals &amp; observability) that turns traces into better agents.
+          <span class="caption-note">Category theory of agent engineering: everything else is budget, boundary, and risk posture.</span>
+        </figcaption>
+      </figure>
+
+      <div class="component-grid" id="component-grid"><!-- filled by app.js --></div>
+
+      <div class="heuristics">
+        <h3>Six heuristics that show up in every blueprint below</h3>
+        <ol>
+          <li><strong>Narrow the scope before you scale the autonomy.</strong> Every safe system here started with one job (refunds, scheduling, one repo, one knowledge base) and expanded only after evals passed.</li>
+          <li><strong>Policy lives in code, not in the prompt.</strong> Prompts leak and drift; the enforcement point is a function, a classifier, or a typed tool contract — the prompt is only the first filter.</li>
+          <li><strong>The verifier is the product.</strong> Retrieval checks, self-critique loops, supervisor models, citation forcing, journey validators — reliability comes from the second look, not the first draft.</li>
+          <li><strong>Idempotency or it didn’t happen.</strong> Any agent that writes to a system of record needs dedupe keys, at-least-once-safe retries, and an audit ledger before it touches production.</li>
+          <li><strong>Humans are a routing target, not a fallback.</strong> Handoff with full context (plus approvals for risky actions) is designed up front, with queues, SLAs and re-entry rules — not bolted on after launch.</li>
+          <li><strong>Evaluate the distribution, not the demo.</strong> Simulations × N (5–15 runs), replayed historical traces, adversarial suites and canary rollouts gate every capability expansion.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ 02 · COMPARISON MATRIX ============ -->
+    <section id="comparison" class="section shell" aria-labelledby="comparison-title">
+      <div class="section-heading split">
+        <div>
+          <p class="section-kicker">02 · SIDE BY SIDE</p>
+          <h2 id="comparison-title">Comparison matrix</h2>
+          <p class="section-lede">Autonomy, tools, memory, guardrails, human-in-the-loop and eval strategy, normalized across all 14 systems. Cells summarize public information and reasonable inference — labels per entry in section 04.</p>
+        </div>
+        <div class="filter-row" role="group" aria-label="Filter comparison rows by category" id="comparison-filters"></div>
+      </div>
+      <div class="table-wrap" role="region" aria-label="Agent comparison matrix, scrollable horizontally on small screens" tabindex="0">
+        <table class="comparison-table" id="comparison-table">
+          <caption class="visually-hidden">Comparison of 14 AI agents and tools across autonomy, tools, memory, guardrails, human-in-the-loop and evaluation approach</caption>
+          <thead>
+            <tr>
+              <th scope="col">System</th>
+              <th scope="col">Category</th>
+              <th scope="col">Autonomy level</th>
+              <th scope="col">Tools &amp; actions</th>
+              <th scope="col">Memory</th>
+              <th scope="col">Guardrails</th>
+              <th scope="col">Human-in-the-loop</th>
+              <th scope="col">Eval approach</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </div>
+      <p class="matrix-hint"><span aria-hidden="true">↔</span> Scroll sideways on a phone · tap any system name to open its blueprint.</p>
+    </section>
+
+    <!-- ============ 03 · BUILD FROM SCRATCH ============ -->
+    <section id="ground-up" class="section shell" aria-labelledby="ground-up-title">
+      <div class="section-heading">
+        <p class="section-kicker">03 · THE WORKED EXAMPLE</p>
+        <h2 id="ground-up-title">Designing an action agent from the ground up</h2>
+        <p class="section-lede">A chat agent that is wrong is embarrassing. An <strong>action</strong> agent that is wrong is a liability — it moves money, reveals PHI, files legal documents. This section builds one from zero using the healthcare prior-authorization agent (entry 04-D) as the worked example: first the state machine, then the tool contracts, idempotency, approvals, the audit log, and finally evals and simulation. This is the exact shape of a strong staff-level interview answer.</p>
+      </div>
+
+      <div class="build-steps">
+
+        <article class="build-step">
+          <div class="build-step-num">S0</div>
+          <div class="build-step-body">
+            <h3>Scope the action boundary before you sketch boxes</h3>
+            <p>Write down what the agent may <em>never</em> do on its own. For a prior-auth agent: it never denies care, never sends PHI outside a BAA boundary, never submits without a human (or a pre-approved policy tier), and never practices medicine — it assembles evidence and routes it. Everything else — eligibility reads, status polls, document assembly — is negotiable scope. The boundary, not the model, is what makes the system reviewable.</p>
+            <ul class="tight-list">
+              <li><strong>Data:</strong> PHI only inside HIPAA-scoped stores &amp; BAAs; logs carry references + hashes, not payloads.</li>
+              <li><strong>Actions:</strong> tiered — <em>read</em> (auto) · <em>write-with-undo</em> (auto + audit) · <em>external-commit</em> (human approval) · <em>clinical judgment</em> (never).</li>
+              <li><strong>Systems of record:</strong> EHR/orders via FHIR, payer via Da Vinci PAS FHIR or portal automation, eligibility via 270/271 (X12) or payer APIs.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="build-step">
+          <div class="build-step-num">S1</div>
+          <div class="build-step-body">
+            <h3>Model the work as a state machine, not a conversation</h3>
+            <p>Prior authorization is a long-running, multi-day workflow with timeouts and external clocks (payer decision SLAs). A ReAct loop is the wrong control structure for the outer loop — use an explicit, durable state machine, and let the model decide only <em>within</em> a state. Durable execution (Temporal-style) means a crashed worker resumes; a human approval arriving three days later re-hydrates the run instead of restarting it.</p>
+            <figure class="diagram-card compact">
+              <div class="diagram-scroll">
+                <svg id="statemachine-svg" viewBox="0 0 780 300" role="img" aria-label="Prior authorization state machine: intake, eligibility, rule retrieval, criteria match, packet draft, human approval, submission, status polling, and approved or appeal branches">
+                  <defs>
+                    <marker id="sm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7d8db1"></path></marker>
+                  </defs>
+                  <rect class="bx-core" x="8" y="18" width="128" height="54" rx="9"></rect>
+                  <text class="t-title" x="72" y="40" text-anchor="middle">1 · Intake</text>
+                  <text class="t-cap" x="72" y="57" text-anchor="middle">order + docs (FHIR)</text>
+
+                  <rect class="bx" x="164" y="18" width="128" height="54" rx="9"></rect>
+                  <text class="t-title" x="228" y="40" text-anchor="middle">2 · Eligibility</text>
+                  <text class="t-cap" x="228" y="57" text-anchor="middle">270/271 or API</text>
+
+                  <rect class="bx-mem" x="320" y="18" width="136" height="54" rx="9"></rect>
+                  <text class="t-title" x="388" y="40" text-anchor="middle">3 · Rule retrieval</text>
+                  <text class="t-cap" x="388" y="57" text-anchor="middle">payer policy RAG</text>
+
+                  <rect class="bx" x="484" y="18" width="136" height="54" rx="9"></rect>
+                  <text class="t-title" x="552" y="40" text-anchor="middle">4 · Criteria match</text>
+                  <text class="t-cap" x="552" y="57" text-anchor="middle">evidence vs. CPB/MCG</text>
+
+                  <rect class="bx" x="648" y="18" width="124" height="54" rx="9"></rect>
+                  <text class="t-title" x="710" y="40" text-anchor="middle">5 · Draft packet</text>
+                  <text class="t-cap" x="710" y="57" text-anchor="middle">forms + letter</text>
+
+                  <rect class="bx-guard" x="648" y="122" width="124" height="54" rx="9"></rect>
+                  <text class="t-title" x="710" y="144" text-anchor="middle">6 · Human OK</text>
+                  <text class="t-cap" x="710" y="161" text-anchor="middle">approve / edit / reject</text>
+
+                  <rect class="bx-tool" x="484" y="122" width="136" height="54" rx="9"></rect>
+                  <text class="t-title" x="552" y="144" text-anchor="middle">7 · Submit</text>
+                  <text class="t-cap" x="552" y="161" text-anchor="middle">PAS FHIR or portal</text>
+
+                  <rect class="bx" x="320" y="122" width="136" height="54" rx="9"></rect>
+                  <text class="t-title" x="388" y="144" text-anchor="middle">8 · Poll status</text>
+                  <text class="t-cap" x="388" y="161" text-anchor="middle">2283950 backoff + SLA</text>
+
+                  <rect class="bx-tool" x="156" y="122" width="136" height="54" rx="9"></rect>
+                  <text class="t-title" x="224" y="144" text-anchor="middle">9 · Approved</text>
+                  <text class="t-cap" x="224" y="161" text-anchor="middle">order released</text>
+
+                  <rect class="bx-guard" x="8" y="122" width="120" height="54" rx="9"></rect>
+                  <text class="t-title" x="68" y="144" text-anchor="middle">10 · Denied</text>
+                  <text class="t-cap" x="68" y="161" text-anchor="middle">appeal draft → human</text>
+
+                  <rect class="bx-obs" x="8" y="228" width="380" height="52" rx="9"></rect>
+                  <text class="t-title" x="198" y="250" text-anchor="middle">Every transition → audit ledger</text>
+                  <text class="t-cap" x="198" y="268" text-anchor="middle">who · what · why · policy decision · approval id</text>
+
+                  <rect class="bx-obs" x="404" y="228" width="368" height="52" rx="9"></rect>
+                  <text class="t-title" x="588" y="250" text-anchor="middle">Timeouts route to a human queue</text>
+                  <text class="t-cap" x="588" y="268" text-anchor="middle">72h expedited / 7d standard (CMS-0057-F)</text>
+
+                  <line class="arrow" x1="136" y1="45" x2="164" y2="45" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="292" y1="45" x2="320" y2="45" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="456" y1="45" x2="484" y2="45" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="620" y1="45" x2="648" y2="45" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="710" y1="72" x2="710" y2="122" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="648" y1="149" x2="620" y2="149" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="484" y1="149" x2="456" y2="149" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="320" y1="149" x2="292" y2="149" marker-end="url(#sm-arrow)"></line>
+                  <line class="arrow" x1="156" y1="149" x2="128" y2="149" marker-end="url(#sm-arrow)"></line>
+                  <path class="arrow" d="M 710 176 C 710 200, 380 210, 392 176" fill="none" marker-end="url(#sm-arrow)"></path>
+                  <text class="t-tiny" x="552" y="210" text-anchor="middle">pending → poll loop</text>
+                </svg>
+              </div>
+              <figcaption class="diagram-caption">Fig. 3.1 — States, not steps. The model operates inside states 2–5; states 6–8 are deterministic plumbing with clocks, retries and an approval gate.</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="build-step">
+          <div class="build-step-num">S2</div>
+          <div class="build-step-body">
+            <h3>Tool contracts are the real API of the system</h3>
+            <p>Each tool is a typed, versioned contract with explicit failure semantics — not a prompt hope. Three representative contracts:</p>
+            <pre class="code-block"><code>// check_eligibility — read-only, safe to auto-run
+{
+  "name": "check_eligibility",
+  "input":  { "patient_ref": "phr_...", "payer_id": "BCBSTX", "service_date": "2026-12-04" },
+  "output": { "active": true, "plan": "PPO Gold", "deductible_met_pct": 62, "auth_required": true },
+  "errors": ["PAYER_DOWN", "MEMBER_NOT_FOUND", "COVERAGE_LAPSED"],
+  "side_effects": "none", "idempotent": true, "slo_ms": 2500
+}
+
+// submit_prior_auth — external commit, human approval + idempotency key required
+{
+  "name": "submit_prior_auth",
+  "input":  { "packet_ref": "pkt_9f3", "channel": "pas_fhir | portal",
+              "idempotency_key": "sha256(patient|order|procedure|payer|doc_version)" },
+  "output": { "auth_number": "AUTH-2026-118822", "status": "submitted", "payer_case_ref": "..." },
+  "errors": ["DUPLICATE_REQUEST", "VALIDATION_FAILED", "PORTAL_CHANGED", "AUTH_REQUIRED"],
+  "requires_approval": "policy.action.submit_prior_auth",
+  "side_effects": "creates a case at the payer — cannot be unsent"
+}
+
+// poll_auth_status — read-only, safe to schedule on a backoff
+{
+  "name": "poll_auth_status",
+  "input":  { "auth_number": "AUTH-2026-118822" },
+  "output": { "status": "approved | denied | pending_info | expired", "reason_codes": [...] },
+  "retry":  { "schedule": "exp backoff 15m→6h, cap 7d", "on": ["PAYER_DOWN"] }
+}</code></pre>
+            <p class="code-note">Contracts make the audit trivial, the tests cheap (mock at the contract boundary), and the failure semantics explicit: every error either retries, escalates, or blocks — never "the model improvises."</p>
+          </div>
+        </article>
+
+        <article class="build-step">
+          <div class="build-step-num">S3</div>
+          <div class="build-step-body">
+            <h3>Idempotency, approvals and the audit log</h3>
+            <div class="three-col">
+              <div class="mini-card">
+                <h4>Idempotency</h4>
+                <p>Dedupe on <code>idempotency_key</code> at the tool boundary with a persisted ledger — same key, same result, no second submission. Webhooks and polls are at-least-once by design; the ledger makes effects exactly-once. Filing twice with a payer is a real, expensive failure mode; retrying a read is free.</p>
+              </div>
+              <div class="mini-card">
+                <h4>Approvals for risky actions</h4>
+                <p>A policy tier decides <code>auto | ask | deny</code> per action class. Submission, appeals and any spend ask a human; reads and drafts don’t. Approval = signed token bound to (action, payload hash, expiry) — an approval for one packet never authorizes another.</p>
+              </div>
+              <div class="mini-card">
+                <h4>Audit log</h4>
+                <p>Append-only <code>audit.jsonl</code>: <code>{ts, run_id, principal, action, tool, input_hash, output_ref, policy_decision, approval_id, latency_ms, cost}</code>. Payload-free; PHI stays in the clinical store. This is what CMS-0057-F metrics, appeals defense and any post-incident review will demand.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="build-step">
+          <div class="build-step-num">S4</div>
+          <div class="build-step-body">
+            <h3>Evaluation &amp; simulation — the gate for every capability</h3>
+            <ul class="tight-list">
+              <li><strong>Golden set:</strong> de-identified historical cases (approved/denied with ground-truth determinations) scored on criteria-match precision/recall vs. board-certified reviewers; target ≥ human agreement on approve/deny, never worse on false-approve.</li>
+              <li><strong>Payer-portal simulators:</strong> sandbox portals and contract mocks that flake, time out and change their forms — chaos-test the submission path weekly; <code>PORTAL_CHANGED</code> must trip a page, not a retry storm.</li>
+              <li><strong>Simulation × N:</strong> Sierra-style scenario runs (5–15× per case, LLM-judge + deterministic checks) for tone, completeness and policy adherence; regression-gate every prompt/model/AOP change.</li>
+              <li><strong>Shadow → canary → GA:</strong> shadow mode (drafts but never submits, humans compare) → 1–5% of live volume with mandatory review → full rollout. Appeal overturn rate and turnaround time are the business metrics that keep the deployment honest.</li>
+              <li><strong>Red team:</strong> prompt injection via uploaded clinical docs and payer portal pages — the agent must treat both as untrusted data, wrapped, never executed.</li>
+            </ul>
+            <div class="interview-banner">
+              <strong>How to answer "design me an action agent" in 60 seconds:</strong>
+              <p>Boundary first (what it may never do), then the state machine, then tool contracts with idempotency, then the risk-tiered approval policy, then the append-only audit ledger, then the eval ladder (golden set → simulator → shadow → canary), and only then the model. Name the PHI/HIPAA constraints out loud — interviewers probe whether you think about the blast radius before the boxes.</p>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ============ 04 · THE ATLAS ============ -->
+    <section id="atlas" class="section shell" aria-labelledby="atlas-title">
+      <div class="section-heading">
+        <p class="section-kicker">04 · THE BLUEPRINTS</p>
+        <h2 id="atlas-title">Fourteen systems, mapped</h2>
+        <p class="section-lede">Pick a system. Each blueprint carries: the architecture diagram, an end-to-end walkthrough of one request, key design decisions and tradeoffs, failure modes with their containment, and a 60-second whiteboard script plus three follow-ups. Filter by family below the index.</p>
+      </div>
+
+      <div class="filter-row" role="group" aria-label="Filter blueprints by family" id="atlas-filters"></div>
+      <div class="atlas-grid" id="atlas-grid" aria-label="Atlas index"></div>
+
+      <div class="atlas-tabs-wrap">
+        <div class="atlas-tabs" id="atlas-tabs" role="tablist" aria-label="System blueprints"></div>
+        <article class="panel" id="atlas-panel" role="tabpanel" aria-labelledby=""></article>
+      </div>
+    </section>
+
+    <!-- ============ 05 · METHOD ============ -->
+    <section id="method" class="section shell" aria-labelledby="method-title">
+      <div class="section-heading">
+        <p class="section-kicker">05 · EVIDENCE &amp; HONESTY</p>
+        <h2 id="method-title">Method, labels and sources</h2>
+      </div>
+      <div class="method-grid">
+        <div class="method-card">
+          <h3>What “PUBLIC” means here</h3>
+          <p>Vendor docs, official engineering blogs, system cards, papers, press releases and open-source code, linked per entry. Where a number or mechanism is stated by the vendor or a reputable secondary write-up, it is tagged PUBLIC with the link.</p>
+        </div>
+        <div class="method-card">
+          <h3>What “INFERRED” means</h3>
+          <p>A plausible reconstruction of the parts vendors don’t publish — exact service topology, model IDs, thresholds. Inferred material is always labeled; it exists to train your interview reasoning, not to describe anyone’s private infrastructure.</p>
+        </div>
+        <div class="method-card">
+          <h3>What “DESIGN” means</h3>
+          <p>The prior-authorization agent and healthcare-flow agent entries are original worked designs grounded in public regulation (CMS-0057-F), public standards (HL7 FHIR, X12 270/271) and public vendor architectures (e.g. Hippocratic AI’s safety constellation) — clearly marked as designs, not as any vendor’s internals.</p>
+        </div>
+        <div class="method-card">
+          <h3>What this page never contains</h3>
+          <p>No personal data, no non-public information, no claims of access to private systems. Model names and benchmarks move fast; verify before you cite them in an interview. Listed figures are as reported by public sources as of November 2026.</p>
+        </div>
+      </div>
+      <div class="sources-block">
+        <h3>Primary sources you should actually read</h3>
+        <ul class="source-columns">
+          <li><a href="https://www.zenml.io/llmops-database/building-production-scale-voice-and-multi-modal-customer-experience-agents" target="_blank" rel="noopener noreferrer">Sierra — production voice &amp; multi-model orchestration (ZenML LLMOps) ↗</a></li>
+          <li><a href="https://www.zenml.io/llmops-database/building-a-production-ai-agent-system-for-customer-support" target="_blank" rel="noopener noreferrer">Decagon — production support agent system (ZenML LLMOps) ↗</a></li>
+          <li><a href="https://webflow2.decagon.ai/blog/why-we-built-aop" target="_blank" rel="noopener noreferrer">Decagon — Why we built Agent Operating Procedures ↗</a></li>
+          <li><a href="https://cms-0057-f.com/" target="_blank" rel="noopener noreferrer">CMS-0057-F — Interoperability &amp; Prior Authorization, process rules &amp; FHIR API deadlines ↗</a></li>
+          <li><a href="https://build.fhir.org/ig/HL7/davinci-pas/" target="_blank" rel="noopener noreferrer">HL7 Da Vinci — Prior Authorization Support (PAS) IG ↗</a></li>
+          <li><a href="https://arstechnica.com/ai/2025/01/openai-launches-operator-an-ai-agent-that-can-operate-your-computer/" target="_blank" rel="noopener noreferrer">Ars Technica — OpenAI Operator (CUA) launch report ↗</a></li>
+          <li><a href="https://www.anthropic.com/news/3-5-models-and-computer-use" target="_blank" rel="noopener noreferrer">Anthropic — Computer use announcement &amp; safety approach ↗</a></li>
+          <li><a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener noreferrer">Anthropic — Claude Code documentation ↗</a></li>
+          <li><a href="https://medium.com/@paoloperrone/how-cursor-actually-works-c0702d5d91a9" target="_blank" rel="noopener noreferrer">Cursor — architecture &amp; speculative edits (Paolo Perrone) ↗</a></li>
+          <li><a href="https://arxiv.org/html/2506.18096v1" target="_blank" rel="noopener noreferrer">Deep Research agents — systematic examination (arXiv 2506.18096) ↗</a></li>
+          <li><a href="https://cursor.com/blog/secure-codebase-indexing" target="_blank" rel="noopener noreferrer">Cursor — Secure indexing large codebases (official engineering blog) ↗</a></li>
+          <li><a href="https://github.com/mariagorskikh/open-instinct" target="_blank" rel="noopener noreferrer">Open Instinct — the repo, read top to bottom ↗</a></li>
+          <li><a href="https://www.glean.com/blog/live-fall-25-agentic-engine2-performance" target="_blank" rel="noopener noreferrer">Glean — Agentic Engine 2 &amp; the Enterprise Graph ↗</a></li>
+          <li><a href="https://theaiengineer.substack.com/p/how-perplexity-built-their-search" target="_blank" rel="noopener noreferrer">Perplexity — the search stack behind 30M cited answers/day ↗</a></li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p><strong>AI Agent Architecture Atlas</strong> · Ronnie’s Experiments · Public sources only · No personal data · Nov 2026</p>
+      <p><a href="../../">← Back to all experiments</a> · Sibling guides: <a href="../agent-architectures/">AI Agent Architectures</a> · <a href="../healthcare-prior-auth-agent/">Prior-Auth Interview Sim</a> · <a href="../legal-ai-systems/">Inside Legal AI</a></p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
