@@ -1,5 +1,23 @@
 [
   {
+    "id": "flavor-industry-textbook",
+    "title": "The Flavor Business — A Bottom-Up Field Guide to the Food and Flavor Ingredient Industry",
+    "description": "An interactive textbook for someone dropped into a flavor company as a management consultant. Eight chapters built from the bottom up: the value chain from farm to latte, the history from the spice trade to coffeehouse syrups, flavor science and US labeling rules, running a plant (sourcing, batching, food safety, allergens, certifications, SKU complexity), selling flavor (spec-in, distributors, pricing), the money (real peer margins, cost stacks, commodity shocks), industry structure and M&A, and a consultant’s first two weeks. Amoretti, the family-owned California maker of nut pastes, syrups, extracts and purées, is the running case study with every claim evidence-labeled. Ten labs, a 21-role people atlas, predict and check questions, a glossary, a source ledger and a printable TEXTBOOK.md.",
+    "path": "experiments/flavor-industry-textbook/",
+    "category": "Education",
+    "tags": [
+      "Food Industry",
+      "Flavors",
+      "Ingredients",
+      "Supply Chain",
+      "Management Consulting",
+      "Amoretti",
+      "Textbook",
+      "Interactive"
+    ],
+    "date": "2026-12-08"
+  },
+  {
     "id": "ai-agent-architecture-atlas",
     "title": "AI Agent Architecture Atlas — 14 Blueprints of Production Agents",
     "description": "An interactive field guide to how production AI agents are actually built, for AI agent engineering interviews: 14 diagram-first blueprints spanning Sierra, Decagon and Intercom Fin support agents, a healthcare prior-authorization action agent (state machine, tool contracts, idempotency, approvals, audit), a healthcare flow agent, computer-use agents, Claude Code, Cursor, Devin, OpenAI Deep Research, Perplexity, Manus, Glean and Open Instinct. Each entry carries an architecture SVG, an end-to-end walkthrough, design decisions and tradeoffs, failure modes with containment, a 60-second whiteboard interview script with three follow-ups, and evidence-labeled sources (PUBLIC vs INFERRED vs DESIGN). Includes a generic reference architecture, a filterable comparison matrix of all 14 systems, and a ground-up worked design of an action agent.",
