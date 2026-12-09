@@ -707,15 +707,17 @@
   },
   {
     "id": "vega-localization",
-    "title": "How Vega Knows Where a Photo Was Taken",
-    "description": "Niantic Spatial's Vega localization explained: hard cases, neural maps, reported speed, the five-stage recipe and the research behind it, with every claim labeled source, claim, related work or toy model.",
+    "title": "Rebuild Vega: How a Localization World Model Is Built",
+    "description": "A bottom-up interview guide to rebuilding Niantic Spatial's Vega localization model: geometry, research lineage, data engine, sampling, architecture, training, systems and evaluation, with labs and every claim labeled by evidence.",
     "path": "experiments/vega-localization/",
     "category": "Education",
     "tags": [
       "Computer Vision",
       "Localization",
       "Niantic",
-      "Interactive"
+      "Interactive",
+      "World Models",
+      "Interview Prep"
     ],
     "date": "2026-12-08"
   },
