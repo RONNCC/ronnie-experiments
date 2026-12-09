@@ -10,7 +10,9 @@ import {
   toggle,
   chapterProgress,
   bookProgress,
-  neighbors,
+  bookSpine,
+  spineAround,
+  redirectFor,
   resumeLesson,
   filterGlossary,
   mergeGlossary,
@@ -80,14 +82,6 @@ test("progress per chapter and for the book", () => {
   assert.deepEqual(bookProgress(chapters, state), { done: 2, total: 3, pct: 67 });
 });
 
-test("neighbors cross chapter boundaries and stop at the ends", () => {
-  assert.equal(neighbors(flat, "a-two").next.id, "b-one");
-  assert.equal(neighbors(flat, "b-one").prev.id, "a-two");
-  assert.equal(neighbors(flat, "a-one").prev, null);
-  assert.equal(neighbors(flat, "b-one").next, null);
-  assert.deepEqual(neighbors(flat, "nope"), { prev: null, next: null });
-});
-
 test("resume picks last visited, else first unstudied, else first", () => {
   const base = emptyState();
   assert.equal(resumeLesson(flat, { ...base, last: "a-two" }).id, "a-two");
@@ -129,19 +123,65 @@ test("review picks flagged first, then recent studied, capped", () => {
   assert.deepEqual(reviewPicks(emptyState(), ids), []);
 });
 
-test("route parser accepts the contract routes and rejects the rest", () => {
+test("route parser accepts the book routes and rejects the rest", () => {
   assert.deepEqual(parseRoute(""), { name: "home", id: "" });
   assert.deepEqual(parseRoute("#"), { name: "home", id: "" });
   assert.deepEqual(parseRoute("#home"), { name: "home", id: "" });
-  assert.deepEqual(parseRoute("#/lesson/a-pnp-ransac"), { name: "lesson", id: "a-pnp-ransac" });
-  assert.deepEqual(parseRoute("#chapter/C"), { name: "chapter", id: "C" });
+  assert.deepEqual(parseRoute("#ch/C"), { name: "ch", id: "C", target: "" });
+  assert.deepEqual(parseRoute("#/ch/C/c-data-sources"), { name: "ch", id: "C", target: "c-data-sources" });
+  assert.deepEqual(parseRoute("#ch/F/lab-f-robust-loss"), { name: "ch", id: "F", target: "lab-f-robust-loss" });
+  assert.deepEqual(parseRoute("#ch/C/"), { name: "ch", id: "C", target: "" });
   assert.deepEqual(parseRoute("#team"), { name: "team", id: "" });
   assert.deepEqual(parseRoute("#team/sre"), { name: "team", id: "sre" });
-  assert.deepEqual(parseRoute("#vega"), { name: "vega", id: "" });
-  assert.deepEqual(parseRoute("#blueprint"), { name: "blueprint", id: "" });
-  assert.deepEqual(parseRoute("#lab/f-robust-loss"), { name: "lab", id: "f-robust-loss" });
-  for (const bad of ["#lesson", "#nope", "#labs/x", "#glossary/x", "#blueprint/x", "#vega/x", "#people", "#lesson/%E0%A4%A"])
+  for (const one of ["vega", "blueprint", "labs", "glossary", "sources", "review"])
+    assert.deepEqual(parseRoute(`#${one}`), { name: one, id: "" });
+  for (const bad of ["#ch", "#ch/", "#ch/A/b/c", "#nope", "#labs/x", "#glossary/x", "#blueprint/x", "#vega/x", "#people", "#ch/%E0%A4%A", "#lesson", "#chapter", "#lab"])
     assert.equal(parseRoute(bad).name, "notfound", bad);
+});
+
+test("pre-book routes still parse, and redirect to their chapter anchor", () => {
+  const book = [
+    { id: "A", lessons: [{ id: "a-one" }, { id: "a-two" }], labs: [{ id: "a-lab" }] },
+    { id: "B", lessons: [{ id: "b-one" }], labs: [] },
+  ];
+  assert.deepEqual(parseRoute("#/lesson/a-pnp-ransac"), { name: "lesson", id: "a-pnp-ransac" });
+  assert.deepEqual(parseRoute("#chapter/C"), { name: "chapter", id: "C" });
+  assert.deepEqual(parseRoute("#lab/f-robust-loss"), { name: "lab", id: "f-robust-loss" });
+  assert.equal(redirectFor(parseRoute("#chapter/B"), book), "ch/B");
+  assert.equal(redirectFor(parseRoute("#lesson/a-two"), book), "ch/A/a-two");
+  assert.equal(redirectFor(parseRoute("#lesson/b-one"), book), "ch/B/b-one");
+  assert.equal(redirectFor(parseRoute("#lab/a-lab"), book), "ch/A/lab-a-lab");
+  assert.equal(redirectFor(parseRoute("#lesson/gone"), book), "");
+  assert.equal(redirectFor(parseRoute("#lab/gone"), book), "");
+  assert.equal(redirectFor(parseRoute("#ch/A"), book), "");
+  assert.equal(redirectFor(parseRoute("#glossary"), book), "");
+});
+
+test("the spine walks title page, prefaces, chapters, appendices, back matter, with positional numbers", () => {
+  const spine = bookSpine([
+    { id: "A", topic: "Geometry", title: "Long A" },
+    { id: "B", topic: "Lineage", title: "Long B" },
+  ]);
+  assert.deepEqual(spine.map((e) => e.path), [
+    "home", "blueprint", "vega", "ch/A", "ch/B", "team", "glossary", "sources", "labs", "review",
+  ]);
+  assert.deepEqual(spine.map((e) => e.part), [
+    "front", "preface", "preface", "chapter", "chapter", "appendix", "appendix", "appendix", "back", "back",
+  ]);
+  assert.deepEqual(spine.filter((e) => e.part === "chapter").map((e) => e.kicker), ["Chapter 1", "Chapter 2"]);
+  assert.deepEqual(spine.filter((e) => e.part === "appendix").map((e) => e.kicker), ["Appendix A", "Appendix B", "Appendix C"]);
+  assert.equal(spine.find((e) => e.path === "ch/B").title, "Lineage");
+  assert.equal(new Set(spine.map((e) => e.path)).size, spine.length);
+});
+
+test("spineAround stops at both ends and is empty off the spine", () => {
+  const spine = bookSpine([{ id: "A", topic: "Geometry", title: "Long A" }]);
+  assert.equal(spineAround(spine, "home").prev, null);
+  assert.equal(spineAround(spine, "vega").next.path, "ch/A");
+  assert.equal(spineAround(spine, "ch/A").prev.path, "vega");
+  assert.equal(spineAround(spine, "ch/A").next.path, "team");
+  assert.equal(spineAround(spine, "review").next, null);
+  assert.deepEqual(spineAround(spine, "team/sre"), { prev: null, next: null });
 });
 
 test("storage key is the Rebuild Vega key, and the flow strip only uses known evidence labels", () => {

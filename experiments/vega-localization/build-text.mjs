@@ -3,6 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import * as bookModule from "./content/book.mjs";
+import { figures as figureRegistry } from "./figures/index.mjs";
 import { FLOW, EVIDENCE } from "./logic.mjs";
 
 const link = (name, url) => (url ? `[${name}](${url})` : name);
@@ -18,8 +19,10 @@ const choiceBlock = (q) =>
   ].join("\n\n");
 const cell = (s) => String(s ?? "").replace(/\|/g, "\\|");
 
-function lessonText(l, label, sources) {
-  const out = [`### ${label}. ${l.title}`, `Concept: ${l.concept}`];
+function lessonText(l, label, sources, fig) {
+  const out = [`### ${label} ${l.title}`];
+  if (fig) out.push(`Figure ${label}: ${fig.title}. ${fig.caption}`);
+  out.push(`Concept: ${l.concept}`);
   if (l.predict) out.push("**Predict first.**", choiceBlock(l.predict));
   out.push(
     l.definition,
@@ -43,8 +46,10 @@ function lessonText(l, label, sources) {
   return out;
 }
 
-export function renderText(book = bookModule) {
+export function renderText(book = bookModule, figures = figureRegistry) {
   const { chapters, lessons, glossary, sources, vega, team, blueprint } = book;
+  // Chapters and lessons are numbered by position, as in the reader.
+  const chapterNo = (c) => chapters.indexOf(c) + 1;
   const lessonTitle = (id) => lessons.find((l) => l.id === id)?.title ?? id;
   const lines = [
     "# Rebuild Vega",
@@ -52,7 +57,7 @@ export function renderText(book = bookModule) {
     "Imagine you are interviewing to rebuild Vega from the ground up. Where would you start? This book climbs the stack in order: camera geometry, the research Vega inherits, the data engine, how training episodes are sampled, the model architecture, training, systems and serving, and finally evaluation and the whiteboard answer. Every lesson says what you would have to build, which algorithm and data it needs, which trade-off decides it, and what Niantic has actually said.",
     "This is the full text edition of the interactive reader. It contains the blueprint, the Vega profile, every lesson with its code sketch and answer keys, the illustrative team, the glossary and the sources. The interactive labs are listed by title only. A shorter page is the [quick 10-minute explainer](explainer.html).",
     "## How to read",
-    "**Fast route:** open the blueprint, read each chapter intro, answer the check in every lesson, and run the labs. **Full route:** go through chapters A to H in order.",
+    "**Fast route:** open the blueprint, read each chapter intro, answer the check in every lesson, and run the labs. **Full route:** go through chapters 1 to 8 in order.",
     `**Evidence labels** on claims about Vega: ${EVIDENCE.map((l) => `**${l}**`).join(", ")}. Niantic says = stated in a Niantic post. Published research = from a paper, not stated to be inside Vega. Reported = third-party press. Inferred = a reasoned design guess, marked so you can challenge it. Illustrative = made-up numbers for teaching, never a real figure.`,
   ];
 
@@ -70,7 +75,7 @@ export function renderText(book = bookModule) {
       `**What you must build.** ${l.builds}`,
       `**Key decisions**\n\n${(l.decisions ?? []).map((d) => `- ${d}`).join("\n")}`,
       `**What we know**\n\n${(l.evidence ?? []).map(([lab, t]) => `- [${lab}] ${t}`).join("\n")}`,
-      `**Learn it:** chapter ${l.chapter}; ${(l.lessons ?? []).map(lessonTitle).join("; ")}`,
+      `**Learn it:** chapter ${chapters.findIndex((c) => c.id === l.chapter) + 1}; ${(l.lessons ?? []).map(lessonTitle).join("; ")}`,
       refLine(l.refs, sources),
     );
   });
@@ -91,16 +96,16 @@ export function renderText(book = bookModule) {
   lines.push(
     "## Contents",
     chapters
-      .map((c) => `- **${c.id}. ${c.title}**: ${c.lessons.map((l) => l.concept).join(", ")}`)
+      .map((c) => `- **Chapter ${chapterNo(c)}. ${c.title}**: ${c.lessons.map((l) => l.concept).join(", ")}`)
       .join("\n"),
   );
 
   for (const c of chapters) {
-    lines.push(`## Chapter ${c.id}. ${c.title}`, `Topic: ${c.topic}`, c.intro);
-    c.lessons.forEach((l, i) => lines.push(...lessonText(l, `${c.id}${i + 1}`, sources)));
+    lines.push(`## Chapter ${chapterNo(c)}. ${c.title}`, `Topic: ${c.topic}`, c.intro);
+    c.lessons.forEach((l, i) => lines.push(...lessonText(l, `${chapterNo(c)}.${i + 1}`, sources, figures.get(l.id))));
     if (c.labs.length)
       lines.push(
-        `### Labs in chapter ${c.id}`,
+        `### Labs in chapter ${chapterNo(c)}`,
         c.labs.map((lab) => `- **${lab.title}:** ${lab.blurb}`).join("\n"),
       );
   }
@@ -127,7 +132,7 @@ export function renderText(book = bookModule) {
   lines.push("## Glossary", glossary.map((g) => `- **${g.term}:** ${g.meaning}`).join("\n"), "## Sources");
   for (const c of chapters)
     lines.push(
-      `### Chapter ${c.id}. ${c.topic}`,
+      `### Chapter ${chapterNo(c)}. ${c.topic}`,
       Object.values(c.sources).map(([n, why, url]) => `- ${link(n, url)}: ${why}`).join("\n"),
     );
   if (vega)

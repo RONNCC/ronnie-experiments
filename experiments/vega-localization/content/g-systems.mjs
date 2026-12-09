@@ -6,7 +6,7 @@ export default {
   title: "A localization model becomes a product when it meets budgets for throughput, latency, storage and freshness",
   topic: "Systems",
   intro:
-    "Chapters A to F explained the model: the geometry, the lineage, the data, the sampling, the architecture and the training. This chapter turns it into something that runs. How fast must a map be built, how do you place images that come with no poses, how is a city tiled, what does a 100 ms query cost, what happens to a photo with no camera data, and how do maps stay true over time? It sits after training because every number here is a constraint a rebuild must meet, and before evaluation because Chapter H measures this system. Niantic published rates and timings, not architecture, so each lesson derives the arithmetic and labels the rest.",
+    "Chapters 1 to 6 explained the model: the geometry, the lineage, the data, the sampling, the architecture and the training. This chapter turns it into something that runs. How fast must a map be built, how do you place images that come with no poses, how is a city tiled, what does a 100 ms query cost, what happens to a photo with no camera data, and how do maps stay true over time? It sits after training because every number here is a constraint a rebuild must meet, and before evaluation because Chapter 8 measures this system. Niantic published rates and timings, not architecture, so each lesson derives the arithmetic and labels the rest.",
   lessons: [
     {
       id: "g-map-build",

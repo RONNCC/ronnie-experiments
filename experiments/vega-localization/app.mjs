@@ -1,3 +1,5 @@
+import { figures, labPlacement, figureProblems } from "./figures/index.mjs";
+import { clampStep } from "./figures/ui.mjs";
 import {
   chapters,
   lessons,
@@ -17,7 +19,9 @@ import {
   toggle,
   chapterProgress,
   bookProgress,
-  neighbors,
+  bookSpine,
+  spineAround,
+  redirectFor,
   resumeLesson,
   filterGlossary,
   glossaryText,
@@ -30,6 +34,9 @@ import {
 
 const main = document.querySelector("main");
 const notice = document.getElementById("notice");
+const loc = document.getElementById("loc");
+const tocButton = document.getElementById("toc-button");
+const tocDialog = document.getElementById("toc-dialog");
 let store = null;
 try {
   store = window.localStorage;
@@ -151,23 +158,83 @@ function mountLab(lab) {
   return root;
 }
 
-function labCard(lab, level = "h3") {
-  const titleId = `lab-${lab.id}`;
-  return el("section", { class: "lab-card", "aria-labelledby": titleId }, [
-    el(level, { id: titleId }, lab.title),
-    para(lab.blurb, "muted"),
-    mountLab(lab),
+// ---- Book structure: numbering, contents, pager ----
+const chapterNo = (c) => chapters.indexOf(c) + 1;
+const lessonNo = new Map(chapters.flatMap((c) => c.lessons.map((l, i) => [l.id, `${chapterNo(c)}.${i + 1}`])));
+const lessonHref = (id) => `ch/${chapterOf(id)?.id}/${id}`;
+const spine = bookSpine(chapters);
+const entryLabel = (e) => (e.kicker ? `${e.kicker}: ${e.title}` : e.title);
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Where the reader is, for the header and the contents highlight. `lesson` follows the scroll.
+let here = { path: "", lesson: "" };
+
+function toc({ compact = false } = {}) {
+  const group = (title, rows) =>
+    el("section", { class: "toc-group" }, [el("h3", { class: "kicker" }, title), el("ol", { class: "toc-list" }, rows)]);
+  const current = (path) => (here.path === path ? { "aria-current": "page" } : {});
+  const row = (e) =>
+    el("li", {}, el("a", { href: `#${e.path}`, class: "toc-row", ...current(e.path) }, [
+      el("span", { class: "toc-num" }, e.part === "preface" ? "" : e.kicker),
+      el("span", { class: "toc-text" }, e.title),
+    ]));
+  const lessonRow = (c, l) => {
+    const fig = figures.get(l.id);
+    return el("li", {}, el(
+      "a",
+      { href: `#ch/${c.id}/${l.id}`, class: "toc-row toc-lesson", ...(here.lesson === l.id ? { "aria-current": "location" } : {}) },
+      [
+        el("span", { class: "toc-num" }, lessonNo.get(l.id)),
+        el("span", { class: "toc-text" }, [
+          l.title,
+          !compact && fig ? el("span", { class: "toc-fig" }, `Figure ${lessonNo.get(l.id)}: ${fig.title}`) : null,
+        ]),
+        state.studied.includes(l.id) ? [el("span", { class: "tick is-on", "aria-hidden": "true" }, "✓"), el("span", { class: "sr" }, "Studied")] : null,
+      ],
+    ));
+  };
+  const chapterRow = (e) => {
+    const c = byId(chapters, e.path.slice(3));
+    const p = chapterProgress(c, state);
+    return el("li", { class: "toc-chapter" }, [
+      el("a", { href: `#${e.path}`, class: "toc-row", ...current(e.path) }, [
+        el("span", { class: "toc-num" }, e.kicker),
+        el("span", { class: "toc-text" }, [e.title, compact ? null : el("span", { class: "toc-fig" }, e.sub)]),
+        el("span", { class: "toc-meta" }, `${p.done} of ${p.total}`),
+      ]),
+      el("ol", { class: "toc-lessons" }, c.lessons.map((l) => lessonRow(c, l))),
+    ]);
+  };
+  const part = (name) => spine.filter((e) => e.part === name);
+  return el("nav", { class: "toc", "aria-label": "Contents" }, [
+    group("Preface", part("preface").map(row)),
+    group("Chapters", part("chapter").map(chapterRow)),
+    group("Appendices", part("appendix").map(row)),
+    group("Back matter", part("back").map(row)),
   ]);
 }
 
-// ---- Routes. Each returns {title, nodes} ----
+const pagerLink = (e, dir) =>
+  el("a", { href: `#${e.path}`, class: `pager-link pager-${dir}` }, [
+    el("span", { class: "small muted" }, dir === "prev" ? "← Previous" : "Next →"),
+    el("span", {}, entryLabel(e)),
+  ]);
+
+function pager({ prev, next }) {
+  if (!prev && !next) return null;
+  return el("nav", { class: "pager", "aria-label": "Previous and next page" }, [
+    prev ? pagerLink(prev, "prev") : el("span"),
+    next ? pagerLink(next, "next") : null,
+  ]);
+}
+
+// ---- Routes. Each returns {title, nodes, mount?, key?, pager?} ----
 function home() {
   const total = bookProgress(chapters, state);
   const resume = resumeLesson(lessons, state);
   const started = state.studied.length > 0 || Boolean(state.last);
   const nodes = [];
-  if (problems.length)
-    nodes.push(note(`Some content did not load, so parts of the book are missing: ${problems.join("; ")}`));
+  const missing = [...problems, ...figureProblems];
+  if (missing.length) nodes.push(note(`Some content did not load, so parts of the book are missing: ${missing.join("; ")}`));
   nodes.push(
     el("section", { class: "cover" }, [
       el("p", { class: "kicker" }, "A bottom-up field guide"),
@@ -178,196 +245,47 @@ function home() {
         "pitch",
       ),
       el("div", { class: "cover-actions" }, [
-        link("blueprint", "See the blueprint", "btn btn-primary"),
-        resume
-          ? link(`lesson/${resume.id}`, started ? `Continue: ${resume.title}` : "Start with chapter A", "btn")
-          : null,
-        link("labs", "Try the labs", "btn"),
+        started && resume
+          ? link(lessonHref(resume.id), `Continue reading: ${lessonNo.get(resume.id)} ${resume.title}`, "btn btn-primary")
+          : link("blueprint", "Start reading", "btn btn-primary"),
+        started ? link("blueprint", "Start from the preface", "btn") : null,
       ]),
       el("div", { class: "progress-block" }, [
         el("span", {}, `Reading progress ${total.done} of ${total.total} lessons`),
         progressBar(total.done, total.total || 1, "Lessons studied"),
       ]),
-    ]),
-  );
-  nodes.push(
-    el("section", { "aria-labelledby": "cards-h" }, [
-      h2("Where to go", "cards-h"),
-      el("div", { class: "grid-3" }, [
-        el("a", { class: "card card-link", href: "#blueprint" }, [
-          el("h3", {}, "Blueprint"),
-          para(`The whole system as a bottom-up stack of ${blueprint.length} layers and one data-flow strip.`, "muted"),
-          el("span", { class: "small" }, "Open the blueprint →"),
-        ]),
-        el("a", { class: "card card-link", href: "#vega" }, [
-          el("h3", {}, "Vega profile"),
-          para("Every fact, date and benchmark number from Niantic, labeled by source, and what is not published.", "muted"),
-          el("span", { class: "small" }, "Read the profile →"),
-        ]),
-        el("a", { class: "card card-link", href: "#labs" }, [
-          el("h3", {}, "Labs"),
-          para(`${labs.length} interactive labs: RANSAC, map size, sampling, losses, latency and calibration.`, "muted"),
-          el("span", { class: "small" }, "Try the labs →"),
-        ]),
-        el("a", { class: "card card-link", href: "#team" }, [
-          el("h3", {}, "Team"),
-          para(`${roles.length} roles on an illustrative team that could rebuild Vega, and how they work together.`, "muted"),
-          el("span", { class: "small" }, "Meet the team →"),
-        ]),
-        el("a", { class: "card card-link", href: "explainer.html" }, [
-          el("h3", {}, "Quick 10-minute explainer"),
-          para("The earlier short page: how Vega finds where a photo was taken, with verified and inferred claims.", "muted"),
-          el("span", { class: "small" }, "Open the explainer →"),
-        ]),
-        el("a", { class: "card card-link", href: "TEXTBOOK.md", download: true }, [
-          el("h3", {}, "Text edition"),
-          para("The whole book as one Markdown file: every lesson, code sketch, the blueprint, team, glossary and sources.", "muted"),
-          el("span", { class: "small" }, "Download ↓"),
-        ]),
+      para("Each chapter is one long scroll. Read on the left; the figure on the right follows the part you are reading. Every claim about Vega carries an evidence label, and design guesses are marked Inferred.", "small muted"),
+      el("p", { class: "small" }, [
+        el("a", { href: "explainer.html" }, "Quick 10-minute explainer"),
+        " · ",
+        el("a", { href: "TEXTBOOK.md", download: true }, "Text edition ↓"),
       ]),
     ]),
   );
-  nodes.push(
-    el("section", { "aria-labelledby": "stack-h" }, [
-      h2("The ladder, from geometry up to the interview answer", "stack-h"),
-      para("Each chapter stands on the one below it. Start at the bottom with what a camera pose is and climb to the system you would draw on the whiteboard.", "muted"),
-      stack(),
-    ]),
-  );
-  nodes.push(
-    el("section", { "aria-labelledby": "read-h" }, [
-      h2("How to read this book", "read-h"),
-      el("div", { class: "grid-3" }, [
-        el("div", { class: "card" }, [
-          el("h3", {}, "Fast route"),
-          para("Open the blueprint, read each chapter intro, answer the check in every lesson, and run the labs. Skip the deeper sections."),
-        ]),
-        el("div", { class: "card" }, [
-          el("h3", {}, "Full route"),
-          para("Go through chapters A to H in order. Each lesson goes from a definition to an example, what we know about Vega, how a team builds it, and an interview question."),
-        ]),
-        el("div", { class: "card" }, [
-          el("h3", {}, "Evidence labels"),
-          para("Niantic has published no Vega paper. Every claim says where it comes from, and every design guess is marked Inferred."),
-          link("vega", "See the legend →", "small"),
-        ]),
-      ]),
-    ]),
-  );
-  return { title: "Home", nodes };
+  nodes.push(el("section", { "aria-labelledby": "toc-h" }, [h2("Contents", "toc-h"), toc()]));
+  return { title: "Title page", nodes };
 }
 
-function stack() {
-  const rail = el("div", { class: "stack-rail", "aria-hidden": "true" });
-  rail.innerHTML =
-    '<svg viewBox="0 0 16 100" preserveAspectRatio="none"><line x1="8" y1="100" x2="8" y2="8" vector-effect="non-scaling-stroke"/><path d="M2 12 8 2l6 10" fill="none" vector-effect="non-scaling-stroke"/></svg>';
-  const steps = [...chapters].reverse().map((c) => {
-    const p = chapterProgress(c, state);
-    return el("li", {}, [
-      el("a", { class: "stack-step", href: `#chapter/${c.id}` }, [
-        el("span", { class: "badge-letter" }, c.id),
-        el("span", { class: "stack-text" }, [
-          el("span", { class: "kicker" }, c.topic),
-          el("span", { class: "stack-title" }, c.title),
-        ]),
-        el("span", { class: "stack-meta" }, [
-          el("span", {}, `${p.done} of ${p.total} studied`),
-          progressBar(p.done, p.total || 1, `Chapter ${c.id} lessons studied`),
-        ]),
-      ]),
-    ]);
-  });
-  return el("div", { class: "stack" }, [
-    el("p", { class: "stack-end stack-top small muted" }, "Top: evaluation and the interview answer"),
-    rail,
-    el("ol", { class: "stack-list" }, steps),
-    el("p", { class: "stack-end stack-bottom small muted" }, "Bottom: geometry and camera physics"),
-  ]);
-}
-
-function chapterPage(id) {
-  const c = byId(chapters, id);
-  if (!c) return notFound();
-  const i = chapters.indexOf(c);
-  const p = chapterProgress(c, state);
-  const prev = chapters[i - 1];
-  const next = chapters[i + 1];
-  return {
-    title: `Chapter ${c.id}: ${c.title}`,
-    nodes: [
-      crumb(link("home", "Home"), `Chapter ${c.id}`),
-      ...head(`Chapter ${c.id} · ${c.topic}`, c.title, c.intro),
-      el("div", { class: "progress-block" }, [
-        el("span", {}, `${p.done} of ${p.total} lessons studied`),
-        progressBar(p.done, p.total || 1, "Lessons studied in this chapter"),
-      ]),
-      h2("Lessons", "lessons-h"),
-      el(
-        "ol",
-        { class: "lesson-list", "aria-labelledby": "lessons-h" },
-        c.lessons.map((l) =>
-          el("li", {}, [
-            el("a", { href: `#lesson/${l.id}`, class: "lesson-link" }, [
-              el(
-                "span",
-                { class: state.studied.includes(l.id) ? "tick is-on" : "tick" },
-                state.studied.includes(l.id) ? "✓" : "",
-              ),
-              el("span", { class: "lesson-link-text" }, [
-                el("span", { class: "kicker" }, l.concept),
-                el("span", { class: "lesson-link-title" }, l.title),
-              ]),
-              state.studied.includes(l.id) ? el("span", { class: "sr" }, "Studied") : null,
-            ]),
-          ]),
-        ),
-      ),
-      c.labs.length ? h2(c.labs.length > 1 ? "Labs" : "Lab", "labs-h") : null,
-      c.labs.map((lab) => labCard(lab)),
-      el("nav", { class: "pager", "aria-label": "Chapters" }, [
-        prev ? link(`chapter/${prev.id}`, `← Chapter ${prev.id}`) : link("home", "← Home"),
-        next ? link(`chapter/${next.id}`, `Chapter ${next.id} →`) : link("review", "Review →"),
-      ]),
-    ],
+/** One lesson: heading, then a grid of the sticky figure and the prose blocks that drive it. */
+function lessonSection(l, no) {
+  const id = l.id;
+  const fig = figures.get(id);
+  const ctl = {
+    id,
+    fig,
+    step: 0,
+    mounted: false,
+    body: el("div", { class: "fig-body" }),
+    stepEl: el("p", { class: "fig-step" }, fig?.steps[0] ?? ""),
   };
-}
-
-function section(title, ...body) {
-  return el("section", { class: "sec" }, [el("h2", {}, title), ...body]);
-}
-
-function lessonPage(id) {
-  const l = byId(lessons, id);
-  if (!l) return notFound();
-  const c = chapterOf(id);
-  const { prev, next } = neighbors(lessons, id);
-  state.last = id;
-  save();
-
-  const gated = Boolean(l.predict) && !Number.isInteger(state.predicts[id]);
-  const body = el("div", { class: "lesson-body" });
-  const lockBody = (locked) => {
-    body.toggleAttribute("inert", locked);
-    if (locked) body.setAttribute("aria-hidden", "true");
-    else body.removeAttribute("aria-hidden");
-    body.classList.toggle("is-locked", locked);
-  };
-
   const refs = (l.refs ?? []).filter((k) => sources[k]);
-  const mark = el("button", {
-    type: "button",
-    class: "btn",
-    id: "mark",
-    "aria-pressed": String(state.studied.includes(id)),
-  });
-  const flag = el("button", {
-    type: "button",
-    class: "btn",
-    id: "flag",
-    "aria-pressed": String(state.flagged.includes(id)),
-  });
+  const sub = (title, ...body) => el("section", { class: "sec" }, [el("h3", {}, title), ...body]);
+  const block = (step, ...kids) => el("div", { class: "block", "data-step": step, "data-lesson": id }, kids);
+
+  const mark = el("button", { type: "button", class: "btn" });
+  const flag = el("button", { type: "button", class: "btn" });
   const saved = el("span", { class: "small muted", role: "status" });
-  const paint = () => {
+  ctl.paint = () => {
     const done = state.studied.includes(id);
     const flagged = state.flagged.includes(id);
     mark.setAttribute("aria-pressed", String(done));
@@ -380,20 +298,21 @@ function lessonPage(id) {
   mark.onclick = () => {
     state.studied = toggle(state.studied, id, !state.studied.includes(id));
     save();
-    paint();
+    ctl.paint();
     announce(state.studied.includes(id) ? "Marked as studied" : "Study mark removed");
   };
   flag.onclick = () => {
     state.flagged = toggle(state.flagged, id, !state.flagged.includes(id));
     save();
-    paint();
+    ctl.paint();
     announce(state.flagged.includes(id) ? "Flagged for review" : "Review flag removed");
   };
+  ctl.paint();
 
-  const askAnswer = el("div", { class: "ask-answer", id: "ask-answer", hidden: true }, para(l.ask?.[1] ?? ""));
+  const askAnswer = el("div", { class: "ask-answer", id: `ask-answer-${id}`, hidden: true }, para(l.ask?.[1] ?? ""));
   const askBtn = el(
     "button",
-    { type: "button", class: "btn", "aria-expanded": "false", "aria-controls": "ask-answer" },
+    { type: "button", class: "btn", "aria-expanded": "false", "aria-controls": `ask-answer-${id}` },
     "Show what a strong answer contains",
   );
   askBtn.onclick = () => {
@@ -403,23 +322,43 @@ function lessonPage(id) {
     askBtn.textContent = open ? "Hide the strong answer" : "Show what a strong answer contains";
   };
 
-  body.append(
-    ...[
-      para(l.definition, "definition"),
-      section("Why it matters", para(l.why)),
-      section("Example", para(l.example)),
-      el("aside", { class: "box vega-box", "aria-labelledby": "vega-h" }, [
-        el("h2", { id: "vega-h" }, "What we know about Vega"),
-        el(
-          "ul",
-          { class: "ev-list" },
-          (l.vega ?? []).map(([label, text]) => el("li", {}, [badge(label), " ", rich(text)])),
-        ),
-      ]),
-      section("How a team builds it", para(l.insider)),
+  // Phones: everything the figure puts after its SVG hides behind this button (see ctl.sortBody).
+  const more = el("button", { type: "button", class: "fig-more", "aria-expanded": "false", hidden: true }, "Controls and notes");
+  more.onclick = () => {
+    const open = more.getAttribute("aria-expanded") !== "true";
+    more.setAttribute("aria-expanded", String(open));
+    panel.classList.toggle("is-open", open);
+  };
+  ctl.more = more;
+  const panel = fig
+    ? el("figure", { class: "fig-panel", "aria-labelledby": `figt-${id}` }, [
+        el("div", { class: "fig-head" }, [el("span", { class: "fig-num" }, `Figure ${no}`), el("h3", { id: `figt-${id}`, class: "fig-title" }, fig.title)]),
+        ctl.body,
+        ctl.stepEl,
+        more,
+        el("figcaption", { class: "fig-cap" }, rich(fig.caption)),
+      ])
+    : el("aside", { class: "fig-panel fig-fallback", "aria-label": "Key points" }, [
+        el("h3", { class: "fig-title" }, "Key points"),
+        el("ul", { class: "jots" }, (l.jots ?? []).map((j) => el("li", {}, j))),
+      ]);
+
+  const end = block(5, mark, flag, saved);
+  end.classList.add("lesson-end");
+  const blocks = [
+    block(0, para(l.definition, "definition")),
+    block(1, sub("Why it matters", para(l.why))),
+    block(2, sub("Example", para(l.example))),
+    block(3, el("aside", { class: "box vega-box", "aria-labelledby": `vega-${id}` }, [
+      el("h3", { id: `vega-${id}` }, "What we know about Vega"),
+      el("ul", { class: "ev-list" }, (l.vega ?? []).map(([label, text]) => el("li", {}, [badge(label), " ", rich(text)]))),
+    ])),
+    block(
+      4,
+      sub("How a team builds it", para(l.insider)),
       l.code
-        ? el("section", { class: "sec", "aria-labelledby": "code-h" }, [
-            el("h2", { id: "code-h" }, "Sketch in code"),
+        ? el("div", { class: "sketch" }, [
+            el("h4", {}, "Sketch in code"),
             el(
               "pre",
               { class: "code", tabindex: "0", role: "region", "aria-label": `Code sketch, ${l.code.lang}` },
@@ -427,15 +366,18 @@ function lessonPage(id) {
             ),
           ])
         : null,
-      l.fact ? el("aside", { class: "box fact", "aria-labelledby": "fact-h" }, [el("h2", { id: "fact-h" }, "Stand-out fact"), para(l.fact)]) : null,
-      el("aside", { class: "box trap", "aria-labelledby": "trap-h" }, [el("h2", { id: "trap-h" }, "Common trap"), para(l.trap)]),
-      section("Going deeper", para(l.deeper)),
-      el("section", { class: "sec" }, [
-        el("h2", {}, "Notes to keep"),
-        el("ul", { class: "jots" }, (l.jots ?? []).map((j) => el("li", {}, j))),
-      ]),
-      el("section", { class: "sec" }, [
-        el("h2", {}, "Terms"),
+    ),
+    block(
+      5,
+      l.fact ? el("aside", { class: "box fact", "aria-labelledby": `fact-${id}` }, [el("h3", { id: `fact-${id}` }, "Stand-out fact"), para(l.fact)]) : null,
+      el("aside", { class: "box trap", "aria-labelledby": `trap-${id}` }, [el("h3", { id: `trap-${id}` }, "Common trap"), para(l.trap)]),
+    ),
+    block(5, sub("Going deeper", para(l.deeper))),
+    block(
+      5,
+      sub("Notes to keep", el("ul", { class: "jots" }, (l.jots ?? []).map((j) => el("li", {}, j)))),
+      sub(
+        "Terms",
         el(
           "dl",
           { class: "terms" },
@@ -444,96 +386,231 @@ function lessonPage(id) {
             el("dd", {}, d),
           ]),
         ),
-      ]),
-      l.check
-        ? el("section", { class: "sec quiz", "aria-labelledby": "check-h" }, [
-            el("h2", { id: "check-h" }, "Check yourself"),
-            para(l.check.q, "quiz-q"),
-            ...quiz(l.check, id, "check", state.answers[id], (idx, right) => {
-              state.answers[id] = idx;
-              if (!right) state.flagged = toggle(state.flagged, id, true);
-              save();
-              paint();
-            }),
-          ])
-        : null,
-      l.ask
-        ? el("section", { class: "sec", "aria-labelledby": "ask-h" }, [
-            el("h2", { id: "ask-h" }, "Interview question"),
-            para(l.ask[0], "quiz-q"),
-            askBtn,
-            askAnswer,
-          ])
-        : null,
-      refs.length
-        ? el("section", { class: "sec" }, [
-            el("h2", {}, "Sources"),
-            el(
-              "ul",
-              { class: "sources-list" },
-              refs.map((k) => el("li", {}, [ext(sources[k][2], sources[k][0]), el("p", { class: "small muted" }, sources[k][1])])),
-            ),
-          ])
-        : null,
-    ].filter(Boolean),
-  );
-
-  const nodes = [crumb(link("home", "Home"), link(`chapter/${c.id}`, `Chapter ${c.id} · ${c.topic}`), l.concept)];
-  nodes.push(
-    ...head(
-      `Chapter ${c.id} · lesson ${c.lessons.indexOf(l) + 1} of ${c.lessons.length}`,
-      l.title,
+      ),
     ),
-  );
-  if (l.predict) {
-    const q = l.predict;
-    const card = el("section", { class: "box predict", "aria-labelledby": "predict-h" }, [
-      el("h2", { id: "predict-h" }, "Predict first"),
-      para(q.q, "quiz-q"),
-    ]);
-    const holder = el("div", {});
-    holder.append(
-      ...quiz(q, id, "predict", state.predicts[id], (idx) => {
-        state.predicts[id] = idx;
-        save();
-        lockBody(false);
-        announce("Lesson unlocked");
-      }),
-    );
-    card.append(holder, el("p", { class: "small muted" }, "Answer to read the lesson. A wrong guess is the point."));
-    nodes.push(card);
-  }
-  lockBody(gated);
-  nodes.push(body);
-  paint();
-  nodes.push(
-    el("div", { class: "read-bottom" }, [mark, flag, saved]),
-    el("nav", { class: "pager", "aria-label": "Lessons" }, [
-      prev ? link(`lesson/${prev.id}`, `← ${prev.title}`) : link(`chapter/${c.id}`, "← Chapter"),
-      next ? link(`lesson/${next.id}`, `${next.title} →`) : link("review", "Review →"),
+    l.check
+      ? block(5, sub("Check yourself", para(l.check.q, "quiz-q"), ...quiz(l.check, id, "check", state.answers[id], (idx, right) => {
+          state.answers[id] = idx;
+          if (!right) state.flagged = toggle(state.flagged, id, true);
+          save();
+          ctl.paint();
+        })))
+      : null,
+    l.ask ? block(5, sub("Interview question", para(l.ask[0], "quiz-q"), askBtn, askAnswer)) : null,
+    refs.length
+      ? block(5, sub("Sources", el("ul", { class: "sources-list" }, refs.map((k) => el("li", {}, [ext(sources[k][2], sources[k][0]), el("p", { class: "small muted" }, sources[k][1])])))))
+      : null,
+    end,
+  ];
+
+  const predict = l.predict
+    ? el("section", { class: "box predict", "aria-labelledby": `predict-${id}` }, [
+        el("h3", { id: `predict-${id}` }, "Predict first"),
+        para(l.predict.q, "quiz-q"),
+        ...quiz(l.predict, id, "predict", state.predicts[id], (idx) => {
+          state.predicts[id] = idx;
+          save();
+        }),
+        el("p", { class: "small muted" }, "Guess before you read on. A wrong guess is the point."),
+      ])
+    : null;
+
+  ctl.scrolly = el("div", { class: "scrolly", "data-lesson": id }, [
+    panel,
+    el("div", { class: "prose" }, [fig ? el("p", { class: "fig-note small muted" }, [`Figure ${no}. `, rich(fig.caption)]) : null, predict, blocks]),
+  ]);
+  const node = el("section", { class: "lesson", id, "aria-labelledby": `h-${id}` }, [
+    el("header", { class: "lesson-head" }, [
+      el("p", { class: "kicker" }, l.concept),
+      el("h2", { id: `h-${id}` }, [el("span", { class: "num" }, no), " ", l.title]),
     ]),
+    ctl.scrolly,
+  ]);
+  return { node, ctl };
+}
+
+const interlude = (lab) =>
+  el("section", { class: "interlude", id: `lab-${lab.id}`, "aria-labelledby": `labt-${lab.id}` }, [
+    el("p", { class: "kicker" }, "Try it"),
+    el("h2", { id: `labt-${lab.id}` }, lab.title),
+    para(lab.blurb, "muted"),
+    mountLab(lab),
+  ]);
+
+/**
+ * Scroll engine for one chapter, with no scroll listeners:
+ * one observer follows the block under the viewport middle and steps that lesson's figure,
+ * one mounts figures about a viewport before they are needed, one marks a lesson studied at its last block.
+ */
+function engine(chapterEl, ctls) {
+  const byLesson = new Map(ctls.map((x) => [x.id, x]));
+  const blocks = [...chapterEl.querySelectorAll("[data-step]")];
+  const bar = document.getElementById("read-bar");
+  let active = null;
+
+  const applyStep = (ctl, i) => {
+    if (!ctl.fig) return;
+    ctl.step = clampStep(i, ctl.fig.steps.length);
+    ctl.stepEl.textContent = ctl.fig.steps[ctl.step];
+    try {
+      ctl.api?.setStep(ctl.step);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  const mountFigure = (ctl) => {
+    if (!ctl.fig || ctl.mounted) return;
+    ctl.mounted = true;
+    try {
+      ctl.api = ctl.fig.mount(ctl.body, { reducedMotion });
+      ctl.api?.setStep(ctl.step);
+      // Phones collapse everything but the drawing; descend into wrappers that hold the SVG so their notes collapse too.
+      let extras = 0;
+      const classify = (node) => {
+        for (const k of node.children) {
+          if (k.matches("svg")) k.classList.add("fig-main");
+          else if (k.querySelector("svg")) { k.classList.add("fig-main"); classify(k); }
+          else { k.classList.add("fig-extra"); extras++; }
+        }
+      };
+      classify(ctl.body);
+      ctl.more.hidden = extras === 0;
+    } catch (err) {
+      console.error(err);
+      ctl.api = null;
+      ctl.body.replaceChildren(el("p", { class: "note", role: "alert" }, "This figure could not load. The text still works."));
+    }
+  };
+  // Studied = the reader got to the lesson's last block after reading into the lesson, not by a deep link past it.
+  const reached = (ctl) => {
+    if (!ctl.seen || !ctl.endIn || state.studied.includes(ctl.id)) return;
+    state.studied = toggle(state.studied, ctl.id, true);
+    save();
+    ctl.paint();
+  };
+  const activate = (block) => {
+    if (block === active) return;
+    active?.classList.remove("is-active");
+    active = block;
+    block.classList.add("is-active");
+    chapterEl.classList.add("is-live");
+    const ctl = byLesson.get(block.dataset.lesson);
+    applyStep(ctl, Number(block.dataset.step));
+    here.lesson = ctl.id;
+    ctl.seen = true;
+    reached(ctl);
+    if (state.last !== ctl.id) {
+      state.last = ctl.id;
+      save();
+    }
+    bar.style.transform = `scaleX(${(blocks.indexOf(block) + 1) / blocks.length})`;
+  };
+
+  const steps = new IntersectionObserver(
+    (entries) => {
+      const hit = entries.filter((e) => e.isIntersecting).map((e) => e.target).sort((a, b) => blocks.indexOf(b) - blocks.indexOf(a))[0];
+      if (hit) activate(hit);
+    },
+    { rootMargin: "-45% 0px -50% 0px" },
   );
-  return { title: l.title, nodes };
+  const mounts = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        mounts.unobserve(e.target);
+        mountFigure(byLesson.get(e.target.dataset.lesson));
+      }
+    },
+    { rootMargin: "100% 0px" },
+  );
+  const ends = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const ctl = byLesson.get(e.target.dataset.lesson);
+        ctl.endIn = e.isIntersecting;
+        reached(ctl);
+      }
+    },
+    { threshold: 0.6 },
+  );
+  blocks.forEach((b) => steps.observe(b));
+  ctls.forEach((c) => c.fig && mounts.observe(c.scrolly));
+  chapterEl.querySelectorAll(".lesson-end").forEach((b) => ends.observe(b));
+
+  return () => {
+    steps.disconnect();
+    mounts.disconnect();
+    ends.disconnect();
+    bar.style.transform = "";
+  };
+}
+
+function chapterPage(id) {
+  const c = byId(chapters, id);
+  if (!c) return notFound();
+  const n = chapterNo(c);
+  const p = chapterProgress(c, state);
+  // A lab follows the lesson the figures registry names; any other lab closes the chapter.
+  const after = new Map();
+  const loose = [];
+  for (const lab of c.labs) {
+    const at = labPlacement[lab.id];
+    if (c.lessons.some((l) => l.id === at)) after.set(at, [...(after.get(at) ?? []), lab]);
+    else loose.push(lab);
+  }
+  const ctls = [];
+  const body = c.lessons.flatMap((l, i) => {
+    const { node, ctl } = lessonSection(l, `${n}.${i + 1}`);
+    ctls.push(ctl);
+    return [node, ...(after.get(l.id) ?? []).map(interlude)];
+  });
+  const chapterEl = el("article", { class: "chapter", "aria-labelledby": "ch-h" }, [
+    el("header", { class: "ch-open" }, [
+      el("p", { class: "kicker" }, `Chapter ${n} · ${c.topic}`),
+      el("h1", { id: "ch-h" }, c.title),
+      para(c.intro, "lead"),
+      el("div", { class: "progress-block" }, [
+        el("span", {}, `${p.done} of ${p.total} lessons studied`),
+        progressBar(p.done, p.total || 1, "Lessons studied in this chapter"),
+      ]),
+      el("nav", { class: "ch-toc", "aria-labelledby": "in-ch" }, [
+        el("h2", { id: "in-ch" }, "In this chapter"),
+        el(
+          "ol",
+          { class: "toc-list" },
+          c.lessons.map((l) =>
+            el("li", {}, el("a", { href: `#ch/${c.id}/${l.id}`, class: "toc-row toc-lesson" }, [
+              el("span", { class: "toc-num" }, lessonNo.get(l.id)),
+              el("span", { class: "toc-text" }, l.title),
+            ])),
+          ),
+        ),
+      ]),
+    ]),
+    body,
+    loose.map(interlude),
+  ]);
+  return { title: `Chapter ${n}: ${c.topic}`, nodes: [chapterEl], mount: () => engine(chapterEl, ctls) };
 }
 
 function labsPage() {
   return {
-    title: "Labs",
+    title: "List of labs",
     nodes: [
-      ...head("Interactive labs", "Labs: try the numbers yourself", "Each lab changes one or two inputs and shows what moves. Starting values already show the point."),
+      ...head("List of labs", "Labs: try the numbers yourself", "Each lab changes one or two inputs and shows what moves. Starting values already show the point. Each one also sits inside its chapter, right after the lesson it follows."),
       ...chapters
         .filter((c) => c.labs.length)
         .map((c) =>
           el("section", { "aria-labelledby": `ch-${c.id}` }, [
-            h2(`Chapter ${c.id} · ${c.topic}`, `ch-${c.id}`),
+            h2(`Chapter ${chapterNo(c)} · ${c.topic}`, `ch-${c.id}`),
             el(
               "div",
               { class: "grid-2" },
               c.labs.map((lab) =>
-                el("a", { class: "card card-link", href: `#lab/${lab.id}` }, [
+                el("a", { class: "card card-link", href: `#ch/${c.id}/lab-${lab.id}` }, [
                   el("h3", {}, lab.title),
                   para(lab.blurb, "muted"),
-                  el("span", { class: "small" }, "Open the lab →"),
+                  el("span", { class: "small" }, "Open the lab in its chapter →"),
                 ]),
               ),
             ),
@@ -544,18 +621,8 @@ function labsPage() {
   };
 }
 
-function labPage(id) {
-  const lab = byId(labs, id);
-  if (!lab) return notFound();
-  return {
-    title: lab.title,
-    nodes: [
-      crumb(link("labs", "Labs"), `Chapter ${lab.chapter}`),
-      ...head(`Lab · chapter ${lab.chapter}`, lab.title, lab.blurb),
-      mountLab(lab),
-      el("p", {}, link(`chapter/${lab.chapter}`, `Back to chapter ${lab.chapter}`, "small")),
-    ],
-  };
+function section(title, ...body) {
+  return el("section", { class: "sec" }, [el("h2", {}, title), ...body]);
 }
 
 const LEGEND_TEXT = {
@@ -578,12 +645,12 @@ const legend = () =>
   el("dl", { class: "legend" }, EVIDENCE.flatMap((l) => [el("dt", {}, badge(l)), el("dd", {}, LEGEND_TEXT[l])]));
 
 function vegaPage() {
-  if (!vega) return { title: "Vega", nodes: [...head("Profile", "Vega"), note("The Vega profile did not load.")] };
+  if (!vega) return { title: "Vega", nodes: [...head("Preface", "Vega"), note("The Vega profile did not load.")] };
   const v = vega;
   return {
     title: v.name,
     nodes: [
-      ...head("Vega profile", "Vega: what we know, and what is not published", v.summary),
+      ...head("Preface", "Vega: what we know, and what is not published", v.summary),
       el("p", {}, [link("blueprint", "See how a rebuild is laid out →", "btn"), " ", el("a", { class: "btn", href: "explainer.html" }, "Quick 10-minute explainer")]),
       section("How to read the evidence labels", legend()),
       section(
@@ -668,7 +735,7 @@ function layerItem(l, n, total) {
   const panelId = `layer-${l.id}`;
   const lessonChip = (id) => {
     const target = byId(lessons, id);
-    return target ? link(`lesson/${id}`, target.title, "chip") : el("span", { class: "chip" }, id);
+    return target ? link(lessonHref(id), target.title, "chip") : el("span", { class: "chip" }, id);
   };
   const panel = el("div", { class: "layer-panel", id: panelId, hidden: true }, [
     el("h4", {}, "What you must build"),
@@ -680,7 +747,7 @@ function layerItem(l, n, total) {
     refLinks(l.refs),
     el("h4", {}, "Learn it"),
     el("div", { class: "chips" }, [
-      byId(chapters, l.chapter) ? link(`chapter/${l.chapter}`, `Chapter ${l.chapter}`, "chip is-on") : el("span", { class: "chip is-on" }, `Chapter ${l.chapter}`),
+      byId(chapters, l.chapter) ? link(`ch/${l.chapter}`, `Chapter ${chapterNo(byId(chapters, l.chapter))}`, "chip is-on") : el("span", { class: "chip is-on" }, `Chapter ${l.chapter}`),
       ...(l.lessons ?? []).map(lessonChip),
     ]),
   ]);
@@ -690,7 +757,7 @@ function layerItem(l, n, total) {
     [
       el("span", { class: "badge-letter", "aria-hidden": "true" }, String(n)),
       el("span", { class: "stack-text" }, [
-        el("span", { class: "kicker" }, `Layer ${n} of ${total} · chapter ${l.chapter}`),
+        el("span", { class: "kicker" }, `Layer ${n} of ${total} · chapter ${byId(chapters, l.chapter) ? chapterNo(byId(chapters, l.chapter)) : l.chapter}`),
         el("span", { class: "stack-title" }, l.name),
         el("span", { class: "muted small" }, l.oneLine),
       ]),
@@ -723,8 +790,8 @@ function blueprintPage() {
     title: "Blueprint",
     nodes: [
       ...head(
-        "Blueprint",
-        "The whole system, bottom up",
+        "Preface",
+        "The machine we are rebuilding",
         `Rebuilding a Vega-like localization model means building ${total} layers in order. Each layer rests on the one below it. Open a layer to see what you must build, the trade-offs, what is known about Vega, and the lessons that teach it.`,
       ),
       total ? null : note("The blueprint did not load."),
@@ -746,7 +813,7 @@ function teamPage() {
   return {
     title: "Team",
     nodes: [
-      ...head("Team", "Who would rebuild Vega", "Click a role to see a plausible day, what the person is measured on, the tools they use and who they work with."),
+      ...head("Appendix A", "Who would rebuild Vega", "Click a role to see a plausible day, what the person is measured on, the tools they use and who they work with."),
       note("Illustrative team design. This is a made-up team built from what the work requires, not Niantic Spatial's organization. Niantic has not published how its team is structured."),
       roles.length ? null : note("The team page did not load."),
       el("section", { "aria-labelledby": "org-h" }, [
@@ -782,8 +849,15 @@ function rolePage(id) {
   const r = byId(roles, id);
   if (!r) return notFound();
   const list = (items) => el("ul", { class: "plain" }, (items ?? []).map((x) => el("li", {}, x)));
+  const i = roles.indexOf(r);
+  const roleEntry = (o) => ({ path: `team/${o.id}`, kicker: "", title: o.title });
   return {
     title: r.title,
+    key: "team",
+    pager: {
+      prev: i > 0 ? roleEntry(roles[i - 1]) : spine.find((e) => e.path === "team"),
+      next: i < roles.length - 1 ? roleEntry(roles[i + 1]) : spine.find((e) => e.path === "glossary"),
+    },
     nodes: [
       crumb(link("team", "Team"), r.team),
       ...head(r.team, r.title, r.does),
@@ -818,7 +892,7 @@ function glossaryPage() {
     listEl.replaceChildren(
       ...shown.flatMap((g) => [
         el("dt", {}, g.term),
-        el("dd", {}, [g.meaning, " ", link(`lesson/${g.lesson}`, "Lesson →", "small")]),
+        el("dd", {}, [g.meaning, " ", link(lessonHref(g.lesson), "Lesson →", "small")]),
       ]),
     );
   };
@@ -838,7 +912,7 @@ function glossaryPage() {
   return {
     title: "Glossary",
     nodes: [
-      ...head("Glossary", "Every term, in plain words", "Terms are defined where each lesson first uses them. Search, then copy the list."),
+      ...head("Appendix B", "Every term, in plain words", "Terms are defined where each lesson first uses them. Search, then copy the list."),
       el("div", { class: "lab-row gloss-tools" }, [
         el("div", { class: "field" }, [el("label", { for: "gloss-q" }, "Search"), input]),
         copy,
@@ -850,12 +924,12 @@ function glossaryPage() {
 }
 
 function sourcesPage() {
-  const groups = chapters.map((c) => [`Chapter ${c.id} · ${c.topic}`, c.sources]);
+  const groups = chapters.map((c) => [`Chapter ${chapterNo(c)} · ${c.topic}`, c.sources]);
   if (vega) groups.push(["Vega profile", vega.sources ?? {}]);
   return {
     title: "Sources",
     nodes: [
-      ...head("Sources", "Where the numbers come from", "Every real figure in a lesson points to one of these. Niantic has published no Vega paper, so each Vega claim says whether Niantic, published research or the press is the source."),
+      ...head("Appendix C", "Where the numbers come from", "Every real figure in a lesson points to one of these. Niantic has published no Vega paper, so each Vega claim says whether Niantic, published research or the press is the source."),
       ...groups.map(([t, set], i) => el("section", { "aria-labelledby": `src-${i}` }, [h2(t, `src-${i}`), sourceList(set)])),
       section(
         "Your data",
@@ -883,7 +957,7 @@ function reviewPage() {
       picks.length
         ? picks.map((l) =>
             el("section", { class: "card review-card" }, [
-              el("p", { class: "kicker" }, link(`lesson/${l.id}`, l.title)),
+              el("p", { class: "kicker" }, link(lessonHref(l.id), `${lessonNo.get(l.id)} ${l.title}`)),
               para(l.check?.q ?? "", "quiz-q"),
               ...(l.check ? quiz(l.check, l.id, "check", undefined, () => {}) : []),
             ]),
@@ -898,21 +972,18 @@ function reviewPage() {
 }
 
 function notFound() {
-  return { title: "Not found", nodes: [...head("Not found", "That page is not in this book"), el("p", {}, link("home", "Back to home →", "btn"))] };
+  return { title: "Not found", key: "notfound", nodes: [...head("Not found", "That page is not in this book"), el("p", {}, link("home", "Back to the title page →", "btn"))] };
 }
 
 // ---- Router ----
-const NAV = { chapter: "home", lesson: "home", lab: "labs", notfound: "" };
-function view({ name, id }) {
-  switch (name) {
+function view(route) {
+  switch (route.name) {
     case "home": return home();
-    case "chapter": return chapterPage(id);
-    case "lesson": return lessonPage(id);
+    case "ch": return chapterPage(route.id);
     case "labs": return labsPage();
-    case "lab": return labPage(id);
     case "blueprint": return blueprintPage();
     case "vega": return vegaPage();
-    case "team": return id ? rolePage(id) : teamPage();
+    case "team": return route.id ? rolePage(route.id) : teamPage();
     case "glossary": return glossaryPage();
     case "sources": return sourcesPage();
     case "review": return reviewPage();
@@ -920,31 +991,92 @@ function view({ name, id }) {
   }
 }
 
+let teardown = null;
+let chapterShown = "";
+
+/** Scroll to a lesson or lab anchor, or to the top; returns the heading to focus. */
+function reveal(target) {
+  const node = target ? document.getElementById(target) : null;
+  if (!node) {
+    window.scrollTo(0, 0);
+    return main.querySelector("h1");
+  }
+  node.scrollIntoView();
+  return node.querySelector("h2");
+}
+
+function focusHeading(h) {
+  if (!h) return;
+  h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
+}
+
 function render() {
   const route = parseRoute(location.hash);
+  const to = redirectFor(route, chapters);
+  if (to) {
+    location.replace(`#${to}`);
+    return;
+  }
+  // Moving inside the chapter already on screen only scrolls.
+  if (route.name === "ch" && route.id === chapterShown) {
+    focusHeading(reveal(route.target));
+    return;
+  }
+  teardown?.();
+  teardown = null;
   let result;
   try {
     result = view(route);
   } catch (err) {
     console.error(err);
-    result = { title: "Error", nodes: [...head("Error", "This page could not be drawn"), note("Something went wrong on this page. Try another route."), link("home", "Back to home →", "btn")] };
+    result = { title: "Error", nodes: [...head("Error", "This page could not be drawn"), note("Something went wrong on this page. Try another route."), link("home", "Back to the title page →", "btn")] };
   }
+  const key = result.key ?? (route.name === "ch" ? `ch/${route.id}` : route.name);
+  const entry = spine.find((e) => e.path === key);
+  const around = result.pager ?? spineAround(spine, key);
   main.dataset.route = route.name;
-  main.replaceChildren(...result.nodes.flat().filter(Boolean));
+  main.replaceChildren(...result.nodes.flat().filter(Boolean), pager(around) ?? []);
   document.title = `${result.title} · Rebuild Vega`;
-  const active = NAV[route.name] ?? route.name;
+  here = { path: key, lesson: "" };
+  loc.textContent = entry ? (entry.part === "chapter" ? `${entry.kicker} · ${entry.title}` : entry.kicker ? `${entry.kicker} · ${entry.title}` : entry.title) : "";
   for (const a of document.querySelectorAll("[data-nav]")) {
-    if (a.dataset.nav === active) a.setAttribute("aria-current", "page");
+    if (a.dataset.nav === route.name) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  window.scrollTo(0, 0);
-  const h1 = main.querySelector("h1");
-  if (h1 && !firstRender) {
-    h1.setAttribute("tabindex", "-1");
-    h1.focus({ preventScroll: true });
-  }
+  chapterShown = result.mount ? route.id : "";
+  const focus = route.name === "ch" && result.mount ? reveal(route.target) : (window.scrollTo(0, 0), main.querySelector("h1"));
+  if (!firstRender) focusHeading(focus);
   firstRender = false;
+  teardown = result.mount?.() ?? null;
 }
+
+// ---- Contents drawer: a modal dialog, so focus stays inside and Esc closes it ----
+tocButton.addEventListener("click", () => {
+  tocDialog.querySelector(".toc-dialog-body").replaceChildren(toc({ compact: true }));
+  tocDialog.showModal();
+  tocButton.setAttribute("aria-expanded", "true");
+  // Scroll the dialog itself; scrollIntoView would also move the page behind it.
+  const cur = tocDialog.querySelector("[aria-current]");
+  if (cur) {
+    const d = tocDialog.getBoundingClientRect();
+    const r = cur.getBoundingClientRect();
+    tocDialog.scrollTop += r.top - d.top - (tocDialog.clientHeight - r.height) / 2;
+  }
+});
+let tocNavigated = false;
+tocDialog.addEventListener("close", () => {
+  tocButton.setAttribute("aria-expanded", "false");
+  // After a link click the route renders and focuses its own heading; otherwise return focus without scrolling.
+  if (!tocNavigated) tocButton.focus({ preventScroll: true });
+  tocNavigated = false;
+});
+tocDialog.addEventListener("click", (e) => {
+  if (e.target === tocDialog || e.target.closest("a")) {
+    tocNavigated = Boolean(e.target.closest("a"));
+    tocDialog.close();
+  }
+});
 
 // "#main" is not a route: the skip link only moves focus.
 document.querySelector(".skip").addEventListener("click", (e) => {

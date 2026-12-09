@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as book from "../content/book.mjs";
 import { renderText } from "../build-text.mjs";
-import { EVIDENCE } from "../logic.mjs";
+import { EVIDENCE, bookSpine, redirectFor, parseRoute } from "../logic.mjs";
 
 const { chapters, lessons, labs, glossary, sources, vega, team, blueprint, problems } = book;
 const words = (s) => String(s).trim().split(/\s+/).filter(Boolean).length;
@@ -130,6 +130,26 @@ test("labs have unique prefixed ids, a title, a blurb and a mount function", () 
   for (const c of chapters) for (const lab of c.labs) assert.equal("chapter" in lab, false, "lab modules must not be mutated");
 });
 
+test("the book numbers chapters and lessons and every deep link has a target", () => {
+  const spine = bookSpine(chapters);
+  assert.deepEqual(spine.filter((e) => e.part === "chapter").map((e) => e.path), chapters.map((c) => `ch/${c.id}`));
+  assert.deepEqual(spine.filter((e) => e.part === "chapter").map((e) => e.kicker), chapters.map((_, i) => `Chapter ${i + 1}`));
+  // Anchors on a chapter page are lesson ids and `lab-<id>`; they must not collide.
+  const anchors = [...lessons.map((l) => l.id), ...labs.map((l) => `lab-${l.id}`)];
+  assert.equal(new Set(anchors).size, anchors.length);
+  for (const l of lessons) {
+    const to = redirectFor(parseRoute(`#lesson/${l.id}`), chapters);
+    assert.equal(to, `ch/${chapters.find((c) => c.lessons.includes(l)).id}/${l.id}`);
+    assert.deepEqual(parseRoute(`#${to}`).target, l.id);
+  }
+  for (const lab of labs) {
+    const to = redirectFor(parseRoute(`#lab/${lab.id}`), chapters);
+    assert.equal(to, `ch/${lab.chapter}/lab-${lab.id}`);
+    assert.deepEqual(parseRoute(`#${to}`).target, `lab-${lab.id}`);
+  }
+  for (const c of chapters) assert.equal(redirectFor(parseRoute(`#chapter/${c.id}`), chapters), `ch/${c.id}`);
+});
+
 test("glossary is sorted, deduplicated and points to real lessons", () => {
   const lower = glossary.map((g) => g.term.toLowerCase());
   assert.equal(new Set(lower).size, lower.length);
@@ -227,9 +247,15 @@ test("shell files point only at assets that exist", () => {
   assert.ok(fs.existsSync(new URL("../explainer.html", import.meta.url)));
 });
 
+test("index.html has the reader shell: skip link, location, contents dialog, progress bar", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const needle of ['class="skip"', 'id="main"', 'id="loc"', 'id="read-bar"', 'id="toc-button"', 'id="toc-dialog"', "<dialog", 'href="explainer.html"', 'href="TEXTBOOK.md"'])
+    assert.ok(html.includes(needle), needle);
+});
+
 test("stylesheet defines the lab classes, evidence badges and CSS variables the labs rely on", () => {
   const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  for (const c of ["lab", "lab-controls", "field", "lab-row", "lab-stack", "lab-out", "stat", "stat-label", "stat-value", "bar-track", "bar-fill", "node", "flow", "chip", "chips", "muted", "small", "table-wrap", "note", "tag-ev"])
+  for (const c of ["lab", "lab-controls", "field", "lab-row", "lab-stack", "lab-out", "stat", "stat-label", "stat-value", "bar-track", "bar-fill", "node", "flow", "chip", "chips", "muted", "small", "table-wrap", "note", "tag-ev", "fig-body", "fig-controls", "fig-field", "fig-readout", "fig-chips", "fig-panel", "scrolly", "prose", "block", "toc-row", "interlude", "pager"])
     assert.match(css, new RegExp(`\\.${c}[\\s,{:.\\[>]`), `class .${c}`);
   for (const v of ["ink", "muted", "accent", "line", "good", "bad", "bg"])
     assert.match(css, new RegExp(`--${v}:`), `var --${v}`);
