@@ -704,5 +704,33 @@
       "Interactive"
     ],
     "date": "2026-10-05"
+  },
+  {
+    "id": "vega-localization",
+    "title": "How Vega Knows Where a Photo Was Taken",
+    "description": "Niantic Spatial's Vega localization explained: hard cases, neural maps, reported speed, the five-stage recipe and the research behind it, with every claim labeled source, claim, related work or toy model.",
+    "path": "experiments/vega-localization/",
+    "category": "Education",
+    "tags": [
+      "Computer Vision",
+      "Localization",
+      "Niantic",
+      "Interactive"
+    ],
+    "date": "2026-12-08"
+  },
+  {
+    "id": "long-context-cost",
+    "title": "How 1M Tokens Got Cheap",
+    "description": "Why standard attention gets expensive with long context, what newer techniques remove, and what Meta has and has not published, with toy models you can drag around.",
+    "path": "experiments/long-context-cost/",
+    "category": "Education",
+    "tags": [
+      "LLMs",
+      "Attention",
+      "Inference",
+      "Interactive"
+    ],
+    "date": "2026-12-08"
   }
 ]
