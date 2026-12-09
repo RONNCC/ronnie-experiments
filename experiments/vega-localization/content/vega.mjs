@@ -1,0 +1,295 @@
+// The Vega profile: everything Niantic has said, what research it builds on, and what is still unpublished.
+// Labels: Niantic says, Published research, Reported, Inferred, Illustrative.
+export default {
+  name: "Vega",
+  summary:
+    "Vega is Niantic Spatial's foundation model for physical AI, announced on December 8, 2026. It has two halves. One reconstructs places at metric scale from ordinary imagery. The other, which this book rebuilds, localizes a camera against a place: it answers where an image was taken, to a fraction of a degree and ideally to the centimeter. Instead of a point cloud, Vega compiles mapping images into a compact neural map, in seconds, and the images are not needed afterwards. A query image is then located in under 100 ms on average. Because the model was trained on hundreds of millions of geolocated images, it knows how places change with light, season and age, so it can localize night shots, extreme viewpoints and century-old postcards. Niantic has published no Vega paper, no parameter count and no architecture. Everything below is labeled by where it comes from, and every design guess in this book is marked Inferred.",
+  facts: [
+    {
+      label: "Niantic says",
+      text: "Vega compiles all mapping images into a compact machine-readable code called a neural map. Building it from posed images takes seconds, even for thousands of images over hundreds of square meters. The mapping images are not needed afterwards.",
+      refs: ["v-loc", "v-intro"],
+    },
+    {
+      label: "Niantic says",
+      text: "Localizing a new image against a neural map takes less than 100 ms on average. A district of more than 100,000 square meters was mapped from half a million images in under 5 minutes.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Vega was trained on hundreds of thousands of places and hundreds of millions of geolocated images. Places were recorded several times in independent captures, in some cases years apart.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Vega decided for itself what a map stores. It was not forced to look like a point cloud. A map holds only information unique to its place; world knowledge, shared across places, lives in the model. Vega can decode a map into a 3D point cloud for humans.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Vega works as a mixture of experts: learned sub-modules, each specialized for a spatial task, sharing one neural map of each place. Envisioned inputs include phone video, drone surveys, LiDAR, satellite imagery and historic maps. A neural map of an entire street takes a few megabytes.",
+      refs: ["v-intro"],
+    },
+    {
+      label: "Niantic says",
+      text: "From a single reference image (map-free relocalization) Vega outputs metric pose, so it must infer scale from the picture. Giving it several query frames with known distances between them improves the scale estimate. When it cannot determine a pose, it reports a localization failure.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Level-of-detail maps: neural maps of the same storage size can cover areas of different size by relaxing precision. That enables coarse-to-fine hierarchical localization. Niantic compared coarse localization with the image-retrieval system MegaLoc and says Vega more often returns a correct approximate position.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Vega can map without camera poses: the map is built in seconds, then hundreds or thousands of images register to it in well under a minute. It estimates camera poses for thousands of images in under a minute. It also estimates calibration when intrinsics are missing, and localized postcards and photos from 1901 to 1990 against maps built from 2026 scans.",
+      refs: ["v-loc", "v-intro"],
+    },
+    {
+      label: "Niantic says",
+      text: "Across five public datasets Vega was compared with eight relocalization methods. It ranks first on average with the lowest mean error, with the largest margin on the hard datasets (limited mapping coverage, lighting change, moved objects). The datasets in Niantic's embedded chart are 7-Scenes and Cambridge (easy), Indoor6 (medium), Wayspots and RIO10 (hard). Position error is taken over all frames, and failures fall back to image retrieval.",
+      refs: ["v-loc", "v-intro", "v-charts"],
+    },
+    {
+      label: "Niantic says",
+      text: "Benchmark average: Vega 17 cm mean position error (11 cm median) against 27 cm for MASt3R + Kapture, which needs hours to map, and 36 cm for FastForward, which maps in seconds. On the five datasets Vega's mean error is 3 cm (7-Scenes), 31 cm (Cambridge), 5 cm (Indoor6), 15 cm (Wayspots) and 31 cm (RIO10).",
+      refs: ["v-charts"],
+    },
+    {
+      label: "Niantic says",
+      text: "On 21 internal test scenes a coarse-to-fine Vega pipeline reached 95.3% success, against 88.9% when MegaLoc retrieval chose the fine map area. On the map-free benchmark a single reference image gives 0.29 m median position error and a 9-frame query burst gives 0.23 m, with precision at (25 cm, 5°) of 62.9% and 70.2% and AUC(VCRE) of 0.916 and 0.944.",
+      refs: ["v-charts"],
+    },
+    {
+      label: "Niantic says",
+      text: "ACE (2023) is the conceptual ancestor: a per-scene neural map that took minutes to build and struggled with large viewpoint change. Vega is a foundation model that builds maps in seconds and handles extreme viewpoints.",
+      refs: ["v-loc"],
+    },
+    {
+      label: "Niantic says",
+      text: "Cross-view localization matches a street-level image against a map built only from aerial imagery. Without any prior site scan, Vega can estimate position and heading more accurately than GPS in dense urban canyons. Early semantic queries (\"fire extinguisher\") run on the neural map.",
+      refs: ["v-intro"],
+    },
+    {
+      label: "Niantic says",
+      text: "On the reconstruction side Vega is feed-forward, its compute cost scales with the size and detail of a place rather than the image count, and it runs 15 times faster on average than the previous pipeline. A 15-billion-Gaussian splat of San Francisco was built in a weekend.",
+      refs: ["v-intro"],
+    },
+    {
+      label: "Reported",
+      text: "MIT Technology Review reports that, inside a built map, Vega locates a photo to within 17 cm on average. This matches the 17 cm mean position error in Niantic's own benchmark table, averaged over five datasets. The article also reports early-access use through an API and wider rollout in January.",
+      refs: ["v-mit"],
+    },
+    {
+      label: "Niantic says",
+      text: "Before Vega, Niantic described a Large Geospatial Model as a global model that lets local neural maps share knowledge (\"extrapolates locally by interpolating globally\"). At that time it reported more than 50 million trained neural networks, more than 150 trillion parameters in total, and about 1 million fresh scans per week.",
+      refs: ["v-lgm"],
+    },
+    {
+      label: "Inferred",
+      text: "The numbers fit a feed-forward design. Mapping half a million images in under 5 minutes implies at least about 1,667 images per second across the whole system, which per-scene optimization (ACE-style training per map) could not reach without very large parallelism.",
+      refs: ["v-loc"],
+    },
+  ],
+  timeline: [
+    {
+      year: "2022",
+      event: "Map-free relocalization benchmark (ECCV 2022): 655 places, a single reference image per place, metric pose. It becomes the benchmark where Vega later ranks first.",
+      label: "Published research",
+      refs: ["v-mapfree"],
+    },
+    {
+      year: "2023",
+      event: "ACE (arXiv, May 2023): relocalize in under 5 minutes by training a scene-specific head on a scene-agnostic backbone, up to 300 times faster mapping than earlier scene coordinate regression.",
+      label: "Published research",
+      refs: ["v-ace"],
+    },
+    {
+      year: "2024",
+      event: "ACE Zero, also called ACE0 (arXiv, April 2024): builds implicit neural scene representations from unposed images by incremental relocalization, optimizing over thousands of images.",
+      label: "Published research",
+      refs: ["v-ace0"],
+    },
+    {
+      year: "Nov 2024",
+      event: "Large Geospatial Model post (12 November): neural maps from ACE and ACE0 are described as running inside Niantic's VPS, and the LGM is proposed as the shared model across them.",
+      label: "Niantic says",
+      refs: ["v-lgm"],
+    },
+    {
+      year: "2025",
+      event: "Niantic Spatial launches as its own company on 29 May 2025 after Niantic's games business is sold to Scopely, with $250 million in funding and the goal of building a Large Geospatial Model.",
+      label: "Niantic says",
+      refs: ["v-dayone"],
+    },
+    {
+      year: "2026",
+      event: "FastForward (ICLR 2026): builds a map from a fixed budget of anchored image features and relocalizes a query in one feed-forward pass. It is a published ancestor of a compile-then-query design.",
+      label: "Published research",
+      refs: ["v-ff"],
+    },
+    {
+      year: "Dec 8, 2026",
+      event: "Niantic Spatial announces Vega and publishes \"Vega for Localization\". Vega is available through custom integrations.",
+      label: "Niantic says",
+      refs: ["v-intro", "v-loc"],
+    },
+    {
+      year: "Jan 2027",
+      event: "General availability is planned.",
+      label: "Niantic says",
+      refs: ["v-intro", "v-loc"],
+    },
+  ],
+  capabilities: [
+    {
+      name: "Neural maps",
+      what: "Compile mapping images into a compact code that only the model reads; images can be discarded.",
+      numbers: "Seconds for thousands of images over hundreds of m²; a street in a few MB",
+      label: "Niantic says",
+      refs: ["v-loc", "v-intro"],
+    },
+    {
+      name: "Fast localization",
+      what: "Estimate a query image's 6-DoF pose against a neural map.",
+      numbers: "< 100 ms average per query",
+      label: "Niantic says",
+      refs: ["v-loc"],
+    },
+    {
+      name: "Single-image maps",
+      what: "Map-free relocalization: a map built from one photo, metric output, scale inferred from learned world knowledge.",
+      numbers: "0.29 m median error from one image (0.23 m with a 9-frame burst); rank 1 on the map-free leaderboard",
+      label: "Niantic says",
+      refs: ["v-loc", "v-intro"],
+    },
+    {
+      name: "Level-of-detail maps",
+      what: "Same storage covers a bigger area at lower precision, enabling coarse-to-fine search.",
+      numbers: "95.3% vs 88.9% success with MegaLoc retrieval, on 21 internal scenes",
+      label: "Niantic says",
+      refs: ["v-loc", "v-charts"],
+    },
+    {
+      name: "Unposed mapping",
+      what: "Build the map from images without camera poses, then register images to it.",
+      numbers: "Thousands of poses in under a minute",
+      label: "Niantic says",
+      refs: ["v-loc", "v-intro"],
+    },
+    {
+      name: "Unknown intrinsics and historic photos",
+      what: "Estimate calibration, including horizontal field of view, when metadata is missing.",
+      numbers: "Photos from 1901 to 1990 against 2026 scans",
+      label: "Niantic says",
+      refs: ["v-loc"],
+    },
+    {
+      name: "Cross-view aerial to street",
+      what: "Localize a street-level image against a map built only from aerial imagery.",
+      numbers: "No numbers published",
+      label: "Niantic says",
+      refs: ["v-intro"],
+    },
+    {
+      name: "Semantic queries",
+      what: "Ask the neural map what is at a point, or search a site by text such as \"fire extinguisher\".",
+      numbers: "Early results; no numbers published",
+      label: "Niantic says",
+      refs: ["v-intro"],
+    },
+    {
+      name: "Feed-forward reconstruction",
+      what: "Gaussian splat and mesh reconstruction in one pass; cost scales with the place, not the image count.",
+      numbers: "15x faster on average; HorizonGS LPIPS 0.191 in 35 min vs Spirula 0.205 in 9 h 23 min per scene",
+      label: "Niantic says",
+      refs: ["v-intro"],
+    },
+  ],
+  benchmarks: [
+    { method: "Vega", mapping: "seconds", avg: "17", sets: ["3", "31", "5", "15", "31"] },
+    { method: "FastForward", mapping: "seconds", avg: "36", sets: ["5", "54", "7", "46", "65"] },
+    { method: "E5+1 (ALIKED + LightGlue)", mapping: "seconds", avg: "65", sets: ["11", "35", "13", "151", "114"] },
+    { method: "Reloc3r", mapping: "seconds", avg: "87", sets: ["6", "126", "30", "190", "81"] },
+    { method: "MASt3R", mapping: "seconds", avg: "132", sets: ["9", "484", "18", "39", "110"] },
+    { method: "ACE", mapping: "minutes", avg: "179", sets: ["1", "160", "110", "184", "441"] },
+    { method: "GLACE", mapping: "minutes", avg: "92", sets: ["2", "23", "21", "218", "196"] },
+    { method: "ACE-G", mapping: "minutes", avg: "66", sets: ["9", "50", "8", "191", "72"] },
+    { method: "MASt3R + Kapture", mapping: "hours", avg: "27", sets: ["5", "13", "5", "36", "75"] },
+  ],
+  benchmarkDatasets: ["7-Scenes (easy)", "Cambridge (easy)", "Indoor6 (medium)", "Wayspots (hard)", "RIO10 (hard)"],
+  benchmarkNote:
+    "Mean position error in cm over all frames, failures use image retrieval; lower is better. Copied from the charts embedded in Niantic's localization post, which is marked as a draft in its page title. Niantic's own numbers, not independently reproduced.",
+  leaderboard: [
+    { rank: 1, method: "Vega (single image)", error: "0.29 m", note: "Niantic Spatial" },
+    { rank: 2, method: "MASt3R (Ess.Mat + D.Scale)", error: "0.37 m", note: "Feature matching with a scale estimate" },
+    { rank: 3, method: "DUNE ViT-Base + MASt3R", error: "0.39 m", note: "" },
+    { rank: 4, method: "DUNE ViT-Small + MASt3R", error: "0.41 m", note: "" },
+    { rank: 5, method: "RoMa-Omega", error: "0.44 m", note: "" },
+    { rank: 6, method: "LoMa-G", error: "0.50 m", note: "" },
+  ],
+  leaderboardNote:
+    "Top six of the map-free relocalization leaderboard as shown in Niantic's announcement (lower is better; Niantic's chart gives Vega's 0.29 m as a median position error). Niantic says Vega ranks first, ahead of 35 other entries.",
+  openQuestions: [
+    "What is the architecture: how many parameters, which backbone, how does the map compiler work and how many tokens does a map have?",
+    "Where does the training data come from? Niantic says hundreds of millions of geolocated images but does not say which captures, nor how ground-truth poses were produced.",
+    "What is the exact map size per area, and how does precision degrade across level-of-detail maps?",
+    "What is the failure rate, and how is the abstention signal calibrated? No success-rate-at-threshold numbers are published.",
+    "What are the per-dataset median errors, failure rates and abstain rates behind the 17 cm mean? Failures fall back to retrieval in the table, so the table alone does not show how often Vega said no.",
+    "Do the ranking and the 17 cm hold on data Niantic did not choose? The chart is Niantic's own.",
+    "Is there an independent evaluation? None is published.",
+    "How does the mixture of experts share one map between localization, reconstruction and semantics?",
+  ],
+  sources: {
+    "v-charts": [
+      "Niantic Spatial · Vega localization post, embedded charts",
+      "The benchmark table, level-of-detail comparison and map-free figures drawn in the localization post (page title marked draft).",
+      "https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html",
+    ],
+    "v-loc": [
+      "Niantic Spatial · Vega for Localization (Dec 8, 2026)",
+      "Neural maps, speed, training data, single-image maps, LOD maps, unposed mapping, historic photos, benchmark claims, availability.",
+      "https://www.nianticspatial.com/blog/vega-localization",
+    ],
+    "v-intro": [
+      "Niantic Spatial · Introducing Vega (Dec 8, 2026)",
+      "Mixture of experts, cross-view, semantics, reconstruction speed, leaderboard figures, early access and general availability in January 2027.",
+      "https://www.nianticspatial.com/blog/vega",
+    ],
+    "v-mit": [
+      "MIT Technology Review · The creator of Pokémon Go has built an AI model that mirrors the real world",
+      "Third-party report with the 17 cm average figure and early-access details.",
+      "https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/",
+    ],
+    "v-lgm": [
+      "Niantic Spatial · Large Geospatial Model (Nov 12, 2024)",
+      "The LGM idea, 50 million neural networks, and ACE-based neural maps inside Niantic's VPS.",
+      "https://www.nianticspatial.com/blog/largegeospatialmodel",
+    ],
+    "v-ace": [
+      "Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (arXiv 2305.14059)",
+      "ACE: relocalize in minutes using RGB and poses; scene-agnostic backbone plus per-scene head.",
+      "https://arxiv.org/abs/2305.14059",
+    ],
+    "v-ace0": [
+      "Brachmann et al. · Scene Coordinate Reconstruction (arXiv 2404.14351)",
+      "ACE0: neural scene representations from unposed images by incremental relocalization.",
+      "https://arxiv.org/abs/2404.14351",
+    ],
+    "v-mapfree": [
+      "Niantic Spatial · Map-free Visual Relocalization (ECCV 2022)",
+      "The single-image benchmark with 655 places and metric pose evaluation.",
+      "https://nianticspatial.com/research/map-free",
+    ],
+    "v-ff": [
+      "Barroso-Laguna et al. · FastForward, ICLR 2026",
+      "Feed-forward camera localization from a collection of anchored image features.",
+      "https://nianticspatial.github.io/fastforward/",
+    ],
+    "v-dayone": [
+      "Niantic Spatial · Day One for Niantic Spatial (May 29, 2025)",
+      "Founding of Niantic Spatial, funding and the Large Geospatial Model mission.",
+      "https://www.nianticspatial.com/en/blog/niantic-spatial-day-one",
+    ],
+  },
+};
