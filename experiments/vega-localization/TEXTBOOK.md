@@ -8,7 +8,7 @@ This is the full text edition of the interactive reader. It contains the bluepri
 
 ## How to read
 
-**Fast route:** open the blueprint, read each chapter intro, answer the check in every lesson, and run the labs. **Full route:** go through chapters A to H in order.
+**Fast route:** open the blueprint, read each chapter intro, answer the check in every lesson, and run the labs. **Full route:** go through chapters 1 to 8 in order.
 
 **Evidence labels** on claims about Vega: **Niantic says**, **Published research**, **Reported**, **Inferred**, **Illustrative**. Niantic says = stated in a Niantic post. Published research = from a paper, not stated to be inside Vega. Reported = third-party press. Inferred = a reasoned design guess, marked so you can challenge it. Illustrative = made-up numbers for teaching, never a real figure.
 
@@ -39,7 +39,7 @@ What a pose is, what a camera sees, and what can and cannot be measured from a s
 - [Niantic says] Vega outputs metric poses and estimates calibration when it is missing.
 - [Inferred] A rebuild would still use classical geometry as the last step and as the reference for its labels.
 
-**Learn it:** chapter A; Localization means recovering a 6-DoF camera pose inside a map, and nothing vaguer; A pixel is a ray: the pinhole model reduces a camera to a focal length and a principal point; A pose is a rotation plus a translation, and the direction you store it in causes half of all bugs; PnP finds the pose from 2D-3D matches, and RANSAC makes it survive the wrong ones; Images alone cannot tell you the size of the world, so every metric system gets scale from somewhere else; Classical maps are sparse 3D point clouds built by matching local features: precise and readable, but slow to build and bulky to store
+**Learn it:** chapter 1; Localization means recovering a 6-DoF camera pose inside a map, and nothing vaguer; A pixel is a ray: the pinhole model reduces a camera to a focal length and a principal point; A pose is a rotation plus a translation, and the direction you store it in causes half of all bugs; PnP finds the pose from 2D-3D matches, and RANSAC makes it survive the wrong ones; Images alone cannot tell you the size of the world, so every metric system gets scale from somewhere else; Classical maps are sparse 3D point clouds built by matching local features: precise and readable, but slow to build and bulky to store
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -60,7 +60,7 @@ Where hundreds of millions of geolocated images come from, and how clean they ar
 - [Niantic says] Vega was trained on hundreds of millions of geolocated images and places recorded several times, some years apart.
 - [Inferred] Niantic has not said which captures make up the training set, so a rebuild must plan its own sources.
 
-**Learn it:** chapter C; Where the captures come from decides what Vega can ever learn; Filtering and anonymization must happen at ingestion, and filters should tag hard images, not delete them
+**Learn it:** chapter 3; Where the captures come from decides what Vega can ever learn; Filtering and anonymization must happen at ingestion, and filters should tag hard images, not delete them
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -81,7 +81,7 @@ Putting every capture of a place into one shared, metric, gravity-aligned frame.
 - [Niantic says] Mapping images can come with known poses reported by visual-inertial odometry, SLAM or structure-from-motion software.
 - [Inferred] Independent captures of the same place must share one frame for the model to learn how a place changes with time.
 
-**Learn it:** chapter C; Pseudo ground truth is an algorithm's opinion, and each source has its own error budget; Independent captures become one training place only after a similarity transform aligns them; Metric scale and gravity are data properties that must be preserved through every stage
+**Learn it:** chapter 3; Pseudo ground truth is an algorithm's opinion, and each source has its own error budget; Independent captures become one training place only after a similarity transform aligns them; Metric scale and gravity are data properties that must be preserved through every stage
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -102,7 +102,7 @@ Turning a pile of captures into training examples: a mapping set, a query and a 
 - [Niantic says] Vega builds maps from one image up to thousands, and it can report a failure when it cannot determine the pose.
 - [Inferred] A model trained once for all map sizes and conditions needs episodic training with varied map budgets and negative queries.
 
-**Learn it:** chapter D; Training happens in episodes: a posed map, then a query from the same place; Co-visibility scores decide which images may share an episode; Hard cases are mined on purpose, in buckets, or the model learns only easy returns; Map size is a sampled variable: one image to hundreds, and a burst of query frames; Training must include queries the map cannot answer, or the model never learns to abstain; A sampling schedule balances places, datasets and difficulty over training
+**Learn it:** chapter 4; Training happens in episodes: a posed map, then a query from the same place; Co-visibility scores decide which images may share an episode; Hard cases are mined on purpose, in buckets, or the model learns only easy returns; Map size is a sampled variable: one image to hundreds, and a burst of query frames; Training must include queries the map cannot answer, or the model never learns to abstain; A sampling schedule balances places, datasets and difficulty over training
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -123,7 +123,7 @@ Turning each image into patch tokens that carry appearance and structure.
 - [Published research] FastForward uses a ViT feature extractor on both query and mapping images.
 - [Inferred] Niantic has not published Vega's backbone; a rebuild would likely start from a self-supervised ViT.
 
-**Learn it:** chapter E; Vega is plausibly an encoder, a map compiler, a query decoder and a robust solver in a row; The encoder turns each image into a few hundred patch tokens that a map can be built from; Feed-forward 3D models replace per-scene optimization with one pass of a pretrained network
+**Learn it:** chapter 5; Vega is plausibly an encoder, a map compiler, a query decoder and a robust solver in a row; The encoder turns each image into a few hundred patch tokens that a map can be built from; Feed-forward 3D models replace per-scene optimization with one pass of a pretrained network
 
 Sources: [Barroso-Laguna et al. · FastForward, ICLR 2026](https://nianticspatial.github.io/fastforward/)
 
@@ -144,7 +144,7 @@ Telling the model where each mapping image was taken, or letting it work that ou
 - [Published research] FastForward fuses each mapping feature with a ray embedding of the camera's position and viewing direction.
 - [Niantic says] Vega handles known poses, unknown poses and missing calibration.
 
-**Learn it:** chapter E; Known poses enter as a ray per patch, so every token carries where it was seen from
+**Learn it:** chapter 5; Known poses enter as a ray per patch, so every token carries where it was seen from
 
 Sources: [Barroso-Laguna et al. · FastForward, ICLR 2026](https://nianticspatial.github.io/fastforward/); [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -166,7 +166,7 @@ Squeezing all mapping images into a compact code, with levels of detail.
 - [Niantic says] Level-of-detail maps of the same storage size cover areas of different size; a street fits in a few megabytes.
 - [Inferred] Perceiver-style cross-attention into a fixed token set is one plausible compiler.
 
-**Learn it:** chapter E; A fixed set of latent tokens cross-attends to all mapping tokens, and that set is the map; A mixture of experts probably means task experts reading one shared map, and maybe sparse experts inside layers; The Large Geospatial Model idea was one shared model that extrapolates locally by interpolating globally; Vega is Niantic's shipped step in that direction; Scene-agnostic localizers pretrain on many places so a new map needs no training; FastForward fixes the map budget
+**Learn it:** chapter 5; A fixed set of latent tokens cross-attends to all mapping tokens, and that set is the map; A mixture of experts probably means task experts reading one shared map, and maybe sparse experts inside layers; The Large Geospatial Model idea was one shared model that extrapolates locally by interpolating globally; Vega is Niantic's shipped step in that direction; Scene-agnostic localizers pretrain on many places so a new map needs no training; FastForward fixes the map budget
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega)
 
@@ -188,7 +188,7 @@ Reading the map with a query image to produce correspondences instead of guessin
 - [Niantic says] Vega gives metric output and can use several query frames with known distances to estimate scale.
 - [Inferred] Correspondences plus a solver generalize better than direct regression, which is why a rebuild would likely use them.
 
-**Learn it:** chapter E; The decoder predicts a scene coordinate for every pixel, and geometry finds the pose; Scene coordinate regression makes a per-scene network the map, and ACE cut its training from hours to minutes; Absolute pose regression looks elegant, but it behaves like image retrieval and does not generalize to new views
+**Learn it:** chapter 5; The decoder predicts a scene coordinate for every pixel, and geometry finds the pose; Scene coordinate regression makes a per-scene network the map, and ACE cut its training from hours to minutes; Absolute pose regression looks elegant, but it behaves like image retrieval and does not generalize to new views
 
 Sources: [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (arXiv 2305.14059)](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -210,7 +210,7 @@ Turning correspondences into a pose, a field of view, and an honest decision to 
 - [Niantic says] Vega estimates horizontal field of view for photos with unknown calibration.
 - [Inferred] A confidence signal from the decoder plus solver inlier statistics is a plausible basis for the failure report.
 
-**Learn it:** chapter E; A weighted PnP-RANSAC turns coordinates into a pose, and the same evidence decides when to abstain; Report translation and rotation error separately, and pick thresholds that match the product; Failure modes are structural, so a localizer must be able to say no
+**Learn it:** chapter 5; A weighted PnP-RANSAC turns coordinates into a pose, and the same evidence decides when to abstain; Report translation and rotation error separately, and pick thresholds that match the product; Failure modes are structural, so a localizer must be able to say no
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -232,7 +232,7 @@ What the model is trained to do, with which losses, and how it scales.
 - [Inferred] Niantic has not published Vega's recipe or compute budget, so treat every training number in this book as a planning target.
 - [Inferred] Auxiliary depth or pointmap decoding would explain how a map can be decoded to a point cloud.
 
-**Learn it:** chapter F; Train on reprojection error, and cap what a hopeless pixel can cost; Make the model say how sure it is, trained by the same loss; Extra heads give the encoder signals the pose loss never would; Bootstrap labels from stronger models, then let the student catch up; Scale data diversity first, and treat experts as capacity at fixed per-query cost; At 100 million images, the data loader decides whether GPUs stay busy
+**Learn it:** chapter 6; Train on reprojection error, and cap what a hopeless pixel can cost; Make the model say how sure it is, trained by the same loss; Extra heads give the encoder signals the pose loss never would; Bootstrap labels from stronger models, then let the student catch up; Scale data diversity first, and treat experts as capacity at fixed per-query cost; At 100 million images, the data loader decides whether GPUs stay busy
 
 Sources: [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega); [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -254,7 +254,7 @@ Building maps in seconds, searching a city coarse-to-fine, answering in under 10
 - [Inferred] Half a million images in 300 seconds is at least about 1,667 images per second, which implies heavy batching across many GPUs.
 - [Niantic says] Maps can be stored separately from the model, on a client's server or on the device.
 
-**Learn it:** chapter G; Mapping a district in under five minutes means ingesting at least 1,667 images per second; Without known poses, Vega registers thousands of images in under a minute where classic tools take hours; City scale needs a coarse-to-fine hierarchy: a small coarse map narrows the search and a fine map gives the pose; Under 100 ms on average is a budget across upload, tile fetch, model and solver, and the cache hit rate decides the tail; Localizing a 1901 postcard means estimating the camera's focal length from the picture itself; Maps age, so a system needs cheap re-mapping, versioning, change detection and fallbacks for places with no map; Retrieval shortlists mapping images with one global descriptor per image, then matching and PnP do the precise work
+**Learn it:** chapter 7; Mapping a district in under five minutes means ingesting at least 1,667 images per second; Without known poses, Vega registers thousands of images in under a minute where classic tools take hours; City scale needs a coarse-to-fine hierarchy: a small coarse map narrows the search and a fine map gives the pose; Under 100 ms on average is a budget across upload, tile fetch, model and solver, and the cache hit rate decides the tail; Localizing a 1901 postcard means estimating the camera's focal length from the picture itself; Maps age, so a system needs cheap re-mapping, versioning, change detection and fallbacks for places with no map; Retrieval shortlists mapping images with one global descriptor per image, then matching and PnP do the precise work
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
@@ -276,7 +276,7 @@ Proving it works: benchmarks, ablations, failure analysis, and the numbers a cus
 - [Niantic says] On the map-free leaderboard Vega scores 0.29 m, ahead of 35 other entries.
 - [Reported] MIT Technology Review reports about 17 cm average inside a built map, matching Niantic's own mean error.
 
-**Learn it:** chapter H; Five public datasets carry Niantic's claim, and each tests something different; An ablation grid proves that each component earns its place; A product is judged by success at a threshold, tail latency and cost, not a benchmark average; Rebuild Vega from scratch: a whiteboard answer in nine steps; A 30/60/90 plan starts with evaluation and a baseline, not the big model; Split by place, hash the place id, and freeze the manifest so a benchmark score means something
+**Learn it:** chapter 8; Five public datasets carry Niantic's claim, and each tests something different; An ablation grid proves that each component earns its place; A product is judged by success at a threshold, tail latency and cost, not a benchmark average; Rebuild Vega from scratch: a whiteboard answer in nine steps; A 30/60/90 plan starts with evaluation and a baseline, not the big model; Split by place, hash the place id, and freeze the manifest so a benchmark score means something
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega); [MIT Technology Review · The creator of Pokémon Go has built an AI model that mirrors the real world](https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/); [Niantic Spatial · Vega localization post, embedded charts](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html)
 
@@ -371,22 +371,24 @@ Top six of the map-free relocalization leaderboard as shown in Niantic's announc
 
 ## Contents
 
-- **A. Everything in Vega starts as one question: where is this camera, in meters and degrees?**: 6-DoF pose against a map, Pinhole model and intrinsics, Rotations and SE(3), PnP and RANSAC, Scale ambiguity, Pose error metrics
-- **B. Every idea Vega inherits: from point-cloud maps to a world model**: SfM point-cloud maps, Global descriptors and retrieval, Absolute pose regression, Scene coordinate regression and ACE, Feed-forward 3D reconstruction, Map-free benchmark, Reloc3r and FastForward, Large Geospatial Model to Vega
-- **C. The data engine turns raw scans into co-registered, trustworthy, leakage-free training places**: Capture sources, Pseudo ground truth, Co-registration, Metric scale and gravity, Quality and privacy, Data splits
-- **D. A pile of captures becomes training data only when a sampler builds episodes from it**: Episodic training, Co-visibility graphs, Difficulty buckets, Map-budget sampling, Negatives and abstention, Curriculum and balance
-- **E. A plausible blueprint: encode, compile a map, decode coordinates, solve, and share the map across experts**: End-to-end pipeline, ViT patch tokens, Plücker ray embeddings, Set-to-latent map compiler, Scene coordinate decoding, Robust pose solver, Mixture of experts
-- **F. Train on reprojection, learn your own confidence, and keep the GPUs fed**: Reprojection and robust losses, Confidence and calibration, Auxiliary heads, Distillation and pseudo-labels, Scaling and mixture of experts, Training infrastructure
-- **G. A localization model becomes a product when it meets budgets for throughput, latency, storage and freshness**: Map-build throughput, Pose-free mapping, Hierarchical localization, Serving a localization query, Unknown intrinsics, Map lifecycle
-- **H. A localizer is proved by benchmarks, ablations and an honest failure rate**: Relocalization benchmarks, Ablation grid, Failure modes and calibration, Product metrics, System design answer, Roadmap and risks
+- **Chapter 1. Everything in Vega starts as one question: where is this camera, in meters and degrees?**: 6-DoF pose against a map, Pinhole model and intrinsics, Rotations and SE(3), PnP and RANSAC, Scale ambiguity, Pose error metrics
+- **Chapter 2. Every idea Vega inherits: from point-cloud maps to a world model**: SfM point-cloud maps, Global descriptors and retrieval, Absolute pose regression, Scene coordinate regression and ACE, Feed-forward 3D reconstruction, Map-free benchmark, Reloc3r and FastForward, Large Geospatial Model to Vega
+- **Chapter 3. The data engine turns raw scans into co-registered, trustworthy, leakage-free training places**: Capture sources, Pseudo ground truth, Co-registration, Metric scale and gravity, Quality and privacy, Data splits
+- **Chapter 4. A pile of captures becomes training data only when a sampler builds episodes from it**: Episodic training, Co-visibility graphs, Difficulty buckets, Map-budget sampling, Negatives and abstention, Curriculum and balance
+- **Chapter 5. A plausible blueprint: encode, compile a map, decode coordinates, solve, and share the map across experts**: End-to-end pipeline, ViT patch tokens, Plücker ray embeddings, Set-to-latent map compiler, Scene coordinate decoding, Robust pose solver, Mixture of experts
+- **Chapter 6. Train on reprojection, learn your own confidence, and keep the GPUs fed**: Reprojection and robust losses, Confidence and calibration, Auxiliary heads, Distillation and pseudo-labels, Scaling and mixture of experts, Training infrastructure
+- **Chapter 7. A localization model becomes a product when it meets budgets for throughput, latency, storage and freshness**: Map-build throughput, Pose-free mapping, Hierarchical localization, Serving a localization query, Unknown intrinsics, Map lifecycle
+- **Chapter 8. A localizer is proved by benchmarks, ablations and an honest failure rate**: Relocalization benchmarks, Ablation grid, Failure modes and calibration, Product metrics, System design answer, Roadmap and risks
 
-## Chapter A. Everything in Vega starts as one question: where is this camera, in meters and degrees?
+## Chapter 1. Everything in Vega starts as one question: where is this camera, in meters and degrees?
 
 Topic: Geometry
 
 Before any neural network, a localization system has to say what it is computing. This chapter fixes the target: a 6-DoF camera pose in a map frame, produced from pixels by a camera model, represented as a rigid transform, and recovered from noisy matches with a robust solver. It also shows the one thing images alone cannot give you, which is metric scale, and how a team measures whether a pose is good. It sits first because every later chapter, from data to architecture to evaluation, is a way of producing or checking these few numbers.
 
-### A1. Localization means recovering a 6-DoF camera pose inside a map, and nothing vaguer
+### 1.1 Localization means recovering a 6-DoF camera pose inside a map, and nothing vaguer
+
+Figure 1.1: Six numbers place the camera in the map. Illustrative. A plaza sketched from above with invented positions. The pose, matches and status are computed from what the query camera can see.
 
 Concept: 6-DoF pose against a map
 
@@ -442,7 +444,9 @@ Lifting the robot destroys the prior from the last frame, so tracking cannot be 
 
 Sources: [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega](https://www.nianticspatial.com/blog/vega)
 
-### A2. A pixel is a ray: the pinhole model reduces a camera to a focal length and a principal point
+### 1.2 A pixel is a ray: the pinhole model reduces a camera to a focal length and a principal point
+
+Figure 1.2: A pixel is a ray through the optical center. Illustrative phone numbers: a 4032 px wide image. The sensor is drawn larger than the scene so the geometry stays readable.
 
 Concept: Pinhole model and intrinsics
 
@@ -527,7 +531,9 @@ Focal length in pixels and the principal point are measured in pixels, so they s
 
 Sources: [OpenCV · Camera calibration and 3D reconstruction (calib3d)](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [GeoCalib · Learning single-image calibration with geometric optimization](https://arxiv.org/abs/2409.06704); [Hartley and Zisserman · Multiple View Geometry in Computer Vision](https://www.robots.ox.ac.uk/~vgg/hzbook/)
 
-### A3. A pose is a rotation plus a translation, and the direction you store it in causes half of all bugs
+### 1.3 A pose is a rotation plus a translation, and the direction you store it in causes half of all bugs
+
+Figure 1.3: A pose is a rotation and a translation, and direction matters. Illustrative. Top view with y up: the camera turns about the vertical axis. The default is the lesson's example, C = (4, 0, 2) turned 90 degrees.
 
 Concept: Rotations and SE(3)
 
@@ -583,7 +589,9 @@ The camera center is the world point that maps to the camera origin: R C + t = 0
 
 Sources: [OpenCV · Camera calibration and 3D reconstruction (calib3d)](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html); [Sola, Deray and Atchuthan · A micro Lie theory for state estimation in robotics](https://arxiv.org/abs/1812.01537); [Zhou et al. · On the continuity of rotation representations in neural networks](https://arxiv.org/abs/1812.07035); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### A4. PnP finds the pose from 2D-3D matches, and RANSAC makes it survive the wrong ones
+### 1.4 PnP finds the pose from 2D-3D matches, and RANSAC makes it survive the wrong ones
+
+Figure 1.4: RANSAC finds the pose despite wrong matches. Illustrative. A 2D toy of PnP RANSAC with 36 matches: each sample is two matches. The iteration counts use the lesson's p = 0.99 formula.
 
 Concept: PnP and RANSAC
 
@@ -609,7 +617,7 @@ Suppose the map gives n 3D points X_i and the query image shows their pixels u_i
 
 - [Published research] ACE (2023), the neural-map ancestor Niantic names, finishes with a robust pose solver: a PnP minimal solver in a RANSAC loop, then Levenberg-Marquardt refinement over the inliers. For its experiments it reuses the DSAC* estimator with 64 RANSAC hypotheses and a 10 px inlier threshold.
 - [Niantic says] When Vega cannot determine the query pose, it reports a localization failure instead of returning a wrong pose.
-- [Inferred] Niantic has not said what Vega's last stage is. If a rebuild predicts dense correspondences or scene coordinates, a robust solver is the natural final stage. If it regresses a pose directly, a solver would only act as a verifier. Chapter E treats both options.
+- [Inferred] Niantic has not said what Vega's last stage is. If a rebuild predicts dense correspondences or scene coordinates, a robust solver is the natural final stage. If it regresses a pose directly, a solver would only act as a verifier. Chapter 5 treats both options.
 
 **How a team builds it.** Use a tested library first. OpenCV exposes solvePnPRansac with P3P, EPnP and SQPnP solvers, and its USAC modes list PROSAC sampling and MAGSAC scoring. Set the threshold in pixels at the resolution you ran, and keep it a config value that you tune on validation data, never on the test set. Guard degenerate samples such as collinear points or points that are almost the same pixel. Cap iterations by a time budget and fix the random seed so tests are reproducible. Log inlier count, inlier ratio and reprojection RMSE for every query: they become confidence features and the first thing you read when debugging a failure. Build a synthetic test with random 3D points, a random pose and a chosen outlier fraction, and assert the recovered pose.
 
@@ -647,7 +655,7 @@ def pnp_ransac(X, u, K, tau_px=10.0, max_iters=2000, p=0.99, min_inliers=12):
 
 **Common trap.** The trap is believing that more iterations or a tighter threshold always improves the answer. Iterations only raise the chance that one sample is outlier-free, and a clean minimal sample of noisy points can still give a poor pose, which is why the refit on all inliers matters. A threshold that is too tight throws away true inliers under noise or distortion, and one that is too loose lets wrong matches in. RANSAC maximizes the count, not correctness, so repeated structure can win with a wrong pose.
 
-**Going deeper.** The formula assumes independent samples and that an all-inlier minimal sample yields a good model, which noise breaks, so practical systems add local optimization: refit on the current inliers whenever a new best appears (LO-RANSAC). The inlier ratio w is unknown, so the budget is updated as the best consensus grows, as in the code above. PROSAC sorts matches by quality and samples from the best first, so early samples are cleaner. MAGSAC-style scoring avoids a fixed threshold, and MSAC scores by a truncated squared error instead of a count. The cost grows like 1 / w^s, so a smaller sample is worth a lot. If gravity is known, only yaw and three position numbers remain: four unknowns, and each 2D-3D match supplies two equations, so two matches are a minimal sample. At w = 0.1 that cuts N from 4,603 to 459. Finally, learned correspondences with confidence weights raise w and let you sample from the most confident ones, which is the main way a learned front end makes the solver cheaper. Differentiable variants, such as the DSAC family, let the loss flow through the solver during training, which chapter F covers.
+**Going deeper.** The formula assumes independent samples and that an all-inlier minimal sample yields a good model, which noise breaks, so practical systems add local optimization: refit on the current inliers whenever a new best appears (LO-RANSAC). The inlier ratio w is unknown, so the budget is updated as the best consensus grows, as in the code above. PROSAC sorts matches by quality and samples from the best first, so early samples are cleaner. MAGSAC-style scoring avoids a fixed threshold, and MSAC scores by a truncated squared error instead of a count. The cost grows like 1 / w^s, so a smaller sample is worth a lot. If gravity is known, only yaw and three position numbers remain: four unknowns, and each 2D-3D match supplies two equations, so two matches are a minimal sample. At w = 0.1 that cuts N from 4,603 to 459. Finally, learned correspondences with confidence weights raise w and let you sample from the most confident ones, which is the main way a learned front end makes the solver cheaper. Differentiable variants, such as the DSAC family, let the loss flow through the solver during training, which chapter 6 covers.
 
 **Notes to keep**
 
@@ -684,7 +692,9 @@ A minimal sample has no redundancy, so measurement noise in its few points goes 
 
 Sources: [Fischler and Bolles · Random Sample Consensus (CACM 1981)](https://www.cs.ait.ac.th/~mdailey/cvreadings/Fischler-RANSAC.pdf); [Kneip, Scaramuzza and Siegwart · A novel parametrization of the P3P problem (CVPR 2011)](https://rpg.ifi.uzh.ch/docs/CVPR11_kneip.pdf); [Lepetit, Moreno-Noguer and Fua · EPnP: an accurate O(n) solution to the PnP problem](https://www.epfl.ch/labs/cvlab/software/multi-view-stereo/epnp/); [OpenCV · Camera calibration and 3D reconstruction (calib3d)](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html); [Brachmann et al. · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### A5. Images alone cannot tell you the size of the world, so every metric system gets scale from somewhere else
+### 1.5 Images alone cannot tell you the size of the world, so every metric system gets scale from somewhere else
+
+Figure 1.5: The same pixels fit worlds of every size. Illustrative. Dots are the base world and rings are the same world scaled by s. Both render the same two images.
 
 Concept: Scale ambiguity
 
@@ -776,7 +786,9 @@ Scale is not observable from image measurements, so extra points or a better sol
 
 Sources: [Hartley and Zisserman · Multiple View Geometry in Computer Vision](https://www.robots.ox.ac.uk/~vgg/hzbook/); [Nister · An efficient solution to the five-point relative pose problem (PAMI 2004)](https://www-users.cse.umn.edu/~hspark/CSci5980/nister.pdf); [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### A6. Report translation and rotation error separately, and pick thresholds that match the product
+### 1.6 Report translation and rotation error separately, and pick thresholds that match the product
+
+Figure 1.6: Recall at a threshold, not one median. Illustrative. 1,000 invented queries, each dot one query. The limits 5 cm and 5°, 25 cm and 2°, and 5 m and 10° are the published operating points.
 
 Concept: Pose error metrics
 
@@ -823,7 +835,7 @@ panel = {
 
 **Common trap.** The trap is quoting one median as accuracy. A median says nothing about the worst 5 percent, and a model can improve its median while getting worse on failures. Another is comparing numbers across benchmarks as if they were the same test: 17 cm on one dataset mix, 0.29 m on Map-free and a press figure with no stated test measure different things, and each depends on its ground truth, thresholds and failure handling.
 
-**Going deeper.** Rotation and translation errors couple in the image: a 1 degree rotation error moves a point 20 m away by about 0.35 m, so a pose that looks good by translation can misplace distant AR content. VCRE folds both into pixels at an assumed content distance, which is why it suits AR, and the 5 percent and 10 percent diagonal thresholds are deliberately generous for single-image scale guessing. Recall at a threshold is a coarse view of the error cumulative distribution, so plot the whole CDF when you can. Thresholds should come from the product: 5 cm and 5 degrees is tight AR on a desk, 25 cm is room scale, and 5 m is a navigation hint. Confidence turns a pose estimator into a decision system, and the evaluation becomes a trade-off curve of coverage versus precision, which chapter H builds. Be careful with averages over datasets: Niantic's headline figure is an average over five datasets of different size and difficulty, so it is not a per-frame mean. Finally, ground truth from SfM or VIO has its own centimeter-level error, so the best possible score is bounded and a method can look equal to it without being equal to the truth.
+**Going deeper.** Rotation and translation errors couple in the image: a 1 degree rotation error moves a point 20 m away by about 0.35 m, so a pose that looks good by translation can misplace distant AR content. VCRE folds both into pixels at an assumed content distance, which is why it suits AR, and the 5 percent and 10 percent diagonal thresholds are deliberately generous for single-image scale guessing. Recall at a threshold is a coarse view of the error cumulative distribution, so plot the whole CDF when you can. Thresholds should come from the product: 5 cm and 5 degrees is tight AR on a desk, 25 cm is room scale, and 5 m is a navigation hint. Confidence turns a pose estimator into a decision system, and the evaluation becomes a trade-off curve of coverage versus precision, which chapter 8 builds. Be careful with averages over datasets: Niantic's headline figure is an average over five datasets of different size and difficulty, so it is not a per-frame mean. Finally, ground truth from SfM or VIO has its own centimeter-level error, so the best possible score is bounded and a method can look equal to it without being equal to the truth.
 
 **Notes to keep**
 
@@ -858,18 +870,20 @@ The median ignores how bad the worst cases are, while the mean is sensitive to t
 
 Sources: [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018)](https://arxiv.org/abs/1707.09092); [Brachmann et al. · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059); [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Vega localization post, embedded charts](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [MIT Technology Review · The creator of Pokemon Go has built an AI model that mirrors the real world](https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/)
 
-### Labs in chapter A
+### Labs in chapter 1
 
 - **RANSAC: find the pose when most matches are wrong:** A toy 2D version of PnP-RANSAC. Each dot pair is a correspondence; outliers are wrong matches. Raise the outlier ratio, then see how many iterations it takes to still find the true transform.
 - **Same image, two worlds:** Multiply the whole scene and the camera motion by s. The pixels do not change. Only a known distance, a metric map or a size prior can tell the two worlds apart.
 
-## Chapter B. Every idea Vega inherits: from point-cloud maps to a world model
+## Chapter 2. Every idea Vega inherits: from point-cloud maps to a world model
 
 Topic: Lineage
 
-Vega did not appear from nowhere. This chapter walks the ideas it inherits in the order they arrived: classical structure-from-motion point-cloud maps, image retrieval, direct pose regression, scene coordinate regression and Niantic's own ACE line, feed-forward 3D models, scene-agnostic localizers such as FastForward, and finally Niantic's Large Geospatial Model plan. Each lesson says what the method stores as a map, what it costs to build, where it breaks, and what Niantic has or has not said about Vega's relation to it. It follows geometry because every method here is an answer to the pose problem from Chapter A, and it precedes data because the later chapters assume you know what Vega replaces.
+Vega did not appear from nowhere. This chapter walks the ideas it inherits in the order they arrived: classical structure-from-motion point-cloud maps, image retrieval, direct pose regression, scene coordinate regression and Niantic's own ACE line, feed-forward 3D models, scene-agnostic localizers such as FastForward, and finally Niantic's Large Geospatial Model plan. Each lesson says what the method stores as a map, what it costs to build, where it breaks, and what Niantic has or has not said about Vega's relation to it. It follows geometry because every method here is an answer to the pose problem from Chapter 1, and it precedes data because the later chapters assume you know what Vega replaces.
 
-### B1. Classical maps are sparse 3D point clouds built by matching local features: precise and readable, but slow to build and bulky to store
+### 2.1 Classical maps are sparse 3D point clouds built by matching local features: precise and readable, but slow to build and bulky to store
+
+Figure 2.1: Adding images grows a sparse map, but a query from behind finds nothing to match. Illustrative top view. Slide the image count to see points, pairs and bytes grow, then look from behind the building.
 
 Concept: SfM point-cloud maps
 
@@ -891,7 +905,7 @@ Concept: SfM point-cloud maps
 
 **Common trap.** Believing a better matcher fixes classical localization. Better features and matchers raise inlier counts when views overlap, but a point-cloud map can only localize a query that sees some of the same points. Stand behind a building that was mapped only from the front and nothing is co-visible, however good the matcher is.
 
-**Going deeper.** Three design choices set the cost. First, incremental versus global SfM: COLMAP's incremental pipeline repeats triangulation, registration and bundle adjustment, and its page also lists a global pipeline, GLOMAP. Second, what the map stores. A localization map needs 3D points and descriptors, not necessarily the images, which is why the ACE table's hLoc sizes run from hundreds of megabytes to gigabytes depending on what is kept. Third, which ground truth you trust. In the ACE paper 7-Scenes has two sets of reference poses. Against SfM poses hLoc scores 95.7 percent and ACE 97.1 percent at 5 cm and 5 degrees. Against poses from a depth-based SLAM system the same methods fall to 76.8 and 80.8 percent. A swing of 16 to 19 points from the choice of reference means agreement with SfM labels may partly reflect shared error rather than true accuracy. For a rebuild this matters twice: training labels and test labels carry the error budget of whatever produced them, and an SfM-based system will look best on SfM-labeled benchmarks. Chapter C covers pseudo ground truth and Chapter H covers how to read benchmark tables with this in mind.
+**Going deeper.** Three design choices set the cost. First, incremental versus global SfM: COLMAP's incremental pipeline repeats triangulation, registration and bundle adjustment, and its page also lists a global pipeline, GLOMAP. Second, what the map stores. A localization map needs 3D points and descriptors, not necessarily the images, which is why the ACE table's hLoc sizes run from hundreds of megabytes to gigabytes depending on what is kept. Third, which ground truth you trust. In the ACE paper 7-Scenes has two sets of reference poses. Against SfM poses hLoc scores 95.7 percent and ACE 97.1 percent at 5 cm and 5 degrees. Against poses from a depth-based SLAM system the same methods fall to 76.8 and 80.8 percent. A swing of 16 to 19 points from the choice of reference means agreement with SfM labels may partly reflect shared error rather than true accuracy. For a rebuild this matters twice: training labels and test labels carry the error budget of whatever produced them, and an SfM-based system will look best on SfM-labeled benchmarks. Chapter 3 covers pseudo ground truth and Chapter 8 covers how to read benchmark tables with this in mind.
 
 **Notes to keep**
 
@@ -925,7 +939,9 @@ Localization with a point-cloud map needs 2D-3D correspondences. If the query se
 
 Sources: [COLMAP · Structure-from-Motion and Multi-View Stereo](https://colmap.github.io/); [DeTone et al. · SuperPoint: Self-Supervised Interest Point Detection and Description](https://arxiv.org/abs/1712.07629); [Lindenberger et al. · LightGlue: Local Feature Matching at Light Speed](https://arxiv.org/abs/2306.13643); [cvg/Hierarchical-Localization (hloc) README](https://github.com/cvg/Hierarchical-Localization); [Brachmann et al. · Accelerated Coordinate Encoding: Learning to Relocalize in Minutes using RGB and Poses](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Large Geospatial Model (Nov 2024)](https://www.nianticspatial.com/blog/largegeospatialmodel)
 
-### B2. Retrieval shortlists mapping images with one global descriptor per image, then matching and PnP do the precise work
+### 2.2 Retrieval shortlists mapping images with one global descriptor per image, then matching and PnP do the precise work
+
+Figure 2.2: Retrieval shortlists images, and the shortlist caps everything after it. Illustrative. Each point is one image's global descriptor. Change k and the query to see when the true place makes the shortlist.
 
 Concept: Global descriptors and retrieval
 
@@ -1006,7 +1022,9 @@ In a retrieve-then-match pipeline the matcher only sees the shortlisted images. 
 
 Sources: [Arandjelovic et al. · NetVLAD: CNN architecture for weakly supervised place recognition](https://arxiv.org/abs/1511.07247); [Keetha et al. · AnyLoc: Towards Universal Visual Place Recognition](https://arxiv.org/abs/2308.00688); [Izquierdo and Civera · Optimal Transport Aggregation for Visual Place Recognition (SALAD)](https://arxiv.org/abs/2311.15937); [Berton and Masone · MegaLoc: One Retrieval to Place Them All](https://arxiv.org/abs/2502.17237); [cvg/Hierarchical-Localization (hloc) README](https://github.com/cvg/Hierarchical-Localization); [Sarlin et al. · From Coarse to Fine: Robust Hierarchical Localization at Large Scale](https://arxiv.org/abs/1812.03506); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features: Feed-Forward Camera Localization from a Collection of Image Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### B3. Absolute pose regression looks elegant, but it behaves like image retrieval and does not generalize to new views
+### 2.3 Absolute pose regression looks elegant, but it behaves like image retrieval and does not generalize to new views
+
+Figure 2.3: Pose regression interpolates between training views. Illustrative toy regressor. Outputs stay near training poses, so error grows with the distance from them.
 
 Concept: Absolute pose regression
 
@@ -1071,7 +1089,9 @@ Nothing in the network enforces projective geometry. Between and beyond the trai
 
 Sources: [Kendall et al. · PoseNet: A Convolutional Network for Real-Time 6-DOF Camera Relocalization](https://arxiv.org/abs/1505.07427); [Sattler et al. · Understanding the Limitations of CNN-based Absolute Camera Pose Regression (CVPR 2019)](https://arxiv.org/abs/1903.07504); [Brachmann et al. · Accelerated Coordinate Encoding: Learning to Relocalize in Minutes using RGB and Poses](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### B4. Scene coordinate regression makes a per-scene network the map, and ACE cut its training from hours to minutes
+### 2.4 Scene coordinate regression makes a per-scene network the map, and ACE cut its training from hours to minutes
+
+Figure 2.4: Scene coordinates turn the network into a map, and ACE trains it in minutes. Illustrative scene. Color encodes the predicted XYZ, and wrong predictions are marked with a cross as well as a color.
 
 Concept: Scene coordinate regression and ACE
 
@@ -1164,7 +1184,9 @@ ACE's speed comes from what trains (a small head), how batches are built (thousa
 
 Sources: [Brachmann and Rother · Visual Camera Re-Localization from RGB and RGB-D Images Using DSAC (DSAC*)](https://arxiv.org/abs/2002.12324); [Brachmann et al. · Accelerated Coordinate Encoding: Learning to Relocalize in Minutes using RGB and Poses](https://arxiv.org/abs/2305.14059); [Brachmann et al. · Scene Coordinate Reconstruction: Posing of Image Collections via Incremental Learning of a Relocalizer (ACE0)](https://arxiv.org/abs/2404.14351); [Wang et al. · GLACE: Global Local Accelerated Coordinate Encoding](https://arxiv.org/abs/2406.04340); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features: Feed-Forward Camera Localization from a Collection of Image Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### B5. Feed-forward 3D models replace per-scene optimization with one pass of a pretrained network
+### 2.5 Feed-forward 3D models replace per-scene optimization with one pass of a pretrained network
+
+Figure 2.5: Feed-forward models read geometry from images in one pass. Illustrative top view. Two images give two pointmaps in the first camera's frame; confidence values are teaching numbers.
 
 Concept: Feed-forward 3D reconstruction
 
@@ -1218,7 +1240,9 @@ DUSt3R regresses a 3D point per pixel for both images of a pair, in the first ca
 
 Sources: [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132); [Leroy et al. · Grounding Image Matching in 3D with MASt3R](https://arxiv.org/abs/2406.09756); [Wang et al. · VGGT: Visual Geometry Grounded Transformer](https://arxiv.org/abs/2503.11651); [Keetha et al. · MapAnything: Universal Feed-Forward Metric 3D Reconstruction](https://arxiv.org/abs/2509.13414); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features: Feed-Forward Camera Localization from a Collection of Image Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Spatial · Introducing Vega (Dec 2026)](https://www.nianticspatial.com/blog/vega)
 
-### B6. Scene-agnostic localizers pretrain on many places so a new map needs no training; FastForward fixes the map budget
+### 2.6 Scene-agnostic localizers pretrain on many places so a new map needs no training; FastForward fixes the map budget
+
+Figure 2.6: Scene-agnostic localizers need no per scene training, but metric scale still has to come from somewhere. Illustrative top view. Slide the scale error and the query distance to see how scale turns into meters of error.
 
 Concept: Map-free benchmark, Reloc3r and FastForward
 
@@ -1272,7 +1296,9 @@ The map representation is a fixed-size random sample of mapping features fused w
 
 Sources: [Niantic Spatial · Map-free Visual Relocalization (ECCV 2022)](https://nianticspatial.com/research/map-free); [Dong et al. · Reloc3r: Large-Scale Training of Relative Camera Pose Regression (CVPR 2025)](https://arxiv.org/abs/2412.08376); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features: Feed-Forward Camera Localization from a Collection of Image Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Spatial · FastForward project page](https://nianticspatial.github.io/fastforward/); [Niantic Spatial · Introducing Vega (Dec 2026)](https://www.nianticspatial.com/blog/vega); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html)
 
-### B7. The Large Geospatial Model idea was one shared model that extrapolates locally by interpolating globally; Vega is Niantic's shipped step in that direction
+### 2.7 The Large Geospatial Model idea was one shared model that extrapolates locally by interpolating globally; Vega is Niantic's shipped step in that direction
+
+Figure 2.7: A million local models fold into one shared model. Illustrative layout. Counts come from Niantic's 2024 post; slide to fold the local networks and step through the timeline.
 
 Concept: Large Geospatial Model to Vega
 
@@ -1293,7 +1319,7 @@ In November 2024 Niantic described a **Large Geospatial Model (LGM)**: a model d
 
 **Common trap.** Reading large as many parameters. In Niantic's framing the large number came first from how many local networks existed, over 150 trillion parameters across 50 million of them, and the aim is a shared model that generalizes across them. More parameters without knowledge shared across places would extrapolate no better than a local model.
 
-**Going deeper.** What changed from the LGM plan to Vega, as Niantic describes it. The unit of training: from one network per scene to one model for the world. The map: from network weights to a compiled code that the model decodes. Build time: from minutes to seconds. Viewpoint coverage: from bounded by the scene's own data to supported by world knowledge, with behind-the-object and night cases claimed. Outputs: from pose to pose plus reconstruction and early semantic queries, organized as a mixture of experts around one shared map. Failure handling: Vega reports when it cannot localize. Inputs: unknown poses and missing intrinsics are handled. What stays the same: metric output, geo-anchoring, and a data advantage from repeated pedestrian scans of the same places. What Niantic has not published: architecture, parameter count, training data origin for Vega, exact map size per area, failure rate and independent evaluation. The rest of this book fills those gaps with labeled design options: Chapter C for data, D for sampling, E for architecture, F for training, G for systems, H for evaluation and the interview answer. When an interviewer asks what you would build, you are filling exactly these blanks.
+**Going deeper.** What changed from the LGM plan to Vega, as Niantic describes it. The unit of training: from one network per scene to one model for the world. The map: from network weights to a compiled code that the model decodes. Build time: from minutes to seconds. Viewpoint coverage: from bounded by the scene's own data to supported by world knowledge, with behind-the-object and night cases claimed. Outputs: from pose to pose plus reconstruction and early semantic queries, organized as a mixture of experts around one shared map. Failure handling: Vega reports when it cannot localize. Inputs: unknown poses and missing intrinsics are handled. What stays the same: metric output, geo-anchoring, and a data advantage from repeated pedestrian scans of the same places. What Niantic has not published: architecture, parameter count, training data origin for Vega, exact map size per area, failure rate and independent evaluation. The rest of this book fills those gaps with labeled design options: Chapter 3 for data, 4 for sampling, 5 for architecture, 6 for training, 7 for systems, 8 for evaluation and the interview answer. When an interviewer asks what you would build, you are filling exactly these blanks.
 
 **Notes to keep**
 
@@ -1326,17 +1352,19 @@ Niantic's post says the main failure mode of a local model is inability to extra
 
 Sources: [Niantic Spatial · Large Geospatial Model (Nov 2024)](https://www.nianticspatial.com/blog/largegeospatialmodel); [Niantic Spatial · Niantic Spatial and the Large Geospatial Model (Jan 2026)](https://www.nianticspatial.com/blog/world-models-2026); [Niantic Spatial · Vega for Localization (Dec 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 2026)](https://www.nianticspatial.com/blog/vega); [Brachmann et al. · Accelerated Coordinate Encoding: Learning to Relocalize in Minutes using RGB and Poses](https://arxiv.org/abs/2305.14059)
 
-### Labs in chapter B
+### Labs in chapter 2
 
 - **Method map: which family buys you what:** Set how much you care about build time, map size, viewpoint robustness and not needing poses, and the methods re-rank. Every cell carries an evidence label: sourced from a paper or a Niantic post, or Illustrative. The scatter shows build time against map size on log scales.
 
-## Chapter C. The data engine turns raw scans into co-registered, trustworthy, leakage-free training places
+## Chapter 3. The data engine turns raw scans into co-registered, trustworthy, leakage-free training places
 
 Topic: Data engine
 
 Geometry told us what a pose is, and the lineage told us how earlier systems found one. Neither matters until there is data to learn from. This chapter builds the data engine that a rebuild of Vega would need before any model code: where captures come from, how their camera poses are made at crowd scale, how independent captures of one place are put into one frame, how metric scale and gravity are kept, how images are cleaned and anonymized, and how the whole corpus is split so a benchmark score means something. It sits here because every later chapter, sampling, architecture and training, can only be as good as these labels.
 
-### C1. Where the captures come from decides what Vega can ever learn
+### 3.1 Where the captures come from decides what Vega can ever learn
+
+Figure 3.1: Revisit is the scarce ingredient. Ratings from 0 to 3 and the stream map are **made up** to compare six candidate sources on pose quality, coverage and revisit. Pick a rating to switch.
 
 Concept: Capture sources
 
@@ -1389,7 +1417,9 @@ Time robustness needs the same place seen under different conditions. Independen
 
 Sources: [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic · Large Geospatial Model (2024)](https://www.nianticspatial.com/blog/largegeospatialmodel); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Li and Snavely · MegaDepth (CVPR 2018)](https://arxiv.org/abs/1804.00607); [Tung et al. · MegaScenes (ECCV 2024)](https://arxiv.org/abs/2406.11819)
 
-### C2. Pseudo ground truth is an algorithm's opinion, and each source has its own error budget
+### 3.2 Pseudo ground truth is an algorithm's opinion, and each source has its own error budget
+
+Figure 3.2: Label error caps measurable accuracy. **Illustrative** errors in centimeters. The chart assumes independent errors that add in quadrature, so a method can never score better than the labels it is scored against.
 
 Concept: Pseudo ground truth
 
@@ -1456,7 +1486,9 @@ Neither source is ground truth. The disagreement is evidence about the capture's
 
 Sources: [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Kim et al. · A Benchmark Comparison of Four Off-the-Shelf Proprietary Visual-Inertial Odometry Systems (Sensors 2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9785098); [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018)](https://arxiv.org/abs/1707.09092); [Brachmann et al. · On the Limits of Pseudo Ground Truth in Visual Camera Re-localisation (ICCV 2021)](https://arxiv.org/abs/2109.00524); [Pan et al. · Global Structure-from-Motion Revisited (GLOMAP, 2024)](https://arxiv.org/abs/2407.20219); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### C3. Independent captures become one training place only after a similarity transform aligns them
+### 3.3 Independent captures become one training place only after a similarity transform aligns them
+
+Figure 3.3: One transform puts two scans in one frame. **Illustrative** scene in meters. Capture B is a rotated, rescaled copy of the place with measurement noise. A fitted similarity pulls it back onto capture A.
 
 Concept: Co-registration
 
@@ -1540,7 +1572,9 @@ Known gravity fixes pitch and roll, known metric scale fixes s, leaving yaw and 
 
 Sources: [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Umeyama · Least-squares estimation of transformation parameters between two point patterns (TPAMI 1991)](https://ieeexplore.ieee.org/document/88573); [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018)](https://arxiv.org/abs/1707.09092); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### C4. Metric scale and gravity are data properties that must be preserved through every stage
+### 3.4 Metric scale and gravity are data properties that must be preserved through every stage
+
+Figure 3.4: Scale and gravity must survive every stage. **Illustrative.** The raw model is 40 percent too small and leans 12 degrees. Rotate it to gravity and scale it until the model door matches the known 2 m door.
 
 Concept: Metric scale and gravity
 
@@ -1593,7 +1627,9 @@ Scale error multiplies distance: 0.03 times 20 m is 0.6 m. That is why a few per
 
 Sources: [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Kim et al. · A Benchmark Comparison of Four Off-the-Shelf Proprietary Visual-Inertial Odometry Systems (Sensors 2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9785098); [Li and Snavely · MegaDepth (CVPR 2018)](https://arxiv.org/abs/1804.00607); [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018)](https://arxiv.org/abs/1707.09092)
 
-### C5. Filtering and anonymization must happen at ingestion, and filters should tag hard images, not delete them
+### 3.5 Filtering and anonymization must happen at ingestion, and filters should tag hard images, not delete them
+
+Figure 3.5: Clean at ingestion, tag the hard images. **Illustrative** counts from the lab's 300 million image default. The shares of faces, duplicates and blurry frames are made up. Move the recall slider and switch what happens to hard frames.
 
 Concept: Quality and privacy
 
@@ -1647,7 +1683,9 @@ Night and dusk images with verified poses are the signal that teaches time robus
 
 Sources: [Niantic · Large Geospatial Model (2024)](https://www.nianticspatial.com/blog/largegeospatialmodel); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [TechCrunch · Niantic aims to build a richer 3D map of the world with a new version of Scaniverse app (2024)](https://techcrunch.com/2024/08/26/niantic-aims-to-build-a-richer-3d-map-of-the-world-with-a-new-version-of-scanniverse-app/); [Raina et al. · EgoBlur: Responsible Innovation in Aria (2023)](https://arxiv.org/abs/2308.13093); [Meta · EgoBlur (GitHub)](https://github.com/facebookresearch/EgoBlur); [Li and Snavely · MegaDepth (CVPR 2018)](https://arxiv.org/abs/1804.00607)
 
-### C6. Split by place, hash the place id, and freeze the manifest so a benchmark score means something
+### 3.6 Split by place, hash the place id, and freeze the manifest so a benchmark score means something
+
+Figure 3.6: Split by place, not by image. **Illustrative** grid of 70 places with 6 images each. Circles are training images, squares are test images, and a dashed red outline marks a place that sits in both splits.
 
 Concept: Data splits
 
@@ -1743,17 +1781,19 @@ A hash of the place key plus a fixed salt depends only on that place, so existin
 
 Sources: [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Li and Snavely · MegaDepth (CVPR 2018)](https://arxiv.org/abs/1804.00607); [Brachmann et al. · On the Limits of Pseudo Ground Truth in Visual Camera Re-localisation (ICCV 2021)](https://arxiv.org/abs/2109.00524); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic · Large Geospatial Model (2024)](https://www.nianticspatial.com/blog/largegeospatialmodel)
 
-### Labs in chapter C
+### Labs in chapter 3
 
 - **Data budget: places, captures and images become storage, throughput and GPU-hours:** Move the sliders from the defaults, which sit inside Niantic's words hundreds of thousands of places and hundreds of millions of images, and watch where the data loader or the cluster becomes the bottleneck.
 
-## Chapter D. A pile of captures becomes training data only when a sampler builds episodes from it
+## Chapter 4. A pile of captures becomes training data only when a sampler builds episodes from it
 
 Topic: Sampling
 
-Chapters A to C gave you geometry, lineage and data: posed captures of many places, co-registered across years. A model does not train on a pile of captures. It trains on episodes: a map of posed images and a query whose pose it must predict. This chapter is the sampler that turns captures into episodes. It sits before architecture because it fixes the task the architecture must solve: which overlaps, which time gaps, which map sizes, which unanswerable queries, in which proportions. Niantic's robustness claims about night, seasons and years apart are statements about what this layer shows the model. Each lesson names a knob, the evidence, and the trade-off.
+Chapters 1 to 3 gave you geometry, lineage and data: posed captures of many places, co-registered across years. A model does not train on a pile of captures. It trains on episodes: a map of posed images and a query whose pose it must predict. This chapter is the sampler that turns captures into episodes. It sits before architecture because it fixes the task the architecture must solve: which overlaps, which time gaps, which map sizes, which unanswerable queries, in which proportions. Niantic's robustness claims about night, seasons and years apart are statements about what this layer shows the model. Each lesson names a knob, the evidence, and the trade-off.
 
-### D1. Training happens in episodes: a posed map, then a query from the same place
+### 4.1 Training happens in episodes: a posed map, then a query from the same place
+
+Figure 4.1: One episode is a posed map plus a query. Illustrative. Top view of a toy place. Grey cones are map images, the accent cone is the query. **Reshuffle** draws a new episode.
 
 Concept: Episodic training
 
@@ -1769,7 +1809,7 @@ C. 500
 
 Its paper fixes five mapping images during training and varies only how many features it samples from them, between 250 and 1,000. At test time it uses 10 to 20 images. The one-image case belongs to the Map-free task, a different setting.
 
-An **episode** is one training example for a model that must localize without training on the place. It holds a **map set**, the mapping images of one place with known poses and intrinsics, and a **query set**, one or more images of the same place whose poses the model must predict. The loss is computed on the query poses, never on the map. The idea comes from **meta-learning**. Matching Networks and Prototypical Networks train on sampled mini-batches called episodes, each built to mimic the few-shot task faced at test time, because training that matches the test condition improves generalization. MAML goes further: it trains parameters so that a few gradient steps on a new task generalize well. Per-scene methods such as ACE take the opposite path and train a new network for every scene. A foundation localizer has to accept a new map and a new query with no per-scene training, so its training batches must look like that job. An episode needs four decisions: which place, which images become the map, which become the query, and what counts as the label. Chapter C produced the captures. This chapter decides how to slice them.
+An **episode** is one training example for a model that must localize without training on the place. It holds a **map set**, the mapping images of one place with known poses and intrinsics, and a **query set**, one or more images of the same place whose poses the model must predict. The loss is computed on the query poses, never on the map. The idea comes from **meta-learning**. Matching Networks and Prototypical Networks train on sampled mini-batches called episodes, each built to mimic the few-shot task faced at test time, because training that matches the test condition improves generalization. MAML goes further: it trains parameters so that a few gradient steps on a new task generalize well. Per-scene methods such as ACE take the opposite path and train a new network for every scene. A foundation localizer has to accept a new map and a new query with no per-scene training, so its training batches must look like that job. An episode needs four decisions: which place, which images become the map, which become the query, and what counts as the label. Chapter 3 produced the captures. This chapter decides how to slice them.
 
 **Why it matters.** The sampler defines the task the model learns. If every episode draws map and query from one capture, the model learns to match neighboring video frames and fails on a return visit a year later. If episodes mix captures, times and viewpoints, the model is forced to learn what stays the same about a place. A rebuild therefore treats the episode sampler as a core component with its own tests and dashboards, not as a data-loader detail.
 
@@ -1811,7 +1851,7 @@ def sample_episode(manifest, rng, k_map, band=(0.2, 0.85), min_gap_days=30):
 
 **Common trap.** Training on random image pairs from the same scene is not episodic training. Pairs from one video are near duplicates, and a pair has no map, no abstention case and no map-size variation. Interviewers probe whether you see that the unit of sampling is the whole task: a map plus a query, drawn across captures, matching how the product is used.
 
-**Going deeper.** Prototypical Networks report a design lesson that transfers: it can be extremely beneficial to train with a higher 'way' than will be used at test time. The analogue here is to train on harder or larger episodes than the median deployment, and to vary the map size instead of fixing it. MAML differs in a way that matters. It adapts parameters with gradient steps on each task. A localizer that compiles a map in seconds can take either shape: ACE-style per-place optimization of a head on a shared backbone, or a single forward pass as in FastForward. Niantic says Vega compiles a map in seconds but does not say how, so a rebuild should keep both open and let the training recipe follow from the choice. Episode cost is the second trade-off. Every episode pays to encode its map images and its query, so a query set of several frames per map amortizes the encoding over more supervised targets, at the price of correlated queries. The third point is leakage. Episodes from one place must stay in one data split, or the model is graded on places it trained on; chapter C covers splits. Finally, store the episode's difficulty with the episode, so training curves can be cut by difficulty bucket later.
+**Going deeper.** Prototypical Networks report a design lesson that transfers: it can be extremely beneficial to train with a higher 'way' than will be used at test time. The analogue here is to train on harder or larger episodes than the median deployment, and to vary the map size instead of fixing it. MAML differs in a way that matters. It adapts parameters with gradient steps on each task. A localizer that compiles a map in seconds can take either shape: ACE-style per-place optimization of a head on a shared backbone, or a single forward pass as in FastForward. Niantic says Vega compiles a map in seconds but does not say how, so a rebuild should keep both open and let the training recipe follow from the choice. Episode cost is the second trade-off. Every episode pays to encode its map images and its query, so a query set of several frames per map amortizes the encoding over more supervised targets, at the price of correlated queries. The third point is leakage. Episodes from one place must stay in one data split, or the model is graded on places it trained on; chapter 3 covers splits. Finally, store the episode's difficulty with the episode, so training curves can be cut by difficulty bucket later.
 
 **Notes to keep**
 
@@ -1843,13 +1883,15 @@ Returning at another time is the deployment case. Neighboring frames from one ca
 
 Sources: [Snell et al. · Prototypical Networks for Few-shot Learning](https://arxiv.org/abs/1703.05175); [Finn et al. · Model-Agnostic Meta-Learning](https://arxiv.org/abs/1703.03400); [Brachmann et al. · Accelerated Coordinate Encoding (ACE)](https://arxiv.org/abs/2305.14059); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494)
 
-### D2. Co-visibility scores decide which images may share an episode
+### 4.2 Co-visibility scores decide which images may share an episode
+
+Figure 4.2: Co-visibility scores decide which images may pair. Illustrative. Each dot is a posed image of one toy place; a line joins two images that see the same points. Drag the threshold to prune edges.
 
 Concept: Co-visibility graphs
 
 **Co-visibility** measures how much of the scene two images both see. An **overlap score** turns it into a number from 0 to 1. There are three common ways to compute it. First, count shared 3D points from an SfM reconstruction. The Map-free dataset ships an overlap score for every training pair, computed from SfM co-visibility, and MegaLoc treats two images as overlapping when at least 1 percent of 3D points are shared. Second, project points or depth maps from one camera into the other and test for visibility and depth agreement. Third, gate on pose alone: MegaLoc also calls two ScanNet views overlapping when they are less than 10 meters and 30 degrees apart. When a dataset gives no pairs, DUSt3R finds them with off-the-shelf retrieval and point matching, then verifies them. The scores for all pairs of a place form a **co-visibility graph**: images are nodes and scores are edge weights. A sampler selects positives by asking the graph for images whose edge to the query lies inside a band, for example 0.2 to 0.85.
 
-**Why it matters.** Overlap is the dial that sets how hard the geometry is. Too high and the task is near-duplicate matching. Too low and the label is noise, since nothing is shared to anchor on. Niantic says Vega is trained on places recorded in independent captures, so a rebuild needs overlap scores that work across captures years apart. That is why co-registration in chapter C comes first.
+**Why it matters.** Overlap is the dial that sets how hard the geometry is. Too high and the task is near-duplicate matching. Too low and the label is noise, since nothing is shared to anchor on. Niantic says Vega is trained on places recorded in independent captures, so a rebuild needs overlap scores that work across captures years apart. That is why co-registration in chapter 3 comes first.
 
 **Example.** Published numbers: FastForward draws mapping images whose overlap with the query lies between 0.2 and 0.85, using the overlap scores released with the DUSt3R training pairs, and for datasets without overlap information it samples mapping images at random. The Map-free repository's dataset config discards training pairs outside 0.2 to 0.7 by default, and its 3d3d regression config overrides that to 0.4 to 0.8. Illustrative arithmetic: a place has 1,200 SfM points and 100 images. Image A sees 400 points, image B sees 300, and 200 are shared. Intersection over union is 200 divided by 500, so 0.40, which makes B a valid positive for A under the 0.2 to 0.85 and 0.2 to 0.7 bands.
 
@@ -1927,7 +1969,9 @@ A cone intersection says only that the same space lies in both views. A wall can
 
 Sources: [Niantic Labs · map-free-reloc repository](https://github.com/nianticlabs/map-free-reloc); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Berton and Masone · MegaLoc: One Retrieval to Place Them All](https://arxiv.org/abs/2502.17237); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization)
 
-### D3. Hard cases are mined on purpose, in buckets, or the model learns only easy returns
+### 4.3 Hard cases are mined on purpose, in buckets, or the model learns only easy returns
+
+Figure 4.3: Hard cases come from quotas, not from chance. Illustrative. Share of 100 training episodes per difficulty bucket. The dark end of a bar is the part with no trustworthy label.
 
 Concept: Difficulty buckets
 
@@ -1979,7 +2023,9 @@ Brightness confuses dark rooms, tunnels and underexposure with night. Sun elevat
 
 Sources: [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Arandjelovic et al. · NetVLAD (CVPR 2016)](https://arxiv.org/abs/1511.07247); [Berton and Masone · MegaLoc: One Retrieval to Place Them All](https://arxiv.org/abs/2502.17237)
 
-### D4. Map size is a sampled variable: one image to hundreds, and a burst of query frames
+### 4.4 Map size is a sampled variable: one image to hundreds, and a burst of query frames
+
+Figure 4.4: The map budget is sampled, and coverage grows with it. Illustrative. Top view of a toy place. Grey cones are the map images you give the model; filled dots are query points the map also sees.
 
 Concept: Map-budget sampling
 
@@ -1999,7 +2045,7 @@ A **map budget** is how much evidence an episode's map holds: the number of mapp
 
 **Common trap.** More mapping images do not always mean a better map. A fixed-size map compresses everything into the same budget, so extra images improve coverage but not the token count. And training on large maps does not teach one-image behavior: the model never learns to infer metric scale from priors. Interviewers expect you to name both ends of the range and to say each needs its own training share.
 
-**Going deeper.** Consider what each budget teaches. At one image the model must lean on world knowledge: object size priors, typical camera heights, symmetry. Scale error dominates, which is why Niantic's post singles it out and why multi-frame queries help. At five to twenty images the map has coverage and baseline, and the task is closer to multi-view matching. At hundreds or thousands the problem is compression and anchoring, which is what the map compiler in chapter E handles, and not something one forward pass can hold in memory as raw episodes. That tension suggests a staged recipe: small, dense episodes for most steps, rare large ones with a subsampled map, and held-out evaluation at sizes never trained. Level-of-detail episodes add area as a sampled variable: pick a sub-region radius, keep storage fixed, and relax the pose threshold with the radius, so the label becomes localize within r meters at coarse levels. Niantic reports that Vega's coarse localization was more likely to return a correct approximate position than MegaLoc retrieval. Multi-frame bursts bring a leakage trap: frames in one burst are near duplicates, so split data by place and capture, never by frame.
+**Going deeper.** Consider what each budget teaches. At one image the model must lean on world knowledge: object size priors, typical camera heights, symmetry. Scale error dominates, which is why Niantic's post singles it out and why multi-frame queries help. At five to twenty images the map has coverage and baseline, and the task is closer to multi-view matching. At hundreds or thousands the problem is compression and anchoring, which is what the map compiler in chapter 5 handles, and not something one forward pass can hold in memory as raw episodes. That tension suggests a staged recipe: small, dense episodes for most steps, rare large ones with a subsampled map, and held-out evaluation at sizes never trained. Level-of-detail episodes add area as a sampled variable: pick a sub-region radius, keep storage fixed, and relax the pose threshold with the radius, so the label becomes localize within r meters at coarse levels. Niantic reports that Vega's coarse localization was more likely to return a correct approximate position than MegaLoc retrieval. Multi-frame bursts bring a leakage trap: frames in one burst are near duplicates, so split data by place and capture, never by frame.
 
 **Notes to keep**
 
@@ -2031,7 +2077,9 @@ FastForward represents the map as a random set of features with a fixed count N,
 
 Sources: [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Niantic Labs · map-free-reloc repository](https://github.com/nianticlabs/map-free-reloc); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (draft page)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [Wang et al. · VGGT: Visual Geometry Grounded Transformer](https://arxiv.org/abs/2503.11651)
 
-### D5. Training must include queries the map cannot answer, or the model never learns to abstain
+### 4.5 Training must include queries the map cannot answer, or the model never learns to abstain
+
+Figure 4.5: Negatives teach the model to say no. Illustrative. Pick a query, then switch negatives off to see an overconfident model. Confidence numbers are teaching values, not Vega's.
 
 Concept: Negatives and abstention
 
@@ -2047,7 +2095,7 @@ C. Beyond 500 meters
 
 NetVLAD's supplement mines negatives from images further than 25 meters. GPS alone cannot say whether images between the two distances show the same place, so a gap is left between positives and negatives.
 
-A **negative episode** is one whose correct output is a refusal: the query cannot be localized in the map. There are three kinds. A **wrong-place** query comes from a different place, and is hard when the places look alike. An **out-of-map** query comes from the same place but sees nothing the map saw, such as the far side of a building mapped only from the front. A third kind, a degenerate query showing no place at all, such as blur or sky, is a design option. Without negatives, a model trained only on answerable episodes always returns a pose, because that was always right in training. The negative label feeds an abstention head, covered in chapter F. Retrieval has a long record with wrong-place negatives. NetVLAD treats images within 10 m as potential positives and images further than 25 m as negatives, keeping the 10 hardest from 1,000 random ones plus the 10 hardest from the previous epoch. MegaLoc uses CliqueMining so each batch holds visually similar but geographically different places. Map-free scores methods by precision at each confidence threshold, because a query may share no overlap with the reference.
+A **negative episode** is one whose correct output is a refusal: the query cannot be localized in the map. There are three kinds. A **wrong-place** query comes from a different place, and is hard when the places look alike. An **out-of-map** query comes from the same place but sees nothing the map saw, such as the far side of a building mapped only from the front. A third kind, a degenerate query showing no place at all, such as blur or sky, is a design option. Without negatives, a model trained only on answerable episodes always returns a pose, because that was always right in training. The negative label feeds an abstention head, covered in chapter 6. Retrieval has a long record with wrong-place negatives. NetVLAD treats images within 10 m as potential positives and images further than 25 m as negatives, keeping the 10 hardest from 1,000 random ones plus the 10 hardest from the previous epoch. MegaLoc uses CliqueMining so each batch holds visually similar but geographically different places. Map-free scores methods by precision at each confidence threshold, because a query may share no overlap with the reference.
 
 **Why it matters.** Niantic says Vega reports a localization failure when it cannot determine the pose, and calls that an important property of a reliable localization system. A failure signal has to be trained. Negative episodes are where its label comes from, and where the sampler sets the class balance that decides how often the model says no.
 
@@ -2095,7 +2143,9 @@ A pair with 0.1 overlap is neither clearly answerable nor clearly not. A margin 
 
 Sources: [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Arnold et al. · Map-free Visual Relocalization (ECCV 2022)](https://arxiv.org/abs/2210.05494); [Arandjelovic et al. · NetVLAD (CVPR 2016)](https://arxiv.org/abs/1511.07247); [Berton and Masone · MegaLoc: One Retrieval to Place Them All](https://arxiv.org/abs/2502.17237); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132)
 
-### D6. A sampling schedule balances places, datasets and difficulty over training
+### 4.6 A sampling schedule balances places, datasets and difficulty over training
+
+Figure 4.6: A schedule sets the mix at each training step. Illustrative. Stacked share of each episode type as training progresses, and how place sampling shrinks the head. All values are teaching numbers.
 
 Concept: Curriculum and balance
 
@@ -2115,7 +2165,7 @@ Concept: Curriculum and balance
 
 **Common trap.** Curriculum is not guaranteed to help. Bengio's results are on specific tasks, and a schedule that starts easy can leave the model unready for hard cases it sees rarely later. Large-scale recipes in the papers above mix datasets from the start with balanced weights. Interviewers want you to propose a schedule as a hypothesis, with a constant-mix baseline, and not present curriculum as a free win.
 
-**Going deeper.** Dataset mixing has a metric dimension. Public posed datasets such as ScanNet++ or ARKitScenes are small next to hundreds of millions of geolocated images, but their ground truth is cleaner, and some are metric while others are not. Equal weighting per dataset, as DUSt3R and MASt3R do, protects clean small sources from being swamped. It also repeats them many times, so overfitting to small sources is a risk to watch. The long tail has a second form: place types such as plazas, forests, indoor corridors and rooftops. Balance across types, using a cheap tag from a scene classifier or map metadata, not only across places. Scheduling is also a systems matter. Reordering by difficulty makes batches less random, and sharded loaders (chapter F) can often supply only approximate ordering. Schedules also age with the data: when a new source arrives, rerun the baseline comparison, because a quota tuned for one mix may no longer hold. Niantic says it will scale data and model, and each doubling is a reason to re-examine the schedule, not to carry it over.
+**Going deeper.** Dataset mixing has a metric dimension. Public posed datasets such as ScanNet++ or ARKitScenes are small next to hundreds of millions of geolocated images, but their ground truth is cleaner, and some are metric while others are not. Equal weighting per dataset, as DUSt3R and MASt3R do, protects clean small sources from being swamped. It also repeats them many times, so overfitting to small sources is a risk to watch. The long tail has a second form: place types such as plazas, forests, indoor corridors and rooftops. Balance across types, using a cheap tag from a scene classifier or map metadata, not only across places. Scheduling is also a systems matter. Reordering by difficulty makes batches less random, and sharded loaders (chapter 6) can often supply only approximate ordering. Schedules also age with the data: when a new source arrives, rerun the baseline comparison, because a quota tuned for one mix may no longer hold. Niantic says it will scale data and model, and each doubling is a reason to re-examine the schedule, not to carry it over.
 
 **Notes to keep**
 
@@ -2147,17 +2197,19 @@ Image-level uniform sampling gives each place weight proportional to its image c
 
 Sources: [Bengio et al. · Curriculum Learning (ICML 2009)](https://ronan.collobert.com/pub/matos/2009_curriculum_icml.pdf); [Niantic Labs · map-free-reloc repository](https://github.com/nianticlabs/map-free-reloc); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132); [Leroy et al. · Grounding Image Matching in 3D with MASt3R](https://arxiv.org/abs/2406.09756); [Wang et al. · VGGT: Visual Geometry Grounded Transformer](https://arxiv.org/abs/2503.11651); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (ICLR 2026)](https://arxiv.org/abs/2510.00978); [Brachmann et al. · Accelerated Coordinate Encoding (ACE)](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Large Geospatial Model](https://www.nianticspatial.com/blog/largegeospatialmodel)
 
-### Labs in chapter D
+### Labs in chapter 4
 
 - **Episode sampler: set the knobs, read the difficulty:** A toy world of 24 places, each captured 2 to 4 times, on different days, some at night. Move the knobs, then look at which episodes the sampler can produce and how hard they are. The picture shows one episode: map cameras in grey, the query in the accent color.
 
-## Chapter E. A plausible blueprint: encode, compile a map, decode coordinates, solve, and share the map across experts
+## Chapter 5. A plausible blueprint: encode, compile a map, decode coordinates, solve, and share the map across experts
 
 Topic: Architecture
 
 This is the heart of the book and the part most open to interpretation. Niantic has published what Vega does, not how it is built. So this chapter assembles a blueprint from public research: ViT encoders, ray-based pose conditioning, Perceiver-style compression into a fixed token budget, a cross-attention decoder that predicts scene coordinates, a RANSAC solver, and a mixture of experts. Each lesson gives tensor shapes and costs, and every claim about how Vega is built carries the label Inferred. It sits after geometry, lineage, data and sampling because each box here answers something those chapters set up: what a pose is, what the ancestors did, what data exists, and how episodes are cut.
 
-### E1. Vega is plausibly an encoder, a map compiler, a query decoder and a robust solver in a row
+### 5.1 Vega is plausibly an encoder, a map compiler, a query decoder and a robust solver in a row
+
+Figure 5.1: The whole pipeline in five boxes. Illustrative blueprint. Shapes and sizes are teaching numbers, **not** Vega's published design; every claim about Vega is labeled.
 
 Concept: End-to-end pipeline
 
@@ -2239,7 +2291,9 @@ FastForward samples a fixed N features from all mapping features, so the decoder
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8 2026)](https://www.nianticspatial.com/blog/vega); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059)
 
-### E2. The encoder turns each image into a few hundred patch tokens that a map can be built from
+### 5.2 The encoder turns each image into a few hundred patch tokens that a map can be built from
+
+Figure 5.2: An image becomes a grid of tokens. Illustrative. Drag the patch size and watch the token count and the attention pairs change on a log scale.
 
 Concept: ViT patch tokens
 
@@ -2261,7 +2315,7 @@ A **vision transformer (ViT)** cuts an image into square patches, flattens each,
 
 **Common trap.** Assuming a bigger encoder means better localization. Past some size the encoder is the mapping bottleneck: tokens times images times layers. For a map built in seconds the question is features per FLOP, and whether features survive night, season and viewpoint change, not classification accuracy.
 
-**Going deeper.** Token counts set both cost and spatial precision. At patch size 16, a 256×192 image gives 192 tokens, 512×384 gives 768, and 1024×768 gives 3,072. Attention over those grows 16 times per doubling, which is why FastForward trains at DUSt3R's 512 resolution and then keeps its map budget fixed. One patch token spans 16 pixels, so coordinates are per patch unless a dense head such as DPT upsamples them. Many tokens are redundant: FastForward notes that similar image areas add little new information, and it simply samples a subset at random. A learned compiler can do better than random sampling. Resolution also interacts with level of detail: a coarse map can be compiled from low-resolution tokens or from fewer of them. Distortion and unknown intrinsics push work into the encoder or a calibration head, which Chapter G covers for historic photos. Finally, ViT position embeddings are tied to the training grid. The ViT paper keeps patch size fixed at higher resolution, which lengthens the sequence and makes pretrained position embeddings less meaningful, so interpolation or rotary-style relative positions are needed for mixed aspect ratios.
+**Going deeper.** Token counts set both cost and spatial precision. At patch size 16, a 256×192 image gives 192 tokens, 512×384 gives 768, and 1024×768 gives 3,072. Attention over those grows 16 times per doubling, which is why FastForward trains at DUSt3R's 512 resolution and then keeps its map budget fixed. One patch token spans 16 pixels, so coordinates are per patch unless a dense head such as DPT upsamples them. Many tokens are redundant: FastForward notes that similar image areas add little new information, and it simply samples a subset at random. A learned compiler can do better than random sampling. Resolution also interacts with level of detail: a coarse map can be compiled from low-resolution tokens or from fewer of them. Distortion and unknown intrinsics push work into the encoder or a calibration head, which Chapter 7 covers for historic photos. Finally, ViT position embeddings are tied to the training grid. The ViT paper keeps patch size fixed at higher resolution, which lengthens the sequence and makes pretrained position embeddings less meaningful, so interpolation or rotary-style relative positions are needed for mixed aspect ratios.
 
 **Notes to keep**
 
@@ -2294,7 +2348,9 @@ C. 768
 
 Sources: [Dosovitskiy et al. · An Image is Worth 16x16 Words](https://arxiv.org/abs/2010.11929); [Oquab et al. · DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193); [Siméoni et al. · DINOv3](https://arxiv.org/abs/2508.10104); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### E3. Known poses enter as a ray per patch, so every token carries where it was seen from
+### 5.3 Known poses enter as a ray per patch, so every token carries where it was seen from
+
+Figure 5.3: Every token carries a ray. Top view of a level camera. The six numbers under the picture are the Plücker code of the center ray.
 
 Concept: Plücker ray embeddings
 
@@ -2363,7 +2419,9 @@ The cross product is (py·dz − pz·dy, pz·dx − px·dz, px·dy − py·dx) =
 
 Sources: [Sitzmann et al. · Light Field Networks](https://arxiv.org/abs/2106.02634); [Zhang et al. · Cameras as Rays: Pose Estimation via Ray Diffusion](https://arxiv.org/abs/2402.14817); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Wang et al. · VGGT: Visual Geometry Grounded Transformer](https://arxiv.org/abs/2503.11651); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### E4. A fixed set of latent tokens cross-attends to all mapping tokens, and that set is the map
+### 5.4 A fixed set of latent tokens cross-attends to all mapping tokens, and that set is the map
+
+Figure 5.4: Many tokens squeeze into a fixed map. Illustrative. The map is a byte budget; area per token is a dial. Costs use 1,000 images at 768 tokens each.
 
 Concept: Set-to-latent map compiler
 
@@ -2421,7 +2479,7 @@ class MapCompiler(nn.Module):
 
 **Common trap.** Thinking a fixed token budget means a fixed area. The budget is bytes, and area per token is a dial: the same bytes covering 16 times the area means a four times coarser cell, which is the level-of-detail trade Niantic describes. Also, a few megabytes per street is not a per-square-meter figure until someone fixes the street size.
 
-**Going deeper.** Scale the costs for 1,000 images of 768 tokens at width 1,024, so L = 768,000. Full self-attention costs 4·L²·d ≈ 2.4 × 10^15 FLOPs per layer, and a naive score matrix would hold 5.9 × 10^11 entries, over a terabyte in fp16 per head. Cross-attention from M = 4,096 latents costs 4·M·L·d ≈ 1.3 × 10^13, about 187 times less, and its score matrix is 4,096 × 768,000. That is why compiling through latents is the only plausible way to ingest thousands of images in seconds. The cost of the latent route is information: M latents compete for L tokens, so accuracy at a given byte budget depends on what each latent learns to store. Alternatives are FastForward's random sampling, which needs no learning but keeps raw features; ACE's network weights, which need training per scene; hash grids; and Gaussian splats, which suit rendering but are large. Incremental updates are a design choice: a new image could be added by one more cross-attention pass into the existing latents, which is cheap but order-dependent, or by re-running the compile. Maps are also tied to the model version that wrote them, which Chapter G's update lesson returns to.
+**Going deeper.** Scale the costs for 1,000 images of 768 tokens at width 1,024, so L = 768,000. Full self-attention costs 4·L²·d ≈ 2.4 × 10^15 FLOPs per layer, and a naive score matrix would hold 5.9 × 10^11 entries, over a terabyte in fp16 per head. Cross-attention from M = 4,096 latents costs 4·M·L·d ≈ 1.3 × 10^13, about 187 times less, and its score matrix is 4,096 × 768,000. That is why compiling through latents is the only plausible way to ingest thousands of images in seconds. The cost of the latent route is information: M latents compete for L tokens, so accuracy at a given byte budget depends on what each latent learns to store. Alternatives are FastForward's random sampling, which needs no learning but keeps raw features; ACE's network weights, which need training per scene; hash grids; and Gaussian splats, which suit rendering but are large. Incremental updates are a design choice: a new image could be added by one more cross-attention pass into the existing latents, which is cheap but order-dependent, or by re-running the compile. Maps are also tied to the model version that wrote them, which Chapter 7's update lesson returns to.
 
 **Notes to keep**
 
@@ -2454,7 +2512,9 @@ Each token covers a cell of side s, so M tokens cover M·s² of ground. Doubling
 
 Sources: [Jaegle et al. · Perceiver: General Perception with Iterative Attention](https://arxiv.org/abs/2103.03206); [Jaegle et al. · Perceiver IO: A General Architecture for Structured Inputs & Outputs](https://arxiv.org/abs/2107.14795); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059); [Revaud et al. · SACReg: Scene-Agnostic Coordinate Regression for Visual Localization (Naver Labs Europe, 2023)](https://arxiv.org/abs/2307.11702); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8 2026)](https://www.nianticspatial.com/blog/vega); [Niantic Vega localization post, embedded charts (draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html)
 
-### E5. The decoder predicts a scene coordinate for every pixel, and geometry finds the pose
+### 5.5 The decoder predicts a scene coordinate for every pixel, and geometry finds the pose
+
+Figure 5.5: The decoder predicts a point for every patch. Illustrative toy street. Each patch gets a scene coordinate and a confidence; block part of the image and watch confidence fall.
 
 Concept: Scene coordinate decoding
 
@@ -2498,7 +2558,7 @@ class QueryDecoder(nn.Module):
 
 **Common trap.** Believing a direct pose head would be simpler and just as good. Absolute pose regression behaves like image retrieval, generalizes poorly to new places, and gives no inliers to check. Coordinates plus a solver cost a little more code, but they give geometry you can test and a natural place to say no.
 
-**Going deeper.** FastForward trains with the DUSt3R confidence loss: the sum over pixels of C·ℓ minus α·log C, where ℓ is the Euclidean distance to the ground-truth coordinate. A network can lower the loss on hard pixels by lowering C, but pays a log penalty, so confidence becomes an uncertainty estimate. Chapter F covers calibration. FastForward also lets the map features attend back to the query, so each query changes the map representation in a single pass. A compiled, stored map suggests a one-way read instead, which allows caching the map's keys and values per layer. For a 4,096-token, width-512 map and 12 layers, cached keys and values hold 2 × 4,096 × 512 × 2 bytes × 12 ≈ 100 MB on the GPU, though the map on disk is 4.2 MB. A pointmap decoder as in DUSt3R can output metrically consistent coordinates for query images. Repeated structure and symmetry give two valid answers; a single regression head averages them to nonsense, so a rebuild should watch for low confidence, mixture outputs, or retrieval cues as disambiguators. Dense output at patch granularity is also a precision floor, and sub-patch refinement is a late optimization.
+**Going deeper.** FastForward trains with the DUSt3R confidence loss: the sum over pixels of C·ℓ minus α·log C, where ℓ is the Euclidean distance to the ground-truth coordinate. A network can lower the loss on hard pixels by lowering C, but pays a log penalty, so confidence becomes an uncertainty estimate. Chapter 6 covers calibration. FastForward also lets the map features attend back to the query, so each query changes the map representation in a single pass. A compiled, stored map suggests a one-way read instead, which allows caching the map's keys and values per layer. For a 4,096-token, width-512 map and 12 layers, cached keys and values hold 2 × 4,096 × 512 × 2 bytes × 12 ≈ 100 MB on the GPU, though the map on disk is 4.2 MB. A pointmap decoder as in DUSt3R can output metrically consistent coordinates for query images. Repeated structure and symmetry give two valid answers; a single regression head averages them to nonsense, so a rebuild should watch for low confidence, mixture outputs, or retrieval cues as disambiguators. Dense output at patch granularity is also a precision floor, and sub-patch refinement is a late optimization.
 
 **Notes to keep**
 
@@ -2531,7 +2591,9 @@ Pixel-level coordinates are local and consistent with geometry, so a solver can 
 
 Sources: [Revaud et al. · SACReg: Scene-Agnostic Coordinate Regression for Visual Localization (Naver Labs Europe, 2023)](https://arxiv.org/abs/2307.11702); [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy](https://arxiv.org/abs/2312.14132); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R](https://arxiv.org/abs/2406.09756); [Jaegle et al. · Perceiver IO: A General Architecture for Structured Inputs & Outputs](https://arxiv.org/abs/2107.14795); [Brachmann et al. · DSAC: Differentiable RANSAC for Camera Localization](https://arxiv.org/abs/1611.05705); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### E6. A weighted PnP-RANSAC turns coordinates into a pose, and the same evidence decides when to abstain
+### 5.6 A weighted PnP-RANSAC turns coordinates into a pose, and the same evidence decides when to abstain
+
+Figure 5.6: Robust solving keeps the good points or says no. Illustrative. Raise the confidence threshold or switch to a wrong place and see when the solver abstains.
 
 Concept: Robust pose solver
 
@@ -2576,7 +2638,7 @@ def localize(xyz, conf, pix, K, tau=1.5, max_pts=5000, thresh_px=3.0,
 
 **Common trap.** Thinking RANSAC will rescue a bad network, so the inlier count alone proves the pose is right. RANSAC only finds the largest consistent set. Repeated facades or symmetric buildings can produce a large, consistent and wrong set, so a safe rule needs independent signals such as spread, confidence and consistency with a coarse location.
 
-**Going deeper.** Unknown intrinsics have three standard answers. Search a grid of focal lengths, for example horizontal FoV from 30 to 120 degrees, run RANSAC on each and keep the best inlier count; refine focal length in the final LM step. Predict per-pixel ray directions instead of using K, which also absorbs distortion. Or use a minimal solver that estimates pose and focal together. The reported horizontal FoV is then 2·atan(W / 2f). Metric scale follows from where the coordinates come from. If mapping poses are metric, as with visual-inertial odometry or LiDAR, coordinates come out in meters; FastForward normalizes the scene and multiplies the predicted coordinates back by the scene scale s. A single-image map has no scale, so the model must guess from cues such as typical object sizes, and a multi-frame query with known inter-frame distances can use a generalized PnP over the rig to fix it. DSAC's insight is training-time: sample hypotheses by their score, so the expected pose loss is differentiable. At inference plain RANSAC suffices. The abstain rule trades coverage for precision: a stricter rule raises accepted-pose accuracy and the abstain rate together, so Chapter H's calibration lab shows the curve.
+**Going deeper.** Unknown intrinsics have three standard answers. Search a grid of focal lengths, for example horizontal FoV from 30 to 120 degrees, run RANSAC on each and keep the best inlier count; refine focal length in the final LM step. Predict per-pixel ray directions instead of using K, which also absorbs distortion. Or use a minimal solver that estimates pose and focal together. The reported horizontal FoV is then 2·atan(W / 2f). Metric scale follows from where the coordinates come from. If mapping poses are metric, as with visual-inertial odometry or LiDAR, coordinates come out in meters; FastForward normalizes the scene and multiplies the predicted coordinates back by the scene scale s. A single-image map has no scale, so the model must guess from cues such as typical object sizes, and a multi-frame query with known inter-frame distances can use a generalized PnP over the rig to fix it. DSAC's insight is training-time: sample hypotheses by their score, so the expected pose loss is differentiable. At inference plain RANSAC suffices. The abstain rule trades coverage for precision: a stricter rule raises accepted-pose accuracy and the abstain rate together, so Chapter 8's calibration lab shows the curve.
 
 **Notes to keep**
 
@@ -2609,7 +2671,9 @@ The chance that a 4-point sample is all inliers is w⁴ = 10⁻⁴, so reaching 
 
 Sources: [Barroso-Laguna et al. · A Scene is Worth a Thousand Features (FastForward), ICLR 2026](https://arxiv.org/abs/2510.00978); [Brachmann et al. · DSAC: Differentiable RANSAC for Camera Localization](https://arxiv.org/abs/1611.05705); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), CVPR 2023](https://arxiv.org/abs/2305.14059)
 
-### E7. A mixture of experts probably means task experts reading one shared map, and maybe sparse experts inside layers
+### 5.7 A mixture of experts probably means task experts reading one shared map, and maybe sparse experts inside layers
+
+Figure 5.7: One map, many experts. Illustrative. Task experts share one map; sparse experts route tokens inside a layer. Both senses are shown.
 
 Concept: Mixture of experts
 
@@ -2665,18 +2729,20 @@ Niantic describes experts sharing one unified neural map. A stable map format le
 
 Sources: [Fedus, Zoph, Shazeer · Switch Transformers](https://arxiv.org/abs/2101.03961); [Jiang et al. · Mixtral of Experts](https://arxiv.org/abs/2401.04088); [Niantic Spatial · Introducing Vega (Dec 8 2026)](https://www.nianticspatial.com/blog/vega); [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization)
 
-### Labs in chapter E
+### Labs in chapter 5
 
 - **Token budget: how big is the neural map?:** Map size is tokens × dimension × bytes. Move the sliders and watch size, ground cell and level-of-detail coverage. The defaults are Illustrative; Niantic has not published Vega's token count or map size.
 - **Attention cost: compile through latents, or attend over everything?:** Full self-attention over all mapping tokens grows with the square of the image count. M latents cross-attending to them grow linearly. One layer, FLOPs counted as 4 × rows × columns × width. Defaults are Illustrative.
 
-## Chapter F. Train on reprojection, learn your own confidence, and keep the GPUs fed
+## Chapter 6. Train on reprojection, learn your own confidence, and keep the GPUs fed
 
 Topic: Training
 
-The architecture in chapter E says what the model can express. Training decides what it actually learns. This chapter follows the recipe in the order a team would build it: the loss that ties a prediction to a camera pose, the confidence that says which predictions to trust, the extra heads that give the encoder more to learn from, the teacher models that supply labels the data engine lacks, the scaling choices that set the budget, and the infrastructure that keeps a 100-million-image job running. Niantic has published no Vega training recipe, so most of it rests on the research Vega descends from.
+The architecture in chapter 5 says what the model can express. Training decides what it actually learns. This chapter follows the recipe in the order a team would build it: the loss that ties a prediction to a camera pose, the confidence that says which predictions to trust, the extra heads that give the encoder more to learn from, the teacher models that supply labels the data engine lacks, the scaling choices that set the budget, and the infrastructure that keeps a 100-million-image job running. Niantic has published no Vega training recipe, so most of it rests on the research Vega descends from.
 
-### F1. Train on reprojection error, and cap what a hopeless pixel can cost
+### 6.1 Train on reprojection error, and cap what a hopeless pixel can cost
+
+Figure 6.1: A capped loss stops hopeless pixels from steering the model. Illustrative. The curve shows how hard one residual pulls on the network compared with a good 2 px pixel, for five loss shapes. Drag the residual and pick a loss.
 
 Concept: Reprojection and robust losses
 
@@ -2764,7 +2830,9 @@ The threshold decides which predictions still receive meaningful gradient. Loose
 
 Sources: [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), 2023](https://arxiv.org/abs/2305.14059); [Brachmann, Rother · Visual Camera Re-Localization from RGB and RGB-D Images Using DSAC](https://arxiv.org/abs/2002.12324); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy, 2023](https://arxiv.org/abs/2312.14132); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R, 2024](https://arxiv.org/abs/2406.09756); [Barron · A General and Adaptive Robust Loss Function, 2017](https://arxiv.org/abs/1701.03077); [Niantic Spatial · Vega for Localization, Dec 8 2026](https://www.nianticspatial.com/blog/vega-localization)
 
-### F2. Make the model say how sure it is, trained by the same loss
+### 6.2 Make the model say how sure it is, trained by the same loss
+
+Figure 6.2: Confidence is useful only if it matches how often the model is right. Illustrative. Each bar is the real accuracy of predictions that share a confidence. **Temperature** stretches or squeezes confidence until the bars meet the dashed line.
 
 Concept: Confidence and calibration
 
@@ -2811,7 +2879,7 @@ def confidence_loss(pred, gt, conf_raw, valid, alpha=0.2):
 
 **Common trap.** The trap is to read the confidence head as a probability. It is a loss-balancing weight whose scale comes from α and the error scale, so it ranks pixels but does not tell you the chance of being right. It also measures only noise the model has learned to recognize. A place unlike any in training can produce confident wrong answers, which is epistemic uncertainty and needs held-out checks.
 
-**Going deeper.** The confidence-weighted loss is secretly a robust loss. Put the optimum C* = α/ℓ back into C·ℓ − α·log C and you get α(1 + log(ℓ/α)): the cost of an error grows only as its logarithm, which is the Cauchy end of Barron's family and far gentler than L2. The network learns a kernel per pixel instead of a fixed one. The two failure modes sit on either side. With α too large, confidence stays high and the loss reverts toward plain regression. With α too small, the network learns to give up and lets hard regions go unlearned. Confidence also travels downstream. DUSt3R scores image pairs by mean confidence to drop weak edges before global alignment, and weights each pointmap point by confidence in the alignment objective. In a Vega-style pipeline the same score could weight PnP residuals or gate map tokens. Two cautions apply. A confidence trained on pixel error says nothing about scale errors that shift all points together. And ECE, being an average over bins, can hide a tail of confident failures, so chapter H adds abstain-rate against accuracy curves.
+**Going deeper.** The confidence-weighted loss is secretly a robust loss. Put the optimum C* = α/ℓ back into C·ℓ − α·log C and you get α(1 + log(ℓ/α)): the cost of an error grows only as its logarithm, which is the Cauchy end of Barron's family and far gentler than L2. The network learns a kernel per pixel instead of a fixed one. The two failure modes sit on either side. With α too large, confidence stays high and the loss reverts toward plain regression. With α too small, the network learns to give up and lets hard regions go unlearned. Confidence also travels downstream. DUSt3R scores image pairs by mean confidence to drop weak edges before global alignment, and weights each pointmap point by confidence in the alignment objective. In a Vega-style pipeline the same score could weight PnP residuals or gate map tokens. Two cautions apply. A confidence trained on pixel error says nothing about scale errors that shift all points together. And ECE, being an average over bins, can hide a tail of confident failures, so chapter 8 adds abstain-rate against accuracy curves.
 
 **Notes to keep**
 
@@ -2845,7 +2913,9 @@ ECE groups predictions by confidence and averages |accuracy − mean confidence|
 
 Sources: [Kendall, Gal · What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?, 2017](https://arxiv.org/abs/1703.04977); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy, 2023](https://arxiv.org/abs/2312.14132); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R, 2024](https://arxiv.org/abs/2406.09756); [Wang et al. · VGGT: Visual Geometry Grounded Transformer, 2025](https://arxiv.org/abs/2503.11651); [Guo, Pleiss, Sun, Weinberger · On Calibration of Modern Neural Networks, 2017](https://arxiv.org/abs/1706.04599); [Barron · A General and Adaptive Robust Loss Function, 2017](https://arxiv.org/abs/1701.03077); [Niantic Spatial · Vega for Localization, Dec 8 2026](https://www.nianticspatial.com/blog/vega-localization)
 
-### F3. Extra heads give the encoder signals the pose loss never would
+### 6.3 Extra heads give the encoder signals the pose loss never would
+
+Figure 6.3: Extra heads give the shared encoder more to learn from. Illustrative weights. Raise the **auxiliary weight** to see the pose loss become one voice among several. The ablation numbers come from MASt3R.
 
 Concept: Auxiliary heads
 
@@ -2862,11 +2932,11 @@ An **auxiliary task** is an extra output trained alongside the main one, so the 
 - [Published research] MASt3R pairs a 3D regression loss with an InfoNCE matching loss, and VGGT trains cameras, depth, point maps and tracks jointly. Neither is stated to be inside Vega.
 - [Inferred] A rebuild would likely train the point-cloud decoder and the semantic head as auxiliary losses on the map tokens, so the compact map stays decodable. This is a design guess.
 
-**How a team builds it.** Treat each head as a product with its own metric. Log the loss and a task metric per head per place type, because a head can improve while the pose head quietly regresses. Watch gradient conflict: if cosine similarity between two heads' gradients on the encoder is negative for long stretches, lower one weight, add a stop-gradient on the auxiliary branch, or alternate heads between steps. Give heads a warm-up so a noisy head cannot damage the encoder in the first thousand steps. Build negatives for contrastive losses from the same place and the neighboring place, not only random ones, because easy negatives teach nothing. Keep an ablation switch for every head, since chapter H needs to show each one earns its compute.
+**How a team builds it.** Treat each head as a product with its own metric. Log the loss and a task metric per head per place type, because a head can improve while the pose head quietly regresses. Watch gradient conflict: if cosine similarity between two heads' gradients on the encoder is negative for long stretches, lower one weight, add a stop-gradient on the auxiliary branch, or alternate heads between steps. Give heads a warm-up so a noisy head cannot damage the encoder in the first thousand steps. Build negatives for contrastive losses from the same place and the neighboring place, not only random ones, because easy negatives teach nothing. Keep an ablation switch for every head, since chapter 8 needs to show each one earns its compute.
 
 **Common trap.** The trap is to assume more heads always help and that they are free. Each head costs decoder compute at training time and competes for encoder capacity. The MASt3R ablation cuts the other way too: matching alone was worse for pose than matching with 3D regression. Add a head only when you can name the capability it unlocks and the ablation that proves it.
 
-**Going deeper.** Matching loss and regression loss fail differently. Regression is a smooth objective that rewards being near the right answer, which suits getting the geometry roughly right and is robust to viewpoint change, but it is noisy at pixel scale. InfoNCE rewards being exactly right and punishes near misses, which gives high-precision matches but needs the geometry to organize the feature space. MASt3R keeps both with a weight β of 1 and builds ground-truth correspondences from the 3D pointmaps, sampling 4,096 per pair. The retrieval head has a different job: it must group images of one place across years while separating similar places, which is why MegaLoc builds batches by place and draws from several datasets at once. For a Vega-like model the open design question is where the heads attach. Heads on the query side reuse the localization features. Heads on the map side, such as the point-cloud decoder and semantic queries, read from the compiled neural map, which couples their quality to the map's token budget from chapter E. A semantic head also needs labels or language pairs that the data engine in chapter C may not carry, so it is likely the last head added.
+**Going deeper.** Matching loss and regression loss fail differently. Regression is a smooth objective that rewards being near the right answer, which suits getting the geometry roughly right and is robust to viewpoint change, but it is noisy at pixel scale. InfoNCE rewards being exactly right and punishes near misses, which gives high-precision matches but needs the geometry to organize the feature space. MASt3R keeps both with a weight β of 1 and builds ground-truth correspondences from the 3D pointmaps, sampling 4,096 per pair. The retrieval head has a different job: it must group images of one place across years while separating similar places, which is why MegaLoc builds batches by place and draws from several datasets at once. For a Vega-like model the open design question is where the heads attach. Heads on the query side reuse the localization features. Heads on the map side, such as the point-cloud decoder and semantic queries, read from the compiled neural map, which couples their quality to the map's token budget from chapter 5. A semantic head also needs labels or language pairs that the data engine in chapter 3 may not carry, so it is likely the last head added.
 
 **Notes to keep**
 
@@ -2900,7 +2970,9 @@ MASt3R reports 10.8 degrees median rotation with the matching loss alone against
 
 Sources: [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy, 2023](https://arxiv.org/abs/2312.14132); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R, 2024](https://arxiv.org/abs/2406.09756); [Wang et al. · VGGT: Visual Geometry Grounded Transformer, 2025](https://arxiv.org/abs/2503.11651); [Berton, Masone · MegaLoc: One Retrieval to Place Them All, 2025](https://arxiv.org/abs/2502.17237); [Niantic Spatial · Vega for Localization, Dec 8 2026](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega, Dec 8 2026](https://www.nianticspatial.com/blog/vega)
 
-### F4. Bootstrap labels from stronger models, then let the student catch up
+### 6.4 Bootstrap labels from stronger models, then let the student catch up
+
+Figure 6.4: A student can pass its teacher only if the errors are not shared. Illustrative. Random label errors average out over rounds. **Blind spots** are copied, and grading by the teacher hides them.
 
 Concept: Distillation and pseudo-labels
 
@@ -2954,7 +3026,9 @@ If the student is scored against the same teacher that labeled its training data
 
 Sources: [Hinton, Vinyals, Dean · Distilling the Knowledge in a Neural Network, 2015](https://arxiv.org/abs/1503.02531); [Xie et al. · Self-training with Noisy Student improves ImageNet classification, 2019](https://arxiv.org/abs/1911.04252); [Brachmann et al. · Scene Coordinate Reconstruction (ACE0), 2024](https://arxiv.org/abs/2404.14351); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R, 2024](https://arxiv.org/abs/2406.09756); [Wang et al. · VGGT: Visual Geometry Grounded Transformer, 2025](https://arxiv.org/abs/2503.11651); [Niantic Spatial · Vega for Localization, Dec 8 2026](https://www.nianticspatial.com/blog/vega-localization)
 
-### F5. Scale data diversity first, and treat experts as capacity at fixed per-query cost
+### 6.5 Scale data diversity first, and treat experts as capacity at fixed per-query cost
+
+Figure 6.5: Diversity and experts bend the scaling curve. Illustrative power laws on log log axes. Slide the **budget** along each curve. Only the VGGT GPU hours are a reported number.
 
 Concept: Scaling and mixture of experts
 
@@ -2970,7 +3044,7 @@ A training budget is compute C, set by model size N and data size D: C is roughl
 - [Published research] Chinchilla's equal scaling of parameters and tokens and the Switch Transformer's load-balancing loss are results for language models. Their transfer to 3D vision is untested here.
 - [Inferred] Niantic's mixture of experts is described by task, not by routing tokens. A rebuild could implement it as task-specific heads over a shared backbone, or add token-routed experts inside the backbone. These are different designs.
 
-**How a team builds it.** Run scaling studies small before spending big. Train three or four sizes on the same data at the same recipe, fit loss against compute, and extrapolate before committing a large run. Plot against places, not images, and against the hard-case share from chapter D, because diversity buckets move metrics more than raw counts. If you add token-routed experts, log per-expert load, dropped tokens and router entropy every few hundred steps. Switch Transformer reports typically under 1 percent dropped tokens when the balance loss is strong enough. Keep a dense baseline with the same active parameters, so you can prove the experts earn their added memory and communication.
+**How a team builds it.** Run scaling studies small before spending big. Train three or four sizes on the same data at the same recipe, fit loss against compute, and extrapolate before committing a large run. Plot against places, not images, and against the hard-case share from chapter 4, because diversity buckets move metrics more than raw counts. If you add token-routed experts, log per-expert load, dropped tokens and router entropy every few hundred steps. Switch Transformer reports typically under 1 percent dropped tokens when the balance loss is strong enough. Keep a dense baseline with the same active parameters, so you can prove the experts earn their added memory and communication.
 
 **Stand-out fact.** Chinchilla used the same compute budget as Gopher but 70 billion parameters and four times more data, found by training over 400 models from 70 million to over 16 billion parameters.
 
@@ -3010,13 +3084,15 @@ The loss is smallest when the fraction of tokens f_i and the router probability 
 
 Sources: [Hoffmann et al. · Training Compute-Optimal Large Language Models, 2022](https://arxiv.org/abs/2203.15556); [Fedus, Zoph, Shazeer · Switch Transformers, 2021](https://arxiv.org/abs/2101.03961); [Wang et al. · VGGT: Visual Geometry Grounded Transformer, 2025](https://arxiv.org/abs/2503.11651); [Wang et al. · DUSt3R: Geometric 3D Vision Made Easy, 2023](https://arxiv.org/abs/2312.14132); [Leroy, Cabon, Revaud · Grounding Image Matching in 3D with MASt3R, 2024](https://arxiv.org/abs/2406.09756); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), 2023](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Introducing Vega, Dec 8 2026](https://www.nianticspatial.com/blog/vega)
 
-### F6. At 100 million images, the data loader decides whether GPUs stay busy
+### 6.6 At 100 million images, the data loader decides whether GPUs stay busy
+
+Figure 6.6: The loader decides whether the GPUs stay busy. Illustrative. Make the loader slower than the GPUs and watch utilization, pass time and GPU hours move. The 15 TB sum is the lesson example.
 
 Concept: Training infrastructure
 
 Three systems problems dominate a run this size. First, **data loading**. Millions of tiny image files crush a file system, so samples are packed into large tar **shards**. The WebDataset format keeps files that belong together under one basename inside a tar and numbers shards like something-000000.tar. A loader reads each shard sequentially, which is fast, and recovers randomness by shuffling shard order and keeping a shuffle buffer. Each data-parallel rank must read a disjoint slice of shards. Second, **memory and parallelism**. **FSDP** (fully sharded data parallel) shards parameters, gradients and optimizer state across GPUs. Before a layer group's forward pass it gathers the full parameters from peers, runs the computation, frees the peer shards, and after backward it reduce-scatters gradients so each rank keeps only its shard. Third, **numerics**. Mixed-precision training keeps an FP32 master copy of weights, scales the loss so small FP16 gradients do not vanish, and accumulates in FP32. Add **checkpointing**, for model and loader state, and **evaluation during training** on held-out places.
 
-**Why it matters.** A GPU that waits on data is wasted money, and a run that cannot resume loses days. For a model trained on hundreds of millions of images, the loader and the checkpoint design are part of the model. They also decide whether chapter H's evaluation can run on every checkpoint instead of at the end.
+**Why it matters.** A GPU that waits on data is wasted money, and a run that cannot resume loses days. For a model trained on hundreds of millions of images, the loader and the checkpoint design are part of the model. They also decide whether chapter 8's evaluation can run on every checkpoint instead of at the end.
 
 **Example.** Illustrative numbers. 100 million images at about 150 KB each is 15 TB. Pack them into shards of about 1 GB, which gives 15,000 shards. Suppose 64 GPUs each consume 100 images a second, 6,400 per second in total. One pass over the data takes 100,000,000 / 6,400 ≈ 15,600 seconds, about 4.3 hours, and the loader must decode 6,400 JPEG images a second without stalling. If a rank runs out of shards one step before the others, a collective hangs, so shard counts per rank are made equal. A sourced anchor: VGGT trained with bfloat16, gradient checkpointing and gradient clipping at 1.0 on 64 GPUs.
 
@@ -3026,7 +3102,7 @@ Three systems problems dominate a run this size. First, **data loading**. Millio
 - [Published research] FSDP, mixed-precision training and WebDataset-style shards are public tools. VGGT reports nine days on 64 A100 GPUs with bfloat16, gradient checkpointing and gradient clipping.
 - [Inferred] A rebuild at this scale would likely use sharded archives built from the data manifest, one episode set per shard, so that an episode stays together. This is a design option.
 
-**How a team builds it.** Build shards from the chapter D episode manifest so that an episode and its mapping and query images land in the same shard, and so the split by place is enforced at shard level. Shuffle at three levels: shard order per epoch, a buffer within a worker, and episode composition upstream. Make the loader checkpointable: store epoch, shard index and buffer seed, so resume does not repeat or skip data. Equalize samples per rank, or drop the final partial batch. Checkpoint sharded state asynchronously, keep several, and verify a restore in a test. Run evaluation on a small held-out slice per checkpoint and a full benchmark suite on a schedule. Watch GPU utilization and loader wait time: if loader wait exceeds a few percent of step time, add workers or pre-decode.
+**How a team builds it.** Build shards from the chapter 4 episode manifest so that an episode and its mapping and query images land in the same shard, and so the split by place is enforced at shard level. Shuffle at three levels: shard order per epoch, a buffer within a worker, and episode composition upstream. Make the loader checkpointable: store epoch, shard index and buffer seed, so resume does not repeat or skip data. Equalize samples per rank, or drop the final partial batch. Checkpoint sharded state asynchronously, keep several, and verify a restore in a test. Run evaluation on a small held-out slice per checkpoint and a full benchmark suite on a schedule. Watch GPU utilization and loader wait time: if loader wait exceeds a few percent of step time, add workers or pre-decode.
 
 **Sketch in code**
 
@@ -3058,7 +3134,7 @@ class ShardedEpisodes(IterableDataset):
 
 **Common trap.** The trap is to think a faster model fixes slow training. When GPUs idle, the cause is often the loader: small random file reads, JPEG decode on too few cores, or one slow shard. Profile loader wait time first. The second trap is to shuffle only inside a worker, which leaves every worker seeing the same few places per epoch.
 
-**Going deeper.** Sharded archives trade random access for throughput. You cannot fetch image number 42 million cheaply, so everything that wants random access, such as episode sampling by co-visibility in chapter D, must happen at manifest-build time, which writes episodes into shards. Shuffling becomes a hierarchy: shard order, buffer, and the episodes themselves. FSDP trades memory for communication: each unit gathers parameters before use and frees them afterward, so unit size matters, since many tiny all-gathers are inefficient and the FSDP paper shows communication efficiency depends on input size. Mixed precision has two schools. The original recipe uses FP16 with an FP32 master copy and loss scaling to keep small gradients from rounding to zero. bfloat16, used by VGGT, widens the dynamic range and removes most of the need for loss scaling. Either way, keep sensitive pieces, such as the confidence head's log term and the reprojection projection, in full precision. Gradient checkpointing recomputes activations to save memory at the price of extra compute. Finally, preemption: a run that survives restarts needs deterministic seeds, loader state and sharded checkpoints, and a restore test in CI.
+**Going deeper.** Sharded archives trade random access for throughput. You cannot fetch image number 42 million cheaply, so everything that wants random access, such as episode sampling by co-visibility in chapter 4, must happen at manifest-build time, which writes episodes into shards. Shuffling becomes a hierarchy: shard order, buffer, and the episodes themselves. FSDP trades memory for communication: each unit gathers parameters before use and frees them afterward, so unit size matters, since many tiny all-gathers are inefficient and the FSDP paper shows communication efficiency depends on input size. Mixed precision has two schools. The original recipe uses FP16 with an FP32 master copy and loss scaling to keep small gradients from rounding to zero. bfloat16, used by VGGT, widens the dynamic range and removes most of the need for loss scaling. Either way, keep sensitive pieces, such as the confidence head's log term and the reprojection projection, in full precision. Gradient checkpointing recomputes activations to save memory at the price of extra compute. Finally, preemption: a run that survives restarts needs deterministic seeds, loader state and sharded checkpoints, and a restore test in CI.
 
 **Notes to keep**
 
@@ -3092,17 +3168,19 @@ FSDP keeps parameters sharded between uses. It all-gathers the shards needed for
 
 Sources: [WebDataset · format and README](https://github.com/webdataset/webdataset); [Zhao et al. · PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel, 2023](https://arxiv.org/abs/2304.11277); [Micikevicius et al. · Mixed Precision Training, 2017](https://arxiv.org/abs/1710.03740); [Wang et al. · VGGT: Visual Geometry Grounded Transformer, 2025](https://arxiv.org/abs/2503.11651)
 
-### Labs in chapter F
+### Labs in chapter 6
 
 - **Robust loss: why L2 chases the outliers:** Fit a level (1D) or a line (2D) to seeded data with a fraction of one-sided outliers, under L2, L1, Huber and Geman-McClure, all solved by iteratively reweighted least squares. Push the outlier fraction up and watch which fits stay put.
 
-## Chapter G. A localization model becomes a product when it meets budgets for throughput, latency, storage and freshness
+## Chapter 7. A localization model becomes a product when it meets budgets for throughput, latency, storage and freshness
 
 Topic: Systems
 
-Chapters A to F explained the model: the geometry, the lineage, the data, the sampling, the architecture and the training. This chapter turns it into something that runs. How fast must a map be built, how do you place images that come with no poses, how is a city tiled, what does a 100 ms query cost, what happens to a photo with no camera data, and how do maps stay true over time? It sits after training because every number here is a constraint a rebuild must meet, and before evaluation because Chapter H measures this system. Niantic published rates and timings, not architecture, so each lesson derives the arithmetic and labels the rest.
+Chapters 1 to 6 explained the model: the geometry, the lineage, the data, the sampling, the architecture and the training. This chapter turns it into something that runs. How fast must a map be built, how do you place images that come with no poses, how is a city tiled, what does a 100 ms query cost, what happens to a photo with no camera data, and how do maps stay true over time? It sits after training because every number here is a constraint a rebuild must meet, and before evaluation because Chapter 8 measures this system. Niantic published rates and timings, not architecture, so each lesson derives the arithmetic and labels the rest.
 
-### G1. Mapping a district in under five minutes means ingesting at least 1,667 images per second
+### 7.1 Mapping a district in under five minutes means ingesting at least 1,667 images per second
+
+Figure 7.1: Map building has a throughput floor. Illustrative. Niantic's published rate sets the floor of **1,667 images per second**. Move the sliders to see which stage limits the pipeline.
 
 Concept: Map-build throughput
 
@@ -3168,7 +3246,9 @@ C. About 167
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega); [Niantic Vega localization post, embedded charts (draft page)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [Brachmann et al. · Scene Coordinate Reconstruction: Posing of Image Collections via Incremental Learning of a Relocalizer (ECCV 2024)](https://arxiv.org/abs/2404.14351)
 
-### G2. Without known poses, Vega registers thousands of images in under a minute where classic tools take hours
+### 7.2 Without known poses, Vega registers thousands of images in under a minute where classic tools take hours
+
+Figure 7.2: Poses can come after the map. Illustrative. Eight images start with no poses. Registered images move to their place around the scene, and some never connect.
 
 Concept: Pose-free mapping
 
@@ -3244,7 +3324,9 @@ The GLOMAP authors say incremental methods interleave pose estimation, triangula
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega); [Brachmann et al. · Scene Coordinate Reconstruction: Posing of Image Collections via Incremental Learning of a Relocalizer (ECCV 2024)](https://arxiv.org/abs/2404.14351); [Pan et al. · Global Structure-from-Motion Revisited (ECCV 2024)](https://arxiv.org/abs/2407.20219)
 
-### G3. City scale needs a coarse-to-fine hierarchy: a small coarse map narrows the search and a fine map gives the pose
+### 7.3 City scale needs a coarse-to-fine hierarchy: a small coarse map narrows the search and a fine map gives the pose
+
+Figure 7.3: A coarse map narrows the search, a fine map decides. Illustrative. Hexagons follow H3 sizes: resolution 9 tiles are about 2.6 times wider than resolution 10. Change the GPS error to see how many tiles a query touches.
 
 Concept: Hierarchical localization
 
@@ -3333,7 +3415,9 @@ The coarse stage shrinks the search region, so the expensive fine stage handles 
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (draft page)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [Sarlin et al. · From Coarse to Fine: Robust Hierarchical Localization at Large Scale](https://arxiv.org/abs/1812.03506); [cvg · hloc, the hierarchical localization toolbox](https://github.com/cvg/Hierarchical-Localization); [Berton and Masone · MegaLoc: One Retrieval to Place Them All](https://arxiv.org/abs/2502.17237); [S2Geometry · S2 Cells](https://s2geometry.io/devguide/s2cell_hierarchy); [H3 · Tables of Cell Statistics Across Resolutions](https://h3geo.org/docs/core-library/restable); [Peretic et al. (MITRE and NASA) · Statistical Analysis of GNSS Multipath Errors in Urban Canyons (ION PLANS 2025)](https://ntrs.nasa.gov/citations/20250000589)
 
-### G4. Under 100 ms on average is a budget across upload, tile fetch, model and solver, and the cache hit rate decides the tail
+### 7.4 Under 100 ms on average is a budget across upload, tile fetch, model and solver, and the cache hit rate decides the tail
+
+Figure 7.4: One query, one latency budget. Illustrative. Each bar is one query path. Hits skip storage and misses pay for it, so the mean can pass while the tail does not.
 
 Concept: Serving a localization query
 
@@ -3406,7 +3490,9 @@ Hits cover only the fastest 90% of queries. The 95th percentile falls inside the
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Brachmann et al. · Scene Coordinate Reconstruction: Posing of Image Collections via Incremental Learning of a Relocalizer (ECCV 2024)](https://arxiv.org/abs/2404.14351); [Apple Machine Learning Research · Deploying Transformers on the Apple Neural Engine](https://machinelearning.apple.com/research/neural-engine-transformers)
 
-### G5. Localizing a 1901 postcard means estimating the camera's focal length from the picture itself
+### 7.5 Localizing a 1901 postcard means estimating the camera's focal length from the picture itself
+
+Figure 7.5: A wrong focal length bends every ray. Illustrative. A scene of 15 points is seen by a camera with a true 60° field of view. Guess another value and watch the predictions drift.
 
 Concept: Unknown intrinsics
 
@@ -3461,7 +3547,9 @@ f = (W/2) / tan(FoV/2) = 1,000 / tan(30°) = 1,000 / 0.5774, about 1,732 px.
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Brachmann et al. · Scene Coordinate Reconstruction: Posing of Image Collections via Incremental Learning of a Relocalizer (ECCV 2024)](https://arxiv.org/abs/2404.14351); [Pan et al. · Global Structure-from-Motion Revisited (ECCV 2024)](https://arxiv.org/abs/2407.20219); [Veicht et al. · GeoCalib: Learning Single-image Calibration with Geometric Optimization](https://arxiv.org/abs/2409.06704); [Jin et al. · Perspective Fields for Single Image Camera Calibration](https://arxiv.org/abs/2212.03239)
 
-### G6. Maps age, so a system needs cheap re-mapping, versioning, change detection and fallbacks for places with no map
+### 7.6 Maps age, so a system needs cheap re-mapping, versioning, change detection and fallbacks for places with no map
+
+Figure 7.6: Maps age, refreshes restore them. Illustrative. The curve is a teaching model of how often queries still localize as a place changes. Only the 5 minute job for 100,000 m² is Niantic's.
 
 Concept: Map lifecycle
 
@@ -3517,17 +3605,19 @@ Staleness shows up as the model failing to match the scene. Abstain and low-conf
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega); [Zhu, Yang and Chen · VIGOR: Cross-View Image Geo-localization beyond One-to-one Retrieval](https://arxiv.org/abs/2011.12172); [Peretic et al. (MITRE and NASA) · Statistical Analysis of GNSS Multipath Errors in Urban Canyons (ION PLANS 2025)](https://ntrs.nasa.gov/citations/20250000589); [Park et al. · Improving Smartphone GNSS Positioning Accuracy Using Contextual Information (Sensors, 2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13259408/)
 
-### Labs in chapter G
+### Labs in chapter 7
 
 - **Latency budget and map storage:** Add up upload, encode, tile fetch, decode and solver time for one query and compare the average with Niantic's 100 ms. Then see how many megabytes a map costs at each level of detail. Niantic's numbers are fixed; every other default is Illustrative.
 
-## Chapter H. A localizer is proved by benchmarks, ablations and an honest failure rate
+## Chapter 8. A localizer is proved by benchmarks, ablations and an honest failure rate
 
 Topic: Evaluation and interview
 
 This last layer asks two questions: how would you know a rebuilt Vega works, and how would you explain building it. It sits at the end of the bottom-up order because every earlier choice, from geometry to serving, is only justified by a number here. The chapter covers the public benchmarks and what Niantic's own table shows, the ablations that prove each component, the failure modes and the confidence-versus-coverage trade, the metrics a product cares about, a full whiteboard answer to 'rebuild Vega from scratch', and a 30/60/90 plan with sharp questions for the team.
 
-### H1. Five public datasets carry Niantic's claim, and each tests something different
+### 8.1 Five public datasets carry Niantic's claim, and each tests something different
+
+Figure 8.1: Five datasets, five different tests. Errors are from Niantic's table, read from a widget titled draft, so live numbers may differ. **Reference poses come from another algorithm**, not physical truth.
 
 Concept: Relocalization benchmarks
 
@@ -3594,7 +3684,9 @@ On the table, Vega's 15 cm on Wayspots and 31 cm on RIO10 are the lowest. ACE ha
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (widget page on Niantic's CDN, titled draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [MIT Technology Review · The creator of Pokemon Go has built an AI model that mirrors the real world (Dec 8 2026)](https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/); [Microsoft Research · RGB-D Dataset 7-Scenes](https://www.microsoft.com/en-us/research/project/rgb-d-dataset-7-scenes/); [Valentin et al. · Learning to Navigate the Energy Landscape, 12-Scenes dataset page (Stanford)](https://graphics.stanford.edu/projects/reloc/); [Kendall, Grimes, Cipolla · PoseNet (arXiv 1505.07427)](https://arxiv.org/abs/1505.07427); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (CVPR 2023, arXiv 2305.14059)](https://arxiv.org/abs/2305.14059); [Do, Miksik, DeGol, Park, Sinha · Learning to Detect Scene Landmarks for Camera Localization (CVPR 2022)](https://openaccess.thecvf.com/content/CVPR2022/papers/Do_Learning_To_Detect_Scene_Landmarks_for_Camera_Localization_CVPR_2022_paper.pdf); [Wald, Sattler, Golodetz, Cavallari, Tombari · Beyond Controlled Environments: 3D Camera Re-Localization in Changing Indoor Scenes (ECCV 2020, arXiv 2008.02004)](https://arxiv.org/abs/2008.02004); [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022, arXiv 2210.05494)](https://arxiv.org/abs/2210.05494); [Niantic Spatial · Map-free Visual Relocalization project page](https://nianticspatial.com/research/map-free); [visuallocalization.net · Long-term visual localization datasets](https://www.visuallocalization.net/datasets/); [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018, arXiv 1707.09092)](https://arxiv.org/abs/1707.09092); [Brachmann, Humenberger, Rother, Sattler · On the Limits of Pseudo Ground Truth in Visual Camera Re-localisation (ICCV 2021, arXiv 2109.00524)](https://arxiv.org/abs/2109.00524); [Sarlin et al. · LaMAR: Benchmarking Localization and Mapping for Augmented Reality (ECCV 2022, arXiv 2210.10770)](https://arxiv.org/abs/2210.10770)
 
-### H2. An ablation grid proves that each component earns its place
+### 8.2 An ablation grid proves that each component earns its place
+
+Figure 8.2: One change at a time. Illustrative deltas, made up to show how to read a grid. Niantic has published **no training ablations** for Vega.
 
 Concept: Ablation grid
 
@@ -3678,7 +3770,9 @@ The head changes which queries are answered. Overall accuracy ignores the abstai
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (widget page on Niantic's CDN, titled draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [Berton, Masone · MegaLoc: One Retrieval to Place Them All (arXiv 2502.17237)](https://arxiv.org/abs/2502.17237); [Niantic Spatial · Map-free Visual Relocalization project page](https://nianticspatial.com/research/map-free)
 
-### H3. Failure modes are structural, so a localizer must be able to say no
+### 8.3 Failure modes are structural, so a localizer must be able to say no
+
+Figure 8.3: Confident and wrong is the failure to fear. Illustrative. A seeded synthetic set of 300 attempts per mode, not Vega data. **Raise the threshold** to trade coverage for accuracy.
 
 Concept: Failure modes and calibration
 
@@ -3744,7 +3838,9 @@ Mean confidence above actual accuracy is overconfidence. The 20-point gap in tha
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Vega localization post, embedded charts (widget page on Niantic's CDN, titled draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html); [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022, arXiv 2210.05494)](https://arxiv.org/abs/2210.05494); [Niantic Spatial · Map-free Visual Relocalization project page](https://nianticspatial.com/research/map-free)
 
-### H4. A product is judged by success at a threshold, tail latency and cost, not a benchmark average
+### 8.4 A product is judged by success at a threshold, tail latency and cost, not a benchmark average
+
+Figure 8.4: From query to placed content. Rates and costs are illustrative; drag the sliders. Throughput and latency marked Niantic says are Niantic's own.
 
 Concept: Product metrics
 
@@ -3800,7 +3896,9 @@ C. About 16,667 images per second
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8 2026)](https://www.nianticspatial.com/blog/vega); [Sarlin et al. · LaMAR: Benchmarking Localization and Mapping for Augmented Reality (ECCV 2022, arXiv 2210.10770)](https://arxiv.org/abs/2210.10770); [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022, arXiv 2210.05494)](https://arxiv.org/abs/2210.05494)
 
-### H5. Rebuild Vega from scratch: a whiteboard answer in nine steps
+### 8.5 Rebuild Vega from scratch: a whiteboard answer in nine steps
+
+Figure 8.5: Rebuild Vega on a whiteboard. Solid boxes follow what Niantic says. **Dashed boxes are our reconstruction**, an option to defend with an ablation, not a claim about Vega.
 
 Concept: System design answer
 
@@ -3882,7 +3980,9 @@ Architecture is unpublished, so leading with it means leading with guesses. Requ
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [Niantic Spatial · Introducing Vega (Dec 8 2026)](https://www.nianticspatial.com/blog/vega); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (CVPR 2023, arXiv 2305.14059)](https://arxiv.org/abs/2305.14059); [Berton, Masone · MegaLoc: One Retrieval to Place Them All (arXiv 2502.17237)](https://arxiv.org/abs/2502.17237)
 
-### H6. A 30/60/90 plan starts with evaluation and a baseline, not the big model
+### 8.6 A 30/60/90 plan starts with evaluation and a baseline, not the big model
+
+Figure 8.6: Measure, build the loop, then scale. The plan and gates are an illustrative proposal for a rebuild like project. Niantic's availability is the only real date.
 
 Concept: Roadmap and risks
 
@@ -3934,7 +4034,7 @@ Measurement and a data audit remove the most uncertainty and make every later nu
 
 Sources: [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization); [MIT Technology Review · The creator of Pokemon Go has built an AI model that mirrors the real world (Dec 8 2026)](https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/); [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (CVPR 2023, arXiv 2305.14059)](https://arxiv.org/abs/2305.14059); [Niantic Spatial · Map-free Visual Relocalization project page](https://nianticspatial.com/research/map-free); [visuallocalization.net · Long-term visual localization datasets](https://www.visuallocalization.net/datasets/)
 
-### Labs in chapter H
+### Labs in chapter 8
 
 - **Confidence threshold: how much do you answer, and how right are you?:** Illustrative synthetic localization attempts with an overconfident model. Move the threshold to trade coverage for accuracy, and switch scene difficulty to see why one global threshold is a compromise.
 
@@ -4405,7 +4505,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 
 ## Sources
 
-### Chapter A. Geometry
+### Chapter 1. Geometry
 
 - [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization): Source for the localization task definition, neural maps, metric single-image maps, calibration estimation, failure reporting and the Map-free ranking.
 - [Niantic Spatial · Vega localization post, embedded charts](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html): The benchmark and Map-free charts embedded in the localization post: mean and median errors, baselines and AUC; the page's title says draft.
@@ -4424,7 +4524,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Arnold et al. · Map-free Visual Relocalization: Metric Pose Relative to a Single Image (ECCV 2022)](https://arxiv.org/abs/2210.05494): Defines the single-image task, the scale problem and the VCRE metric with confidence-aware precision.
 - [Sattler et al. · Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions (CVPR 2018)](https://arxiv.org/abs/1707.09092): Rotation error formula and the (0.25 m, 2 deg), (0.5 m, 5 deg), (5 m, 10 deg) recall thresholds.
 
-### Chapter B. Lineage
+### Chapter 2. Lineage
 
 - [COLMAP · Structure-from-Motion and Multi-View Stereo](https://colmap.github.io/): Describes COLMAP's incremental SfM pipeline and shows a sparse model of central Rome from 21K photos; lists GLOMAP as a global pipeline.
 - [cvg/Hierarchical-Localization (hloc) README](https://github.com/cvg/Hierarchical-Localization): Lists the hloc pipeline steps, supported features, matchers and retrievers, and the retrieval depths used in its Aachen and InLoc results.
@@ -4455,7 +4555,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Niantic Vega localization post, embedded charts (draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html): Embedded chart page of the localization post with the Map-free single-image and 9-frame results; its title says draft.
 - [Niantic Spatial · Introducing Vega (Dec 2026)](https://www.nianticspatial.com/blog/vega): Feed-forward reconstruction, mixture of experts, neural maps, Map-free leaderboard figures and what Niantic does and does not state.
 
-### Chapter C. Data engine
+### Chapter 3. Data engine
 
 - [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization): States Vega's training scale (hundreds of thousands of places, hundreds of millions of geolocated images, independent captures years apart), metric outputs, pose-free mapping, and the Map-free and public-benchmark results.
 - [Niantic · Large Geospatial Model (2024)](https://www.nianticspatial.com/blog/largegeospatialmodel): Niantic's 2024 LGM post (not a Vega post): VPS built from optional player and Scaniverse scans, 10 million scanned locations, about 1 million fresh scans per week with hundreds of images each, and MicKey trained on a tiny fraction of Niantic's data, released for research.
@@ -4471,7 +4571,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Meta · EgoBlur (GitHub)](https://github.com/facebookresearch/EgoBlur): Open-source CLI with detection score thresholds and a scale factor to blur extra area around faces and plates.
 - [TechCrunch · Niantic aims to build a richer 3D map of the world with a new version of Scaniverse app (2024)](https://techcrunch.com/2024/08/26/niantic-aims-to-build-a-richer-3d-map-of-the-world-with-a-new-version-of-scanniverse-app/): Reports that Niantic blurs faces and license plates in scans it processes and averages moving objects out of splats.
 
-### Chapter D. Sampling
+### Chapter 4. Sampling
 
 - [Niantic Spatial · Vega for Localization](https://www.nianticspatial.com/blog/vega-localization): Vega's training data description, robustness to night, snow and decades, single-image maps, multi-frame queries, level-of-detail maps and failure reporting.
 - [Niantic Vega localization post, embedded charts (draft page)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html): Map-free single-image 0.29 m and 9-frame burst 0.23 m median position error, and coarse-to-fine 95.3 percent against MegaLoc plus Vega 88.9 percent on 21 internal scenes.
@@ -4489,7 +4589,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Finn et al. · Model-Agnostic Meta-Learning](https://arxiv.org/abs/1703.03400): Training parameters so a few gradient steps on a new task generalize well.
 - [Bengio et al. · Curriculum Learning (ICML 2009)](https://ronan.collobert.com/pub/matos/2009_curriculum_icml.pdf): Ordering examples from simple to complex can speed convergence and improve the minima found.
 
-### Chapter E. Architecture
+### Chapter 5. Architecture
 
 - [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization): States the compiled neural map, seconds-scale builds, under-100 ms queries, level-of-detail maps, metric single-image output and failure reporting.
 - [Niantic Vega localization post, embedded charts (draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html): Contains the coarse-to-fine LOD chart: 95.3 percent success for Vega against 88.9 percent for MegaLoc retrieval plus Vega on 21 internal test scenes.
@@ -4511,7 +4611,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Fedus, Zoph, Shazeer · Switch Transformers](https://arxiv.org/abs/2101.03961): Top-1 expert routing, capacity factor and load-balancing loss for sparse models.
 - [Jiang et al. · Mixtral of Experts](https://arxiv.org/abs/2401.04088): Top-2 of 8 experts per layer, 47B total and 13B active parameters.
 
-### Chapter F. Training
+### Chapter 6. Training
 
 - [Brachmann, Cavallari, Prisacariu · Accelerated Coordinate Encoding (ACE), 2023](https://arxiv.org/abs/2305.14059): Supports the tanh-clamped reprojection loss with a 50 px to 1 px curriculum, the 8M-feature training buffer, half-precision training and 4 MB maps.
 - [Brachmann et al. · Scene Coordinate Reconstruction (ACE0), 2024](https://arxiv.org/abs/2404.14351): Supports incremental training of a relocalizer from its own estimated poses as pseudo ground truth.
@@ -4533,7 +4633,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Niantic Spatial · Vega for Localization, Dec 8 2026](https://www.nianticspatial.com/blog/vega-localization): Supports Vega's training scale, repeated captures years apart, ACE comparison and failure reporting.
 - [Niantic Spatial · Introducing Vega, Dec 8 2026](https://www.nianticspatial.com/blog/vega): Supports the mixture-of-experts description, scaling with training and compute, and map decoding and semantic queries.
 
-### Chapter G. Systems
+### Chapter 7. Systems
 
 - [Niantic Spatial · Vega for Localization (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega-localization): Mapping speed, under-100 ms queries, level-of-detail maps, pose-free mapping, the MegaLoc comparison and the 1901 to 1990 photographs.
 - [Niantic Spatial · Introducing Vega (Dec 8, 2026)](https://www.nianticspatial.com/blog/vega): Weekly rescans and 4D change, cross-view localization, positioning without a prior scan, semantic queries and a street in a few megabytes.
@@ -4552,7 +4652,7 @@ Translates customer needs, such as a robot in a factory or a worker locating a v
 - [Zhu, Yang and Chen · VIGOR: Cross-View Image Geo-localization beyond One-to-one Retrieval](https://arxiv.org/abs/2011.12172): Cross-view benchmark with 90,618 aerial images and 238,696 street panoramas, and a coarse-to-fine framework.
 - [Apple Machine Learning Research · Deploying Transformers on the Apple Neural Engine](https://machinelearning.apple.com/research/neural-engine-transformers): Peak half-precision throughput of the Neural Engine across generations: 0.6 teraflops in 2017, 15.8 teraflops in 2021.
 
-### Chapter H. Evaluation and interview
+### Chapter 8. Evaluation and interview
 
 - [Niantic Spatial · Vega for Localization (Dec 8 2026)](https://www.nianticspatial.com/blog/vega-localization): Neural maps, under 100 ms localization, 500,000-image district in under 5 minutes, five-dataset comparison, failure reporting, LOD maps, general availability plan.
 - [Niantic Vega localization post, embedded charts (widget page on Niantic's CDN, titled draft)](https://storage.googleapis.com/nianticspatial-web-cdn/spatialplatform/blog/vega-9433db94/index.html): Data behind the benchmark table (datasets, eight baselines, mean and median errors), the LOD success rates and the Map-free leaderboard chart.

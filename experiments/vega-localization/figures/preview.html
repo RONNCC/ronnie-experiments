@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Figure preview</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      body { padding: 24px; }
+      .pv { display: grid; grid-template-columns: repeat(auto-fill, 552px); gap: 24px; }
+      .pv-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+      .pv-fig { height: 520px; display: flex; flex-direction: column; }
+    </style>
+  </head>
+  <body data-pagefind-ignore="all">
+    <p class="small muted">Developer preview of every chapter figure. Use <code>?ch=A</code> to filter. Step buttons call <code>setStep</code>.</p>
+    <p id="problems" class="note" role="alert" hidden></p>
+    <div class="pv" id="pv"></div>
+    <script type="module">
+      import { figures, figureProblems } from "./index.mjs";
+      const only = new URLSearchParams(location.search).get("ch")?.toLowerCase();
+      if (figureProblems.length) {
+        const p = document.getElementById("problems");
+        p.hidden = false;
+        p.textContent = figureProblems.join("; ");
+      }
+      for (const f of figures.values()) {
+        if (only && !f.lesson.startsWith(only + "-")) continue;
+        const card = document.createElement("section");
+        card.className = "pv-card";
+        const title = document.createElement("h3");
+        title.textContent = `${f.lesson} · ${f.title}`;
+        const fig = document.createElement("div");
+        fig.className = "pv-fig fig-body";
+        const cap = document.createElement("p");
+        cap.className = "small muted";
+        const bar = document.createElement("div");
+        bar.className = "fig-chips";
+        card.append(title, bar, fig, cap);
+        document.getElementById("pv").append(card);
+        let api;
+        try { api = f.mount(fig, { reducedMotion: false }); } catch (e) { fig.textContent = "mount failed: " + e.message; console.error(e); continue; }
+        const go = (i) => { api?.setStep?.(i); cap.textContent = `Step ${i}: ${f.steps[i]} — ${f.caption}`; };
+        f.steps.forEach((_, i) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.textContent = String(i);
+          b.onclick = () => go(i);
+          bar.append(b);
+        });
+        go(0);
+      }
+    </script>
+  </body>
+</html>

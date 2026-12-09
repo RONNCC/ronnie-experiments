@@ -29,19 +29,21 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="mast">
       <div class="shell mast-inner">
-        <a class="brand" href="#home" aria-label="Rebuild Vega, home"
-          ><img src="assets/favicon.svg" width="32" height="32" alt="" /><span>Rebuild Vega</span></a
+        <a class="brand" href="#home" aria-label="Rebuild Vega, title page"
+          ><img src="assets/favicon.svg" width="32" height="32" alt="" /><span class="brand-name">Rebuild Vega</span></a
         >
-        <nav class="main-nav" aria-label="Book">
-          <a href="#home" data-nav="home">Home</a
-          ><a href="#blueprint" data-nav="blueprint">Blueprint</a
-          ><a href="#vega" data-nav="vega">Vega</a
-          ><a href="#labs" data-nav="labs">Labs</a
-          ><a href="#team" data-nav="team">Team</a
-          ><a href="#glossary" data-nav="glossary">Glossary</a>
-        </nav>
+        <span class="loc" id="loc"></span>
+        <button type="button" class="btn" id="toc-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="toc-dialog">Contents</button>
       </div>
+      <div class="read-bar" id="read-bar" aria-hidden="true"></div>
     </header>
+    <dialog class="toc-dialog" id="toc-dialog" aria-labelledby="toc-dialog-h">
+      <div class="toc-dialog-head">
+        <h2 id="toc-dialog-h">Contents</h2>
+        <form method="dialog"><button class="btn" autofocus>Close</button></form>
+      </div>
+      <div class="toc-dialog-body"></div>
+    </dialog>
     <main id="main" class="shell" tabindex="-1">
       <noscript
         ><h1>Rebuild Vega</h1>

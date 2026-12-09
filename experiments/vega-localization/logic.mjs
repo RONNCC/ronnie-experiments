@@ -80,11 +80,28 @@ export function bookProgress(chapters, state) {
   return { done, total, pct: total ? Math.round((100 * done) / total) : 0 };
 }
 
-/** Previous and next lesson across chapters; null at either end or for an unknown id. */
-export function neighbors(lessons, id) {
-  const i = lessons.findIndex((l) => l.id === id);
-  if (i < 0) return { prev: null, next: null };
-  return { prev: lessons[i - 1] ?? null, next: lessons[i + 1] ?? null };
+/**
+ * The book in reading order: title page, prefaces, chapters, appendices, back matter.
+ * Chapter and lesson numbers come from position, so a chapter that failed to load does not leave a gap.
+ */
+export function bookSpine(chapters) {
+  return [
+    { path: "home", part: "front", kicker: "", title: "Title page and contents" },
+    { path: "blueprint", part: "preface", kicker: "Preface", title: "The machine we are rebuilding" },
+    { path: "vega", part: "preface", kicker: "Preface", title: "What we know about Vega" },
+    ...chapters.map((c, i) => ({ path: `ch/${c.id}`, part: "chapter", kicker: `Chapter ${i + 1}`, title: c.topic, sub: c.title })),
+    { path: "team", part: "appendix", kicker: "Appendix A", title: "The team" },
+    { path: "glossary", part: "appendix", kicker: "Appendix B", title: "Glossary" },
+    { path: "sources", part: "appendix", kicker: "Appendix C", title: "Sources" },
+    { path: "labs", part: "back", kicker: "", title: "List of labs" },
+    { path: "review", part: "back", kicker: "", title: "Review" },
+  ];
+}
+
+/** Previous and next spine entries; null at either end or for a path off the spine. */
+export function spineAround(spine, path) {
+  const i = spine.findIndex((e) => e.path === path);
+  return i < 0 ? { prev: null, next: null } : { prev: spine[i - 1] ?? null, next: spine[i + 1] ?? null };
 }
 
 /** The lesson to resume: last visited if it still exists, else first not studied, else first. */
@@ -147,22 +164,46 @@ export function reviewPicks(state, lessons, n = 5) {
 export const EVIDENCE = ["Niantic says", "Published research", "Reported", "Inferred", "Illustrative"];
 
 const ONE = new Set(["home", "labs", "vega", "team", "blueprint", "glossary", "sources", "review"]);
+// chapter, lesson and lab are the pre-book routes; redirectFor maps them onto ch.
 const WITH_ID = new Set(["chapter", "lesson", "lab", "team"]);
 
-/** Parse a location hash into {name, id}. Unknown shapes give name "notfound". */
+/**
+ * Parse a location hash into {name, id}. Unknown shapes give name "notfound".
+ * `ch/<chapter>` and `ch/<chapter>/<anchor>` give {name: "ch", id, target}; the anchor is a lesson id or `lab-<id>`.
+ */
 export function parseRoute(hash) {
   const raw = String(hash ?? "").replace(/^#\/?/, "");
   const [name, ...rest] = raw.split("/");
-  let id = rest.join("/");
+  let parts;
   try {
-    id = decodeURIComponent(id);
+    parts = rest.map(decodeURIComponent);
   } catch {
     return { name: "notfound", id: "" };
   }
   if (!name) return { name: "home", id: "" };
+  if (name === "ch") {
+    return parts.length >= 1 && parts.length <= 2 && parts[0]
+      ? { name, id: parts[0], target: parts[1] ?? "" }
+      : { name: "notfound", id: "" };
+  }
+  const id = parts.join("/");
   if (WITH_ID.has(name) && id) return { name, id };
   if (ONE.has(name) && !id) return { name, id: "" };
   return { name: "notfound", id: "" };
+}
+
+/** Hash (without #) a pre-book route should become, or "" when the route is current or its target is unknown. */
+export function redirectFor(route, chapters) {
+  if (route.name === "chapter") return `ch/${route.id}`;
+  if (route.name === "lesson") {
+    const c = chapters.find((x) => x.lessons.some((l) => l.id === route.id));
+    return c ? `ch/${c.id}/${route.id}` : "";
+  }
+  if (route.name === "lab") {
+    const c = chapters.find((x) => x.labs.some((l) => l.id === route.id));
+    return c ? `ch/${c.id}/lab-${route.id}` : "";
+  }
+  return "";
 }
 
 /** The data flow of a localization query, in order. [step, evidence label]. */
