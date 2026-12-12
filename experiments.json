@@ -1,27 +1,8 @@
 [
   {
-    "id": "building-an-fcm",
-    "title": "Building an FCM — From Registration to Margin",
-    "description": "An interview-grade field guide to building a futures commission merchant for a fully-collateralized prediction venue: the DCM/DCO/FCM/IB/ISV stack and life of one trade, CEA section 4d registration via CFTC/NFA ORS, Reg 1.20 segregation with a worked daily proof, Reg 1.17 capital, CIP/CDD/AML onboarding, money-in rails and provisional credit, money-out fraud clocks, double-entry ledger and three-way reconciliation, novation and clearing, fully-collateralized vs margined risk, banking/exam operations, leaders compared (Coinbase, Crypto.com/Nadex, Kalshi, Polymarket/QCEX, Rothera, traditional FCMs) with a build-vs-buy matrix and autopsies, plus economics, a phased roadmap, 15 interview drills, four labs, a 48-term glossary and a labeled source ledger.",
-    "path": "experiments/building-an-fcm/",
-    "category": "Education",
-    "tags": [
-      "FCM",
-      "Futures",
-      "Prediction Markets",
-      "Segregation",
-      "CFTC",
-      "NFA",
-      "Clearing",
-      "Interview Guide",
-      "Textbook"
-    ],
-    "date": "2026-12-11"
-  },
-  {
     "id": "flavor-industry-textbook",
-    "title": "The Flavor Business — A Bottom-Up Field Guide to the Food and Flavor Ingredient Industry",
-    "description": "An interactive textbook for someone dropped into a flavor company as a management consultant. Eight chapters built from the bottom up: the value chain from farm to latte, the history from the spice trade to coffeehouse syrups, flavor science and US labeling rules, running a plant (sourcing, batching, food safety, allergens, certifications, SKU complexity), selling flavor (spec-in, distributors, pricing), the money (real peer margins, cost stacks, commodity shocks), industry structure and M&A, and a consultant’s first two weeks. Amoretti, the family-owned California maker of nut pastes, syrups, extracts and purées, is the running case study with every claim evidence-labeled. Ten labs, a 21-role people atlas, predict and check questions, a glossary, a source ledger and a printable TEXTBOOK.md.",
+    "title": "The Flavor Business \u2014 A Bottom-Up Field Guide to the Food and Flavor Ingredient Industry",
+    "description": "An interactive textbook for someone dropped into a flavor company as a management consultant. Eight chapters built from the bottom up: the value chain from farm to latte, the history from the spice trade to coffeehouse syrups, flavor science and US labeling rules, running a plant (sourcing, batching, food safety, allergens, certifications, SKU complexity), selling flavor (spec-in, distributors, pricing), the money (real peer margins, cost stacks, commodity shocks), industry structure and M&A, and a consultant\u2019s first two weeks. Amoretti, the family-owned California maker of nut pastes, syrups, extracts and pur\u00e9es, is the running case study with every claim evidence-labeled. Ten labs, a 21-role people atlas, predict and check questions, a glossary, a source ledger and a printable TEXTBOOK.md.",
     "path": "experiments/flavor-industry-textbook/",
     "category": "Education",
     "tags": [
@@ -38,7 +19,7 @@
   },
   {
     "id": "ai-agent-architecture-atlas",
-    "title": "AI Agent Architecture Atlas — 14 Blueprints of Production Agents",
+    "title": "AI Agent Architecture Atlas \u2014 14 Blueprints of Production Agents",
     "description": "An interactive field guide to how production AI agents are actually built, for AI agent engineering interviews: 14 diagram-first blueprints spanning Sierra, Decagon and Intercom Fin support agents, a healthcare prior-authorization action agent (state machine, tool contracts, idempotency, approvals, audit), a healthcare flow agent, computer-use agents, Claude Code, Cursor, Devin, OpenAI Deep Research, Perplexity, Manus, Glean and Open Instinct. Each entry carries an architecture SVG, an end-to-end walkthrough, design decisions and tradeoffs, failure modes with containment, a 60-second whiteboard interview script with three follow-ups, and evidence-labeled sources (PUBLIC vs INFERRED vs DESIGN). Includes a generic reference architecture, a filterable comparison matrix of all 14 systems, and a ground-up worked design of an action agent.",
     "path": "experiments/ai-agent-architecture-atlas/",
     "category": "Education",
@@ -53,7 +34,7 @@
   },
   {
     "id": "healthcare-prior-auth-agent",
-    "title": "Designing a Prior Authorization AI Agent — A Simulated Staff-Level Interview",
+    "title": "Designing a Prior Authorization AI Agent \u2014 A Simulated Staff-Level Interview",
     "description": "A simulated staff-level system design interview for a healthcare AI agent, set in prior authorization: a 75-turn interview graph (a 31-turn main path plus 44 branches, including curveballs) with interviewer and candidate dialogue, why each answer scores, what is probed and the weak answers, shareable path links, and an architecture diagram that evolves across 11 stages with the reason for each change. Eight chapters (healthcare in 10 minutes for a systems engineer, the Latent Health market context, deep dives, 50 follow-up drills, an evidence-labeled source ledger), two interactive labs, 13 architecture figures, and a printable TEXTBOOK.md with the main-path transcript.",
     "path": "experiments/healthcare-prior-auth-agent/",
     "category": "Education",
@@ -70,7 +51,7 @@
   },
   {
     "id": "agent-architectures",
-    "title": "AI Agent Architectures — A Staff-Level System Design Field Guide",
+    "title": "AI Agent Architectures \u2014 A Staff-Level System Design Field Guide",
     "description": "An interactive textbook for the staff-level AI agent system design interview: ReAct, Plan-and-Execute, ReWOO, LLMCompiler, Reflexion and tree search; workflow patterns and multi-agent designs; memory and context engineering; tools and MCP; durable production runtimes; evaluation; prompt-injection security; real case studies; and an interview playbook with model-answer drills. Six in-browser labs (architecture trace player, reliability and cost model, context-budget simulator, architecture picker, injection simulator, 45-minute interview drill) and 31 diagrams. Printable TEXTBOOK.md included.",
     "path": "experiments/agent-architectures/",
     "category": "Education",
@@ -89,7 +70,7 @@
   },
   {
     "id": "startup-comp-calculator",
-    "title": "Startup Equity Offer Calculator — Shares, Dilution, and Exit Payout",
+    "title": "Startup Equity Offer Calculator \u2014 Shares, Dilution, and Exit Payout",
     "description": "Turn a startup grant into ownership, dilution, and a pretax payout. Enter options or RSUs as shares, percent, or dollar value, plus fully diluted shares outstanding, post money valuation, 409A, preferences raised, and up to six future rounds with pool top ups. Shows ownership at exit, a nonparticipating or participating liquidation waterfall, a payout curve across exit values, break even exit versus salary elsewhere, exercise cost, and a shareable link. All math runs in the browser and is unit tested.",
     "path": "experiments/startup-comp-calculator/",
     "category": "Tools",
@@ -105,8 +86,8 @@
   },
   {
     "id": "open-vs-closed-mri-textbook",
-    "title": "Open vs Closed MRI — A Visual Field Guide",
-    "description": "A picture first beginner’s guide to how MRI works, how open and closed scanners differ, and what to expect from an exam. Eight short chapters, eight figures including a scanner cutaway and a visit timeline, two interactive diagrams, myth cards, a five question practice quiz, and a filterable plain-language glossary.",
+    "title": "Open vs Closed MRI \u2014 A Visual Field Guide",
+    "description": "A picture first beginner\u2019s guide to how MRI works, how open and closed scanners differ, and what to expect from an exam. Eight short chapters, eight figures including a scanner cutaway and a visit timeline, two interactive diagrams, myth cards, a five question practice quiz, and a filterable plain-language glossary.",
     "path": "experiments/open-vs-closed-mri-textbook/",
     "category": "Education",
     "tags": [
@@ -120,7 +101,7 @@
   {
     "id": "three-kingdoms-textbook",
     "title": "Three Kingdoms and Warring States: A Field Guide to China's Most Referenced Era",
-    "description": "An illustrated, 23-chapter beginner’s textbook on the Three Kingdoms and Warring States: 16 figure profiles, famous scenes, Guan Yu’s head and the borrowed knife, diplomatic alliances, stratagems, pinyin idiom callouts and a modern-usage cheat sheet. Includes a timeline, two territory diagrams and a history-versus-novel evidence guide.",
+    "description": "An illustrated, 23-chapter beginner\u2019s textbook on the Three Kingdoms and Warring States: 16 figure profiles, famous scenes, Guan Yu\u2019s head and the borrowed knife, diplomatic alliances, stratagems, pinyin idiom callouts and a modern-usage cheat sheet. Includes a timeline, two territory diagrams and a history-versus-novel evidence guide.",
     "path": "experiments/three-kingdoms-textbook/",
     "category": "Education",
     "tags": [
@@ -134,8 +115,8 @@
   },
   {
     "id": "multifamily-fieldbook",
-    "title": "The Multifamily Fieldbook — From Site Search to Underwriting",
-    "description": "A beginner’s Washington multifamily textbook with six chapters, 31 short lessons, twelve product decision rehearsals, a River North reconciliation lab, a one-hour interview route, a copyable glossary and a downloadable full-text edition. Distinguishes supplied project facts, illustrative assumptions and primary-source checks.",
+    "title": "The Multifamily Fieldbook \u2014 From Site Search to Underwriting",
+    "description": "A beginner\u2019s Washington multifamily textbook with six chapters, 31 short lessons, twelve product decision rehearsals, a River North reconciliation lab, a one-hour interview route, a copyable glossary and a downloadable full-text edition. Distinguishes supplied project facts, illustrative assumptions and primary-source checks.",
     "path": "experiments/multifamily-fieldbook/",
     "category": "Education",
     "tags": [
@@ -150,7 +131,7 @@
   },
   {
     "id": "hold-music-lab",
-    "title": "Why Hold Music Sounds Terrible — The Phone Audio Lab",
+    "title": "Why Hold Music Sounds Terrible \u2014 The Phone Audio Lab",
     "description": "An interactive lab explaining why hold music sounds awful over the phone: the 300 to 3400 Hz telephone tunnel, 8 kHz sampling and Nyquist aliasing, mu-law companding and speech codecs, a live WebAudio listening lab with music and voice through simulated phone chains, the PSTN call path with jitter and loss, and the wideband and fullband fix. Includes spectrum, sampling, and codec visualizations, a quiz, and a glossary.",
     "path": "experiments/hold-music-lab/",
     "category": "Education",
@@ -180,7 +161,7 @@
   },
   {
     "id": "relit-waves",
-    "title": "The Relit Wave — Why Movements Come in Waves",
+    "title": "The Relit Wave \u2014 Why Movements Come in Waves",
     "description": "Eleven movements that count their history in waves, from Martha Weinman Lear's second feminist wave in 1968 to DARPA's three waves of AI. Each label is dated to its first documented use and tagged by whether scholars coined it or marketers borrowed it, with the critiques that say the metaphor hides the work in between. Includes an atlas of 39 waves, everyday scenes, a cross-field comparator, and an interactive ocean swell versus radio frequency lab.",
     "path": "experiments/relit-waves/",
     "category": "Education",
@@ -270,7 +251,7 @@
   },
   {
     "id": "eda-tools-explorer",
-    "title": "The Chip Design Software Landscape — What People Actually Use",
+    "title": "The Chip Design Software Landscape \u2014 What People Actually Use",
     "description": "An interactive field guide to chip design software: filter tools by pipeline stage and license, follow three example workflows, and explore open silicon and emerging AI tools.",
     "path": "experiments/eda-tools-explorer/",
     "category": "Education",
@@ -285,8 +266,8 @@
   },
   {
     "id": "sf-voter-guide-2026",
-    "title": "SF 94102 Voter Guide — November 3, 2026",
-    "description": "A neutral, mobile-first, source-labeled guide to the contests and measures listed for San Francisco ZIP 94102: voting logistics, district caveats, statewide races and propositions, federal/state/local offices, judicial retentions, RTM, SF measures A–J, endorsement matrices, and a vested-interest money map.",
+    "title": "SF 94102 Voter Guide \u2014 November 3, 2026",
+    "description": "A neutral, mobile-first, source-labeled guide to the contests and measures listed for San Francisco ZIP 94102: voting logistics, district caveats, statewide races and propositions, federal/state/local offices, judicial retentions, RTM, SF measures A\u2013J, endorsement matrices, and a vested-interest money map.",
     "path": "experiments/sf-voter-guide-2026/",
     "category": "Education",
     "tags": [
@@ -300,8 +281,8 @@
   },
   {
     "id": "chip-design-textbook",
-    "title": "Chip Design, Beyond Verification — From RTL to Tapeout",
-    "description": "Volume 2 of the chip series for software and AI engineers: how chips are actually designed — team pipelines and first-silicon reality, specs and microarchitecture, RTL, design for test, HLS, formal at scale, synthesis, physical design, tapeout and bring-up, foundries and nodes, chiplets and packaging, custom-silicon economics, and an honest read on agentic EDA. Four interactive demos (RTL playground with bug injection, pipeline cost explorer, HLS side-by-side, node economics), a 123-term glossary, reading routes, and a labeled public source ledger. Companion to Chip Verification (Volume 1).",
+    "title": "Chip Design, Beyond Verification \u2014 From RTL to Tapeout",
+    "description": "Volume 2 of the chip series for software and AI engineers: how chips are actually designed \u2014 team pipelines and first-silicon reality, specs and microarchitecture, RTL, design for test, HLS, formal at scale, synthesis, physical design, tapeout and bring-up, foundries and nodes, chiplets and packaging, custom-silicon economics, and an honest read on agentic EDA. Four interactive demos (RTL playground with bug injection, pipeline cost explorer, HLS side-by-side, node economics), a 123-term glossary, reading routes, and a labeled public source ledger. Companion to Chip Verification (Volume 1).",
     "path": "experiments/chip-design-textbook/",
     "category": "Education",
     "tags": [
@@ -319,7 +300,7 @@
   },
   {
     "id": "chip-verification-textbook",
-    "title": "Chip Verification — From Software to Silicon",
+    "title": "Chip Verification \u2014 From Software to Silicon",
     "description": "A beginner-first 29,000+ word, 22-chapter textbook with a standalone 15-minute start route, searchable 172-entry glossary, sticky shortcuts, and plain-English guides before deeper sections: annotated SV/SVA/UVM, deep CDC/RDC, formal, coverage, debug, regression operations, safe agents, customer deployments, and the public Bronco software role. Four local labs explore FIFO boundaries, a hidden ordering bug, CDC pulse loss, and agent budgets. Includes 25 answered interview drills, routes, glossary, search, and printable TEXTBOOK.md.",
     "path": "experiments/chip-verification-textbook/",
     "category": "Education",
@@ -337,7 +318,7 @@
   },
   {
     "id": "coretsu-interview",
-    "title": "Coretsu — Company & Interview Field Guide",
+    "title": "Coretsu \u2014 Company & Interview Field Guide",
     "description": "Evidence-labeled Coretsu research with a federal lobbying filings ledger, people and entities, government AI context, a policy-brief design case, role rehearsal, interview drills and locally saved notes.",
     "path": "experiments/coretsu-interview/",
     "category": "Education",
@@ -383,7 +364,7 @@
   },
   {
     "id": "vla-staff-roadmap",
-    "title": "VLA Staff Engineer — From Pixels to Reliable Robot Action",
+    "title": "VLA Staff Engineer \u2014 From Pixels to Reliable Robot Action",
     "description": "A 23,000-word, source-linked fieldbook built around the Nidus Staff ML Engineer, VLA Training role. Learn behavior cloning, multimodal and generative policies, robot data engineering, distributed training, evaluation, and on-robot debugging; then prove the skills through seven scoped portfolio builds with explicit simulation and hardware gates. Includes interactive memory, data-mixture, and evaluation-uncertainty labs.",
     "path": "experiments/vla-staff-roadmap/",
     "category": "Education",
@@ -402,7 +383,7 @@
   },
   {
     "id": "ai-eng-interview-textbook",
-    "title": "AI Engineering Interviews — A Choice, Reason, Trade-off Textbook",
+    "title": "AI Engineering Interviews \u2014 A Choice, Reason, Trade-off Textbook",
     "description": "Interactive interview-prep textbook with 25 original four-part model answers across RAG, agents, and evaluation; includes a RAG pipeline diagram, self-tests, flashcard-style answer reveals, practice timer, and local progress tracking. Question list transcribed from screenshots of a Bashiri Smith post (not independently verified).",
     "path": "experiments/ai-eng-interview-textbook/",
     "category": "Education",
@@ -417,7 +398,7 @@
   },
   {
     "id": "healthcare-system-textbook",
-    "title": "How the US Healthcare System Works — A Visual Textbook",
+    "title": "How the US Healthcare System Works \u2014 A Visual Textbook",
     "description": "A beginner friendly, source linked book about the US healthcare system: where care happens, who provides it, how insurance and government programs pay, how claims and EOBs work, denials and appeals, prescription drugs and PBMs, and public health. Eleven illustrated chapters include an insurance cost simulator, an interactive EOB decoder, a claim-journey stepper, a broken-arm worked example with exact, tested arithmetic, a linked glossary and clearly marked future topics.",
     "path": "experiments/healthcare-system-textbook/",
     "category": "Education",
@@ -435,7 +416,7 @@
   },
   {
     "id": "financial-markets-textbook",
-    "title": "How Financial Markets Work — A Visual Textbook",
+    "title": "How Financial Markets Work \u2014 A Visual Textbook",
     "description": "A beginner friendly, source linked book tracing claims, cash, collateral and risk through FX markets, central bank intervention, execution, settlement systems, fiat money and prime brokerage. Eleven illustrated chapters include worked balance sheets, interactive USD/KRW and leverage simulators, an Archegos case study, a linked glossary and clearly marked future topics.",
     "path": "experiments/financial-markets-textbook/",
     "category": "Education",
@@ -454,7 +435,7 @@
   },
   {
     "id": "finance-interview-textbook",
-    "title": "Finance Interview Textbook — Seven Career Tracks",
+    "title": "Finance Interview Textbook \u2014 Seven Career Tracks",
     "description": "An interactive finance interview textbook covering 70 topics across investment banking, private credit, private equity, hedge funds, sales & trading, equity research, and wealth management. Each section includes an original plain-English explanation, formulas and frameworks, checked worked arithmetic, interview model answers, self-checks, search, and saved progress.",
     "path": "experiments/finance-interview-textbook/",
     "category": "Education",
@@ -471,7 +452,7 @@
   },
   {
     "id": "agent-harness-textbook",
-    "title": "AI Agent Harnesses — A Systems Textbook",
+    "title": "AI Agent Harnesses \u2014 A Systems Textbook",
     "description": "An in-depth, source-linked textbook on AI agent harnesses: three perspectives (control allocation, feedback/observability, state/time) are tested and refined against current papers and major open/proprietary systems. Connects harness design to pretraining, SFT, preference optimization, RL/RLVR, evaluations, security, and systems. Includes interview drills, 48 annotated sources, an interactive reliability lab, and printable textbook.",
     "path": "experiments/agent-harness-textbook/",
     "category": "Education",
@@ -490,8 +471,8 @@
   },
   {
     "id": "vision-architecture-textbook",
-    "title": "Vision Models & ML Architecture — A Four-Lens Textbook",
-    "description": "A research-edition textbook on the current state of the art in vision models: why transformers, convolutional networks and state-space models are used, and when each is the wrong choice. Every claim is argued through four named perspectives — inductive bias, optimization, expressivity and systems. Covers the CNN/ViT data-scale crossover, soft and hybrid biases, reverse migration, rank collapse and registers, geometry and packing, self-supervised pre-training (DINOv3, SigLIP 2, Perception Encoder), the four-stage pipeline, RLVR and on-policy distillation, NaViT and variable resolution, FlashAttention and the roofline, mobile silicon, dense prediction (DETR to SAM 3), VLMs, video DiTs, and a four-lens reading of public research from Anthropic and Thinking Machines. Includes 100+ sourced references, a one-page mental model, forty interview questions, a printable TEXTBOOK.md, and an interactive roofline/attention/backbone lab.",
+    "title": "Vision Models & ML Architecture \u2014 A Four-Lens Textbook",
+    "description": "A research-edition textbook on the current state of the art in vision models: why transformers, convolutional networks and state-space models are used, and when each is the wrong choice. Every claim is argued through four named perspectives \u2014 inductive bias, optimization, expressivity and systems. Covers the CNN/ViT data-scale crossover, soft and hybrid biases, reverse migration, rank collapse and registers, geometry and packing, self-supervised pre-training (DINOv3, SigLIP 2, Perception Encoder), the four-stage pipeline, RLVR and on-policy distillation, NaViT and variable resolution, FlashAttention and the roofline, mobile silicon, dense prediction (DETR to SAM 3), VLMs, video DiTs, and a four-lens reading of public research from Anthropic and Thinking Machines. Includes 100+ sourced references, a one-page mental model, forty interview questions, a printable TEXTBOOK.md, and an interactive roofline/attention/backbone lab.",
     "path": "experiments/vision-architecture-textbook/",
     "category": "Education",
     "tags": [
@@ -512,7 +493,7 @@
   },
   {
     "id": "ai-systems-textbook",
-    "title": "Applied AI Systems — A Design and Operations Textbook",
+    "title": "Applied AI Systems \u2014 A Design and Operations Textbook",
     "description": "A deeply worked, source-linked AI engineering textbook expanding a 2026 agentic-engineering roadmap: models and inference, workflows, contracts and durable state, retrieval, tools, security, evaluation, operations, voice, eight hypothetical reference architectures, design drills, and an interactive tradeoff and capacity lab. Includes a printable TEXTBOOK.md.",
     "path": "experiments/ai-systems-textbook/",
     "category": "Education",
@@ -531,8 +512,8 @@
   },
   {
     "id": "private-markets-opto",
-    "title": "Private Markets & Opto — An Operator's Field Guide",
-    "description": "How private markets actually run: the major players first (pensions, sovereign funds, endowments, insurers, family offices, hedge funds, mega alternative managers, gatekeepers and infrastructure), then asset classes, fund mechanics and metrics with simulators — and a full Opto Investments brief covering its Build/Fundraise/Manage platform, verified-vs-unverified claims, engineering blog (bitemporal data, backfilling, internal Fund Admin tooling), operating leverage, recent developments, and the leadership team. Includes printable TEXTBOOK.md and a one-page brief.",
+    "title": "Private Markets & Opto \u2014 An Operator's Field Guide",
+    "description": "How private markets actually run: the major players first (pensions, sovereign funds, endowments, insurers, family offices, hedge funds, mega alternative managers, gatekeepers and infrastructure), then asset classes, fund mechanics and metrics with simulators \u2014 and a full Opto Investments brief covering its Build/Fundraise/Manage platform, verified-vs-unverified claims, engineering blog (bitemporal data, backfilling, internal Fund Admin tooling), operating leverage, recent developments, and the leadership team. Includes printable TEXTBOOK.md and a one-page brief.",
     "path": "experiments/private-markets-opto/",
     "category": "Education",
     "tags": [
@@ -551,7 +532,7 @@
   },
   {
     "id": "legal-ai-systems",
-    "title": "Inside Legal AI — Systems Design Field Guide",
+    "title": "Inside Legal AI \u2014 Systems Design Field Guide",
     "description": "An interactive, evidence-labeled systems-design field guide to Docusign IAM, EveOS, Harvey, CoCounsel Legal, and Legora aOS. Compare feature matrices, trace request flows, inspect rough architectures and data pipelines, and practice interview-ready redesigns with public claims separated from engineering reconstructions.",
     "path": "experiments/legal-ai-systems/",
     "category": "Education",
@@ -588,7 +569,7 @@
   },
   {
     "id": "fogline-books",
-    "title": "Run the Books: Fogline AI — Accounting Flight Simulator",
+    "title": "Run the Books: Fogline AI \u2014 Accounting Flight Simulator",
     "description": "Operate a fictional AI startup's books across 16 interactive demos: double-entry, ingestion & dedupe, reconciliation, deferred revenue, invoicing, consolidation, month-end close, safe agent execution, idempotent retries, automation policy, and reading business metrics critically.",
     "path": "experiments/fogline-books/",
     "category": "Education",
@@ -607,7 +588,7 @@
   {
     "id": "coagulation-lab",
     "title": "Inside the Coagulation Lab",
-    "description": "Interactive 11-bench tour of the listed panel: Vitamin D 25-Hydroxy (LC-MS/MS), Lupus Anticoagulant Reflex (PTT-LA/dRVVT), APS panel (aPTT/PT/INR/TT/hexagonal/aCL+β2GP1), Protein S antigen (total & free), Factor V Leiden PCR, Protein S functional, Antithrombin activity, Protein C antigen, Factor II activity, Protein C functional — plus the synthesis Interpretation Report. Generic educational content only, no personal data.",
+    "description": "Interactive 11-bench tour of the listed panel: Vitamin D 25-Hydroxy (LC-MS/MS), Lupus Anticoagulant Reflex (PTT-LA/dRVVT), APS panel (aPTT/PT/INR/TT/hexagonal/aCL+\u03b22GP1), Protein S antigen (total & free), Factor V Leiden PCR, Protein S functional, Antithrombin activity, Protein C antigen, Factor II activity, Protein C functional \u2014 plus the synthesis Interpretation Report. Generic educational content only, no personal data.",
     "path": "experiments/coagulation-lab/",
     "category": "Education",
     "tags": [
@@ -625,7 +606,7 @@
   {
     "id": "ald-pvd-lab",
     "title": "Thin Film Lab: ALD vs PVD",
-    "description": "Start from zero: why anyone deposits nanometer-thin films (chips, lenses, implants, crisp packets), then three interactive labs on ALD vs PVD — self-limiting reactions, trench conformality, and real growth curves.",
+    "description": "Start from zero: why anyone deposits nanometer-thin films (chips, lenses, implants, crisp packets), then three interactive labs on ALD vs PVD \u2014 self-limiting reactions, trench conformality, and real growth curves.",
     "path": "experiments/ald-pvd-lab/",
     "category": "Education",
     "tags": [
@@ -642,7 +623,7 @@
   {
     "id": "nobel-prize-explainer",
     "title": "Nobel Prize Explainer",
-    "description": "A friendly interactive gallery of the 2023–2025 Nobel Prizes, with approachable exhibits for understanding each breakthrough.",
+    "description": "A friendly interactive gallery of the 2023\u20132025 Nobel Prizes, with approachable exhibits for understanding each breakthrough.",
     "path": "experiments/nobel-prize-explainer/",
     "category": "Education",
     "tags": [
