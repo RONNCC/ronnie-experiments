@@ -1,5 +1,21 @@
 [
   {
+    "id": "fcm-build",
+    "title": "How to Build an FCM — A Hypothetical Prediction Market Walkthrough",
+    "description": "A ten scene interactive, educational walkthrough of the customer, regulatory, capital, segregation, clearing, margin, risk, compliance and technology layers behind a hypothetical Futures Commission Merchant serving a prediction market. Public CFTC and NFA sources only; original diagrams, a margin sandbox, customer funds vault and default waterfall.",
+    "path": "experiments/fcm-build/",
+    "category": "Education",
+    "tags": [
+      "FCM",
+      "Futures",
+      "Prediction Markets",
+      "CFTC",
+      "NFA",
+      "Interactive"
+    ],
+    "date": "2026-12-14"
+  },
+  {
     "id": "cosmopolitan-ape-explained",
     "title": "One File, Seven Loaders — How Cosmopolitan APE Works",
     "description": "A beginner-first visual textbook explaining Cosmopolitan Libc APE (Actually Portable Executable) from the first byte up, for Python programmers: what running a program means, ELF magic, the Windows PE/DOS MZ stub, the APE polyglot header, assimilation, syscalls and libc dialects, the ZIP tail, and the release-0.1 build recipe flag by flag. Ten chapters with original SVG figures, six interactive labs in pure logic.mjs (format identifier, polyglot byte viewer, syscall dialect, assimilation stepper, ZIP scanner, build-flag explainer), a linked glossary, and printable TEXTBOOK.md. Anchored on Cosmopolitan 0.1 (29 Jan 2021); later-version facts labelled.",
