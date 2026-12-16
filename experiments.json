@@ -19,7 +19,7 @@
   {
     "id": "fcm-build",
     "title": "How to Build an FCM — A Hypothetical Prediction Market Walkthrough",
-    "description": "A ten scene interactive, educational walkthrough of the customer, regulatory, capital, segregation, clearing, margin, risk, compliance and technology layers behind a hypothetical Futures Commission Merchant serving a prediction market. Public CFTC and NFA sources only; original diagrams, a margin sandbox, customer funds vault and default waterfall.",
+    "description": "A three-lesson interactive, educational walkthrough of the customer, regulatory, capital, segregation, clearing, margin, risk, compliance and technology layers behind a hypothetical Futures Commission Merchant serving a prediction market. Lesson 1: ten scenes on the FCM stack. Lesson 2: nine client scenarios plus an answer framework. Lesson 3: fourteen rule-map scenes pairing each scenario with the exact CFTC/NFA/FinCEN clause, the operative requirement, and what the rule does NOT say. Public CFTC, NFA and FinCEN sources only; original diagrams.",
     "path": "experiments/fcm-build/",
     "category": "Education",
     "tags": [
