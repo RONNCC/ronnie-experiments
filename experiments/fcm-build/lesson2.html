@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f1e9">
-  <meta name="description" content="Ten practice client scenarios for a hypothetical Futures Commission Merchant: deposits, weekend gaps, segregation shortfalls, omnibus accounts, give-ups, concentration, margin calls, error trades and outages. Public sources only.">
+  <meta name="description" content="Nine hypothetical Futures Commission Merchant client cases plus a final answer framework, grounded in public rules and sources.">
   <title>FCM Client Scenarios — Ronnie's Experiments</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
     <a class="wordmark" href="../../" aria-label="Ronnie's Experiments home"><span class="mark">R</span><span>FIELD NOTES <i>/</i> MARKET STRUCTURE</span></a>
-    <div class="top-meta"><span class="public-tag"><span></span> PUBLIC SOURCES ONLY</span><span class="read-time">10 SCENARIOS&nbsp; · &nbsp;18 MIN</span></div>
+    <div class="top-meta"><span class="public-tag"><span></span> PUBLIC SOURCES ONLY</span><span class="read-time">9 CASES + FRAMEWORK&nbsp; · &nbsp;18 MIN</span></div>
   </header>
   <nav class="lesson-tabs" aria-label="Lessons in this experiment">
     <a class="lesson-tab" href="./"><b>01</b> THE BUILD</a>
@@ -23,11 +23,11 @@
       <div class="intro-copy">
         <p class="eyebrow">A HYPOTHETICAL ENGINEERING WALKTHROUGH <span>№ 07 · LESSON 02</span></p>
         <h1 id="main-title">Client Scenarios,<br><em>the hard cases</em></h1>
-        <p class="dek">Ten situations a hypothetical FCM actually meets: deposits that want to trade now, weekend gaps, shortfalls, whales, error trades and outages, plus the follow-ups a sharp interviewer asks next.</p>
+        <p class="dek">Nine invented client cases test funding, segregation, account structures, execution, margin and outages. A separate final framework turns each case into an actionable drill.</p>
         <div class="learn-row"><span class="learn-label">YOU'LL PRACTICE</span><div class="learn-chips"><span>Trace the money</span><span>Name the control</span><span>Answer the follow-up</span></div></div>
       </div>
       <div class="intro-art" aria-hidden="true">
-        <div class="art-caption">A CLIENT CALL, IN MOTION <span>01—10</span></div>
+        <div class="art-caption">A CLIENT CALL, IN MOTION <span>01—09 + F</span></div>
         <svg viewBox="0 0 560 260" role="img">
           <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c56037"/></marker></defs>
           <path class="flow-line" d="M70 128 H205 M355 128 H490" marker-end="url(#arrow)"/>
@@ -43,24 +43,24 @@
 
     <div class="lesson-frame">
       <aside class="lesson-rail" id="lessonRail">
-        <div class="rail-head"><div><span class="eyebrow">YOUR ROUTE</span><h2>The scenarios</h2></div><button class="rail-toggle" id="railToggle" aria-label="Collapse lesson sidebar" title="Collapse sidebar"><span>‹</span></button></div>
+        <div class="rail-head"><div><span class="eyebrow">YOUR ROUTE</span><h2>Cases + framework</h2></div><button class="rail-toggle" id="railToggle" aria-label="Collapse lesson sidebar" title="Collapse sidebar"><span>‹</span></button></div>
         <ol class="step-list" id="stepList"></ol>
         <div class="rail-progress"><span id="railProgressFill"></span></div>
-        <p class="rail-note">Practice scenarios built from public rules and market structure. Not a prediction of any specific conversation.</p>
+        <p class="rail-note">Nine hypothetical client cases, followed by one separate answer framework. Public rules and market structure only.</p>
       </aside>
 
       <article class="lesson" aria-live="polite">
-        <div class="lesson-head"><div class="kicker"><span id="sceneNo">01</span><span class="kicker-rule"></span><span id="sceneSection">MONEY IN</span></div><div class="step-count" id="stepCount">SCENARIO 1 / 10</div></div>
+        <div class="lesson-head"><div class="kicker"><span id="sceneNo">01</span><span class="kicker-rule"></span><span id="sceneSection">FUNDING &amp; WITHDRAWALS</span></div><div class="step-count" id="stepCount">CLIENT CASE 1 / 9</div></div>
         <div class="lesson-grid">
           <div class="narrative">
-            <h2 id="sceneTitle">The deposit that wants to trade now</h2>
+            <h2 id="sceneTitle">The deposit that wants to trade—and withdraw</h2>
             <p class="lead" id="sceneLead"></p>
             <div id="sceneBody" class="scene-body"></div>
             <div class="scene-interaction" id="interaction"></div>
             <details class="sources"><summary>Public sources &amp; notes</summary><ul id="sourceList"></ul></details>
           </div>
           <div class="stage-wrap">
-            <div class="stage-top"><span id="stageLabel">DEPOSIT CLOCK</span><button class="replay" id="replayBtn" title="Replay animation (R)">↻ <span>REPLAY</span></button></div>
+            <div class="stage-top"><span id="stageLabel">FUNDING STATUS</span><button class="replay" id="replayBtn" title="Replay animation (R)">↻ <span>REPLAY</span></button></div>
             <div class="stage" id="stage" aria-label="Illustration"></div>
             <div class="stage-caption" id="stageCaption"></div>
           </div>
@@ -69,7 +69,7 @@
       </article>
     </div>
 
-    <section class="disclaimer"><span class="disclaimer-mark">i</span><p><strong>Hypothetical and educational.</strong> These are invented client situations for an imagined FCM, reasoned from publicly available U.S. rules and public materials. They are practice scenarios, not a prediction of any specific interview or conversation, and they do not describe the operations of Polymarket or any other company. Not legal, investment, or compliance advice; actual obligations depend on the entity, products, registrations, and current law.</p><a href="#sources-note">READ THE SOURCES ↓</a></section>
+    <section class="disclaimer"><span class="disclaimer-mark">i</span><p><strong>Hypothetical and educational.</strong> These are invented situations for an imagined FCM, reasoned from public U.S. rules and materials. They do not describe any specific company or its operations. Not legal, investment, or compliance advice; actual obligations depend on the entity, products, registrations, agreements, venue rules, and current law.</p><a href="#sources-note">READ THE SOURCES ↓</a></section>
     <footer id="sources-note"><span>FIELD NOTE 07 · LESSON 02 <i>/</i> UPDATED DECEMBER 2026</span><span>PUBLIC RULES · INVENTED CLIENTS · NO COMPANY INSIDER INFORMATION</span></footer>
   </main>
   <script src="data2.js"></script>
