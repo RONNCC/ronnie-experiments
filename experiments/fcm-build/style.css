@@ -9,3 +9,23 @@
 @media(max-width:390px){.shell{padding:0 14px}.wordmark{font-size:8px}.public-tag{font-size:8px}h1{font-size:48px}.stage{height:200px}.step-count{font-size:9px}.key-hint{max-width:125px}.nav-buttons button{padding:0 7px}.back-btn span{display:none}}
 body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Lesson tabs + scenario reveals (lesson 2) */
+.lesson-tabs{display:flex;gap:6px;padding:10px 4.5vw;border-bottom:1px solid var(--line)}
+.lesson-tab{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:10px var(--mono);letter-spacing:.08em;color:#6f6e66;padding:7px 12px;border:1px solid transparent;border-radius:2px;transition:border-color .2s,color .2s}
+.lesson-tab b{color:var(--orange);font-weight:400}
+.lesson-tab:hover{border-color:#cfccc0;color:var(--ink)}
+.lesson-tab.is-active{border-color:var(--ink);color:var(--ink);background:#e9e7de}
+.tab-flag{font-size:8px;letter-spacing:.1em;color:#f8f6ef;background:var(--orange);padding:2px 5px;border-radius:2px}
+.scenario-reveal{display:grid;gap:8px}
+.reveal-btn{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid #c9c6bb;background:transparent;padding:10px 12px;font:10px var(--mono);letter-spacing:.08em;color:#4c4d47;cursor:pointer;border-radius:2px;transition:background .2s,border-color .2s}
+.reveal-btn:hover{background:#e6e3d9}
+.reveal-btn[aria-expanded="true"]{border-color:var(--orange);color:var(--ink)}
+.reveal-btn .rb-mark{color:var(--orange);font-size:12px}
+.reveal-panel{display:none;border:1px solid #d6d4ca;border-top:0;background:var(--white);padding:6px 12px 10px;margin-top:-8px}
+.reveal-panel.open{display:block}
+.reveal-panel ul{list-style:none;margin:6px 0 0;padding:0}
+.reveal-panel li{font-size:11px;line-height:1.55;color:#5c5b54;padding:7px 0 7px 16px;border-top:1px solid #e4e1d7;position:relative}
+.reveal-panel li:first-child{border-top:0}
+.reveal-panel li:before{content:'→';position:absolute;left:0;color:var(--orange);font-size:10px}
+.reveal-panel.rp-follow li:before{content:'?';font-weight:700}
+@media(max-width:740px){.lesson-tabs{padding:10px 19px;overflow-x:auto}}
