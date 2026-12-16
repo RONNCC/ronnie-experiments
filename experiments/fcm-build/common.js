@@ -19,13 +19,13 @@ function step(direction) {
   const total = document.querySelectorAll('#stepList button').length;
   const wrap = current === total - 1 && direction > 0;
   show(wrap ? 0 : current + direction);
-  const heading = document.querySelector('#sceneTitle');
-  if (heading.getAttribute('tabindex') === '-1') heading.focus({ preventScroll: true });
 }
 
 document.querySelector('#railToggle').onclick = () => {
   const collapsed = document.querySelector('.shell').classList.toggle('rail-collapsed');
-  document.querySelector('#railToggle').setAttribute('aria-label', collapsed ? 'Expand lesson sidebar' : 'Collapse lesson sidebar');
+  const toggle = document.querySelector('#railToggle');
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.setAttribute('aria-label', collapsed ? 'Expand lesson sidebar' : 'Collapse lesson sidebar');
 };
 
 const isTypingTarget = element => element.isContentEditable

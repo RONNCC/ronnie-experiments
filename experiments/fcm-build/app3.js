@@ -16,17 +16,17 @@ function buildList() {
 
 function citationCards(rules) {
   return `<section class="cite-block" aria-label="Citation cards">
-    <p class="cite-title">CITATION CARDS</p>
-    ${rules.map(rule => `<article class="cite-card">
-      <header class="cite-head"><span>${escapeHTML(rule.cite)}</span><span class="cite-sub">${escapeHTML(rule.sub)}</span></header>
+    <h3 class="cite-title">CITATION CARDS</h3>
+    ${rules.map((rule, index) => `<article class="cite-card" aria-labelledby="cite-${index}">
+      <header class="cite-head"><h4 id="cite-${index}">${escapeHTML(rule.cite)}</h4><span class="cite-sub">${escapeHTML(rule.sub)}</span></header>
       <p class="cite-text">${escapeHTML(rule.text)}</p>
       <p class="cite-no"><b>WHAT IT DOES NOT SAY</b>${escapeHTML(rule.misstatement)}</p>
-      <a class="cite-link" href="${escapeHTML(safeURL(rule.url))}" target="_blank" rel="noopener noreferrer">READ THE RULE ↗</a>
+      <a class="cite-link" href="${escapeHTML(safeURL(rule.url))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(`Read ${rule.cite} at eCFR`)}">READ THE RULE ↗</a>
     </article>`).join('')}
   </section>`;
 }
 
-function show(index) {
+function show(index, moveFocus = true) {
   current = Math.max(0, Math.min(sceneTotal - 1, index));
   const scene = ruleScenes[current];
 
@@ -38,7 +38,7 @@ function show(index) {
   $('#sceneLead').textContent = scene.lead;
   $('#sceneBody').innerHTML = scene.body;
   $('#stageLabel').textContent = scene.stage;
-  $('#stage').setAttribute('aria-label', scene.stage);
+  $('#stage').setAttribute('aria-label', `${scene.stage}: ${scene.caption}`);
   $('#stageCaption').textContent = scene.caption;
   srcList(scene.sources);
   $('#backBtn').disabled = current === 0;
@@ -57,7 +57,8 @@ function show(index) {
   $('#interaction').innerHTML = '';
   drawStage();
   makeInteraction();
-  if (!$('#stepList').contains(document.activeElement)) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!$('#stepList').contains(document.activeElement)) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (moveFocus) $('#sceneTitle').focus({ preventScroll: true });
 }
 
 // Unique marker id per render, so several SVGs on a page cannot collide.
@@ -101,8 +102,8 @@ function makeInteraction() {
 
   $('#interaction').innerHTML = `${citationCards(scene.rules || [])}
     <div class="scenario-reveal">
-      ${comps.length ? `<button class="reveal-btn" data-panel="comp" aria-expanded="false"><span>COMPLICATIONS &amp; EDGE CASES</span><span class="rb-mark">＋</span></button>${compPanel}` : ''}
-      ${follow.length ? `<button class="reveal-btn" data-panel="follow" aria-expanded="false"><span>FOLLOW-UP QUESTIONS</span><span class="rb-mark">＋</span></button>${followPanel}` : ''}
+      ${comps.length ? `<button class="reveal-btn" data-panel="comp" aria-expanded="false" aria-controls="panel-comp"><span>COMPLICATIONS &amp; EDGE CASES</span><span class="rb-mark">＋</span></button>${compPanel}` : ''}
+      ${follow.length ? `<button class="reveal-btn" data-panel="follow" aria-expanded="false" aria-controls="panel-follow"><span>FOLLOW-UP QUESTIONS</span><span class="rb-mark">＋</span></button>${followPanel}` : ''}
     </div>`;
 
   $('#interaction').querySelectorAll('.reveal-btn').forEach(button => {
@@ -121,4 +122,4 @@ $('#nextBtn').onclick = () => step(1);
 $('#replayBtn').onclick = drawStage;
 
 buildList();
-show(0);
+show(0, false);

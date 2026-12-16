@@ -40,6 +40,7 @@ function show(index) {
 
   $('#sceneNo').textContent = isFramework ? 'F' : String(current + 1).padStart(2, '0');
   $('#sceneSection').textContent = lesson.section;
+  $('#sceneStatus').textContent = `${isFramework ? 'FINAL ANSWER FRAMEWORK' : `CLIENT CASE ${current + 1} / ${caseCount}`}: ${lesson.title}`;
   $('#stepCount').textContent = isFramework
     ? 'FINAL ANSWER FRAMEWORK · NOT A CASE'
     : `CLIENT CASE ${current + 1} / ${caseCount}`;

@@ -5,7 +5,7 @@ const ruleScenes = [
     lead: 'A settled deposit can be tradable before it is withdrawable; settlement, ledger credit, tradable power and withdrawable cash are four separate states.',
     body: `
       <p>Section 1.20 is about where customer money sits and how it is named. Bank deposits must be <em>immediately available for withdrawal upon demand</em>, and customer funds must be held under an account name that identifies them as customer funds. That is a duty about the firm’s custody, not a promise to the client about the client’s own withdrawal.</p>
-      <p>Section 1.33 governs what the client is told: a monthly statement with positions, unrealized P&amp;L, funds, charges and credits, and transaction confirmations no later than the next business day. Section 1.23(b) governs what the firm may take out: no non-customer withdrawal unless the prior close’s daily segregation calculation was prepared, and never more than the actual residual interest as adjusted for later events.</p>
+      <p>Section 1.33 governs what the client is told: a monthly statement with positions, unrealized P&amp;L, funds, charges and credits, and transaction confirmations no later than the next business day. Section 1.23(b) governs what the firm may take out: no non-customer withdrawal unless the prior close’s daily segregation calculation was prepared, and never more than the actual residual interest (the FCM’s own money left in the segregated customer account, not customer funds) as adjusted for later events.</p>
       <p>Show four statuses explicitly: rail submitted or settled; credited to the client ledger; tradable under a written funding policy; withdrawable after the firm’s release checks.</p>
       <p>Return and warranty-claim rights for an ACH entry are Nacha and customer-agreement questions, not §§ 1.20, 1.23 or 1.33. Identify the entry and the account type before stating any period.</p>
       <p>Assume a $1,000 deposit has settled. Policy allows $600 to trade and $0 to withdraw until release checks pass. The $600 is a firm credit policy, not a rule number.</p>
@@ -57,16 +57,16 @@ const ruleScenes = [
     title: 'Residual interest: whose money covers the undermargined gap',
     lead: 'When customer obligations exceed customer funds, the firm’s own residual interest must cover the gap before the deadline.',
     body: `
-      <p>Section 1.22 is a use restriction: customer funds may not purchase, margin or settle another person’s trades or secure their credit. By each business day’s close the FCM computes undermargined amounts using DCO clearing initial margin at the daily settlement that completes the next business day, less debit balances counted under § 1.20(i)(4), and less payments received from undermargined customers since the prior close.</p>
+      <p>Section 1.22 is a use restriction: customer funds may not purchase, margin or settle another person’s trades or secure their credit. By each business day’s close the FCM computes undermargined amounts (a customer lacks funds for required margin) using DCO (clearinghouse) clearing initial margin (margin the clearinghouse requires) at the daily settlement that completes the next business day, less debit balances counted under § 1.20(i)(4), and less payments received from undermargined customers since the prior close.</p>
       <p>The deadline in § 1.22(c)(5) is tied to that settlement, subject to a phase-in. Do not treat one clock time as the permanent rule.</p>
-      <p>A withdrawal on top of a thin residual interest is its own event: § 1.23(d) adds a 25% gate, written pre-approval, and immediate written notice to the Commission and DSRO.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a computed undermargined amount of $2.0 million and residual interest of $2.4 million leave $0.4 million of modeled headroom. The 25% gate on that $2.4 million residual is $0.6 million, so a $0.5 million request stays under the gate, but it would leave $1.9 million of residual, below the $2.0 million undermargined amount.</p>
+      <p>A withdrawal on top of a thin residual interest is its own event: § 1.23(d) adds a 25% gate, written pre-approval, and immediate written notice to the Commission and DSRO (the FCM’s front-line regulator).</p>
+      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a computed undermargined amount of $2.0 million and residual interest of $2.4 million leave $0.4 million of modeled headroom. The 25% gate on that $2.4 million residual is $0.6 million, so a $0.5 million request stays under the gate, but it would leave $1.9 million of residual, below the $2.0 million undermargined amount. Passing the gate does not authorize dropping below the § 1.22 minimum: before the deadline the firm must still hold at least the undermargined amount.</p>
     `,
     rules: [
       {
         cite: '17 CFR § 1.22',
         sub: '(a), (b), (c)(1)–(4)',
-        text: 'Customer funds may carry only DCM-traded futures and options and may not secure another person’s credit. By each business day’s close, compute the undermargined amount with DCO clearing initial margin at the next business day’s settlement; before the deadline, hold residual interest at least equal to it.',
+        text: 'Customer funds may carry only DCM-traded (exchange-traded) futures and options and may not secure another person’s credit. By each business day’s close, compute the undermargined amount with DCO clearing initial margin at the next business day’s settlement; before the deadline, hold residual interest at least equal to it.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.22',
         misstatement: 'That § 1.22 makes the customer fund the shortfall. The FCM’s residual interest, its own money, must cover it.'
       },
@@ -126,14 +126,14 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.20(i)',
         sub: '(i)(4)',
-        text: 'The requirement is the sum of each customer’s net liquidating equity, and it applies at all times. Debit balances not secured by readily marketable securities must be added back, with SEC Rule 15c3-1(c)(2)(vi) haircuts.',
+        text: 'The requirement is the sum of each customer’s net liquidating equity (account value if positions were closed at current prices), and it applies at all times. Debit balances not secured by readily marketable securities must be added back, with SEC Rule 15c3-1(c)(2)(vi) haircuts.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.20',
         misstatement: 'That one customer’s net deficit may simply be netted against another customer’s surplus. Only secured debits may be offset, and only against that customer’s securities.'
       },
       {
         cite: '17 CFR § 1.32',
         sub: '(a), (c), (d), (e), (f), (j)',
-        text: 'Compute currency by currency as of each business day’s close: funds on deposit, amount required, residual interest. Document it on the Form 1-FR-FCM statement of segregation requirements and submit it to the Commission and DSRO by noon the following business day. The monthly depository listing, as of the 15th or the first business day after and as of the last business day, is due by 11:59 p.m. the next business day.',
+        text: 'Compute currency by currency as of each business day’s close: funds on deposit, amount required, residual interest. Document it on the Form 1-FR-FCM (the daily segregation computation form) statement of segregation requirements and submit it to the Commission and DSRO by noon the following business day. The monthly depository listing, as of the 15th or the first business day after and as of the last business day, is due by 11:59 p.m. the next business day.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.32',
         misstatement: 'That the daily statement is due at the close of business. It is computed at the close and filed by noon the next business day, and filing does not replace the at-all-times duty in (c).'
       },
@@ -229,9 +229,10 @@ const ruleScenes = [
   {
     section: 'SEGREGATION SHORTFALL',
     title: 'Segregation shortfall: notice now, deposit now',
-    lead: 'A known shortfall starts notice at once. Section 1.12(h) notice is immediate on knowledge, for Cleared Swaps funds too. The deposit clock depends on the ledger: a § 1.22 futures shortfall is funded immediately under § 1.23(a)(2); a targeted residual shortfall under § 1.23(e) is funded by next close.',
+    lead: 'A known shortfall starts notice at once. Section 1.12(h) notice is immediate on knowledge, for Cleared Swaps funds (derivatives the clearinghouse has accepted and stands behind) too. The deposit clock depends on the ledger: a § 1.22 futures shortfall is funded immediately under § 1.23(a)(2); a targeted residual shortfall under § 1.23(e) is funded by next close.',
     body: `
-      <p>Section 1.12(h) covers funds on deposit for DCM customers, Cleared Swaps customers under Part 22, and Part 30 secured amounts. The word is <em>immediately</em>. The 24-hour clock belongs to the capital notices in § 1.12(b), (d), (l) and (m), not to (h).</p>
+      <p>Three ledgers are tested separately and never netted: domestic futures (§ 1.20), cleared swaps (Part 22), and the foreign futures secured amount (Part 30).</p>
+      <p>Section 1.12(h) covers funds on deposit for DCM customers, Cleared Swaps customers under Part 22, and Part 30 secured amounts (the sum owed to foreign futures and options customers, held in secured accounts, not a 110% buffer). The word is <em>immediately</em>. The 24-hour clock belongs to the capital notices in § 1.12(b), (d), (l) and (m), not to (h).</p>
       <p>Section 1.23(a)(2) supplies the money for futures customer funds: on discovering insufficient segregated funds, the FCM must immediately deposit enough. A filled-in notice with an unfunded shortfall is not compliance.</p>
       <p>At 10:00 a reconciliation shows a $250,000 shortfall in the Cleared Swaps ledger against required funds. That is a Part 22 segregation shortfall, under §§ 22.2(f) and 22.3, so notice goes out immediately under § 1.12(h). Do not cite § 1.22 or § 1.23(a)(2) for that ledger: they govern futures customer funds.</p>
     `,
@@ -285,21 +286,21 @@ const ruleScenes = [
         cite: '17 CFR § 22.2',
         sub: '(a), (b), (d)(1)–(3), (f)(4)–(6), (g)',
         text: 'Treat and deal with cleared swaps and collateral as belonging to Cleared Swaps Customers; segregate in an FCM physical location or a Cleared Swaps Customer Account at a permitted depository; do not commingle with firm funds or futures funds absent a rule or order; no lien. Maintain an amount equal to the sum of credit and debit balances at all times.',
-        url: 'https://www.ecfr.gov/current/title-17/section-22.2',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.2',
         misstatement: 'That segregation makes the funds bankruptcy-proof. It is a segregation and accounting duty with a residual interest mechanism, not insurance against loss.'
       },
       {
         cite: '17 CFR § 22.2(f)',
         sub: '(f)(5), (f)(6), (g)(2)–(3), (g)(9)',
         text: 'Compute currency by currency daily on Form 1-FR-FCM and file with the Commission and DSRO by noon the following business day; file the depository list by 11:59 p.m. the next business day.',
-        url: 'https://www.ecfr.gov/current/title-17/section-22.2',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.2',
         misstatement: 'That debit balances can be netted freely. A debit balance must be added back unless secured by readily marketable securities with a security interest and written liquidation authority.'
       },
       {
         cite: '17 CFR § 22.15',
         sub: '(22.15)',
         text: 'The DCO and collecting FCM must treat collateral required for each customer’s portfolio as belonging to that Cleared Swaps Customer, and it may not be used to margin, guarantee or secure the obligations of the FCM or any other customer.',
-        url: 'https://www.ecfr.gov/current/title-17/section-22.15',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.15',
         misstatement: 'That the rule is literally called LSOC, or that it prevents the DCO from liquidating the portfolio on default.'
       }
     ],
@@ -316,11 +317,11 @@ const ruleScenes = [
     ],
     sources: [
       ['17 CFR § 22.2, cleared swaps customer collateral segregation',
-        'https://www.ecfr.gov/current/title-17/section-22.2'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.2'],
       ['17 CFR § 22.15, treatment of cleared swaps customer collateral',
-        'https://www.ecfr.gov/current/title-17/section-22.15'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.15'],
       ['17 CFR § 22.1, definitions',
-        'https://www.ecfr.gov/current/title-17/section-22.1']
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-22/section-22.1']
     ],
     stage: 'CLEARED SWAPS',
     flow: ['RECEIVE', 'SEGREGATE', 'ATTRIBUTE']
@@ -398,7 +399,7 @@ const ruleScenes = [
         cite: '17 CFR § 1.73(a)',
         sub: '(a)(1)–(8)',
         text: 'A clearing-member FCM must set risk-based limits per proprietary and customer account, screen orders, monitor intraday and overnight, stress test at least weekly, evaluate margin ability weekly, evaluate orderly liquidation quarterly, test credit lines yearly, and keep written procedures and records.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.73',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.73',
         misstatement: 'That it applies to every FCM. It covers FCMs that are clearing members, plus separate-account FCMs under (c).'
       }
     ],
@@ -419,7 +420,7 @@ const ruleScenes = [
       ['17 CFR § 1.31, retention of records',
         'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.31'],
       ['17 CFR § 1.73, clearing FCM risk management',
-        'https://www.ecfr.gov/current/title-17/section-1.73']
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.73']
     ],
     stage: 'ALLOCATION',
     flow: ['ORDER', 'ALLOCATE', 'RETAIN']
@@ -427,7 +428,7 @@ const ruleScenes = [
   {
     section: 'GIVE-UPS',
     title: 'Give-ups: the clearing firm sets the limits',
-    lead: 'On a give-up, the clearing FCM sets the customer’s risk-based limits and must agree in advance that the executing firm screens to them.',
+    lead: 'On a give-up (a trade executed by one FCM and passed to another carrying or clearing FCM), the clearing FCM sets the customer’s risk-based limits and must agree in advance that the executing firm screens to them.',
     body: `
       <p>Section 1.73(a)(2)(iv) puts the limit ownership on the clearing FCM, not the executing firm, and requires an agreement in advance plus controls verifying compliance. That is a written-contract and a monitoring duty, not a courtesy between desks.</p>
       <p>Part 38 and Part 39 set the venue and clearing house context. Give-up mechanics differ by market and clearing organization, so read the specific rulebook; the detailed procedure is not covered here.</p>
@@ -439,7 +440,7 @@ const ruleScenes = [
         cite: '17 CFR § 1.73(a)(2)(iv)',
         sub: '(a)(2)(iv)(A)–(B)',
         text: 'On a give-up, the clearing FCM must establish risk-based limits for the customer and enter into an agreement in advance with the executing firm that requires the executing firm to screen orders for compliance with those limits; the clearing FCM must keep controls verifying compliance.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.73',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.73',
         misstatement: 'That the executing firm sets the limits. The clearing FCM sets them, by prior agreement.'
       },
       {
@@ -470,7 +471,7 @@ const ruleScenes = [
     ],
     sources: [
       ['17 CFR § 1.73, clearing FCM risk management',
-        'https://www.ecfr.gov/current/title-17/section-1.73'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.73'],
       ['17 CFR Part 38, designated contract markets',
         'https://www.ecfr.gov/current/title-17/chapter-I/part-38'],
       ['17 CFR Part 39, derivatives clearing organizations',
@@ -486,7 +487,7 @@ const ruleScenes = [
     body: `
       <p>Part 17 contains the large-trader reporting rules. Reportable levels are product-specific: before you state a number, quote it from the current Part 17 text and the exchange notice.</p>
       <p>Section 1.73 asks the clearing FCM to stress test at least weekly and to monitor intraday and overnight. Concentration is a risk-limit input, not only a report. Section 1.20(i) then asks whether a debit balance is secured by readily marketable securities, and applies SEC haircuts if it is.</p>
-      <p>Assume one account holds 60% of a book’s open interest. The reporting question, the limit question, and the debit-balance question each get a separate answer.</p>
+      <p>Assume one account holds 60% of the open interest (total outstanding contracts) the FCM carries in one product; the 60% is measured against the contracts carried at that FCM, not the market-wide total. The reporting question, the limit question, and the debit-balance question each get a separate answer.</p>
     `,
     rules: [
       {
@@ -519,7 +520,7 @@ const ruleScenes = [
       ['17 CFR Part 17, reports by traders',
         'https://www.ecfr.gov/current/title-17/chapter-I/part-17'],
       ['17 CFR § 1.73, clearing FCM risk management',
-        'https://www.ecfr.gov/current/title-17/section-1.73'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.73'],
       ['17 CFR § 1.20, customer funds coverage and secured debits',
         'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.20']
     ],
@@ -532,6 +533,7 @@ const ruleScenes = [
     lead: 'An undermargined customer and a capital shortfall look alike on a dashboard but run on different rules and different notice clocks.',
     body: `
       <p>Section 1.17 is a “greatest of” test. The $1,000,000 figure is a floor, not the requirement, and if the FCM is also a swap dealer the floor is $20,000,000. The risk-based component is 8% of the total risk margin requirement for positions carried in customer and noncustomer accounts, plus 2% of uncleared swap margin for a swap dealer.</p>
+      <p>A margin call demands that the customer add funds; a capital shortfall is the FCM’s own § 1.17 capital below its minimum: different obligor, different rule.</p>
       <p>Notice clocks differ. Section 1.12(a) is immediate on knowing of a capital shortfall; § 1.12(b) is an early warning within 24 hours. NFA Financial Requirements Section 1 imposes its own parallel minimum.</p>
       <p>Assume adjusted net capital is $1.2 million, the dollar floor is satisfied, and the risk-based amount is $1.5 million. The greatest-of test gives $1.5 million, so the firm is short, even though it is above $1 million.</p>
     `,
@@ -540,21 +542,21 @@ const ruleScenes = [
         cite: '17 CFR § 1.17(a)(1)(i)(A)',
         sub: '(a)(1)(i)(A)–(D)',
         text: 'Keep adjusted net capital at or above the greatest of $1,000,000, or $20,000,000 if also a swap dealer, or the risk-based amount, or the NFA amount, or the SEC 15c3-1(a) amount for a broker-dealer.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.17',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.17',
         misstatement: 'That $1 million is the whole requirement. It is a floor inside a greatest-of test.'
       },
       {
         cite: '17 CFR § 1.12(a)',
         sub: '(a)(1)–(2), (n)',
         text: 'On knowing or having reason to know that adjusted net capital is below § 1.17 or any applicable SRO or SEC minimum, give notice immediately and provide documentation of the capital condition.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.12',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12',
         misstatement: 'That notice is due within 24 hours. This one is immediate.'
       },
       {
         cite: '17 CFR § 1.12(b)',
         sub: '(b)(1)–(5)',
         text: 'Early warning: notice as soon as possible and no later than 24 hours if capital is below the greatest of 150% of the dollar minimum, 110% of the risk-based amount, 150% of the RFA amount (110% where the RFA amount is margin-based and at least the CFTC margin-based amount), SEC 17a-11(b), or SEC 18a-8(b).',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.12',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12',
         misstatement: 'That early warning is a fixed dollar figure. It is a percentage of each component.'
       },
       {
@@ -578,9 +580,9 @@ const ruleScenes = [
     ],
     sources: [
       ['17 CFR § 1.17, minimum financial requirements for FCMs',
-        'https://www.ecfr.gov/current/title-17/section-1.17'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.17'],
       ['17 CFR § 1.12, notices of capital and segregation deficiencies',
-        'https://www.ecfr.gov/current/title-17/section-1.12'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12'],
       ['NFA Financial Requirements, Section 1',
         'https://www.nfa.futures.org/rulebooksql/rules.aspx?Section=7']
     ],
@@ -595,6 +597,7 @@ const ruleScenes = [
       <p>31 CFR 1026.210 requires a written program with five elements: policies and controls, independent testing, a designated person, training, and risk-based ongoing CDD. 1026.220 is the CIP: collect name, date of birth for individuals, address and identification number, and verify within a reasonable time before or after opening.</p>
       <p>1010.230 sits inside the CDD element: identify and verify beneficial owners of legal entities, each 25% owner plus one control person. 1026.320 is the SAR rule: at least $5,000, 30 calendar days from initial detection, up to 60 if no suspect is identified, five-year retention, and confidentiality.</p>
       <p>NFA Compliance Rule 2-9(c) makes the written program a membership requirement too, and NFA Compliance Rule 2-30 requires customer information and risk disclosure for individuals and non-ECPs. A SAR is confidential: do not tell the customer.</p>
+      <p>This text describes rules only: whether specific transfers must be filed is a compliance or counsel decision on the full facts.</p>
       <p>Assume a cluster of transfers totals $4,900. The total alone does not decide the SAR duty: name the transaction, the person involved, and the suspected predicate, then apply the $5,000 test to that described activity.</p>
     `,
     rules: [
@@ -758,7 +761,7 @@ const ruleScenes = [
     sources: [
       ['17 CFR § 1.20, customer funds coverage', 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.20'],
       ['17 CFR § 1.12, notices', 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12'],
-      ['17 CFR § 1.17, minimum capital', 'https://www.ecfr.gov/current/title-17/section-1.17']
+      ['17 CFR § 1.17, minimum capital', 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.17']
     ],
     stage: 'CITE → PARAPHRASE → LIMIT → APPLY',
     flow: ['CITE', 'LIMIT', 'APPLY']

@@ -90,7 +90,7 @@ const clientCases = [
   {
     section: 'SEGREGATION',
     title: 'The shortfall',
-    lead: 'A domestic-futures segregation calculation appears $400,000 short. Treat the deficiency and the reconciliation break as parallel workstreams—not alternatives.',
+    lead: 'A domestic-futures segregation calculation appears $50,000 short. Treat the deficiency and the reconciliation break as parallel workstreams—not alternatives.',
     body: `
       <p>Under § 1.12(h), when an FCM knows or should know that the funds held in a covered segregated or secured-amount account are below the amount required, the deficiency must be reported immediately by notice to the Commission and the designated self-regulatory organization. For domestic futures, § 1.23(a)(2) separately requires the FCM, when it discovers insufficient segregated funds for its § 1.20 and § 1.22 obligations, to deposit sufficient funds immediately to restore compliance.</p>
       <p>Do both tracks at once: send the required notice and restore coverage; in parallel, test whether the break came from a wire in flight, stale depository balance, asset eligibility, account designation, customer-ledger posting, or a calculation error. A timing explanation is not permission to wait once the actual or constructive-knowledge test is met. Recheck the current calculation after funding posts.</p>
