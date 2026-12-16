@@ -5,7 +5,7 @@ const ruleScenes = [
     lead: 'A settled deposit can be tradable before it is withdrawable; settlement, ledger credit, tradable power and withdrawable cash are four separate states.',
     body: `
       <p>Section 1.20 is about where customer money sits and how it is named. Bank deposits must be <em>immediately available for withdrawal upon demand</em>, and customer funds must be held under an account name that identifies them as customer funds. That is a duty about the firm’s custody, not a promise to the client about the client’s own withdrawal.</p>
-      <p>Section 1.33 governs what the client is told: a monthly statement with positions, unrealized P&amp;L, funds, charges and credits, and transaction confirmations no later than the next business day. Section 1.23(b) governs what the firm may take out: no non-customer withdrawal unless the prior close’s daily segregation calculation was prepared, and never more than the actual residual interest.</p>
+      <p>Section 1.33 governs what the client is told: a monthly statement with positions, unrealized P&amp;L, funds, charges and credits, and transaction confirmations no later than the next business day. Section 1.23(b) governs what the firm may take out: no non-customer withdrawal unless the prior close’s daily segregation calculation was prepared, and never more than the actual residual interest as adjusted for later events.</p>
       <p>Show four statuses explicitly: rail submitted or settled; credited to the client ledger; tradable under a written funding policy; withdrawable after the firm’s release checks.</p>
       <p>Return and warranty-claim rights for an ACH entry are Nacha and customer-agreement questions, not §§ 1.20, 1.23 or 1.33. Identify the entry and the account type before stating any period.</p>
       <p>Assume a $1,000 deposit has settled. Policy allows $600 to trade and $0 to withdraw until release checks pass. The $600 is a firm credit policy, not a rule number.</p>
@@ -120,7 +120,7 @@ const ruleScenes = [
       <p>Section 1.20(i)(4) is an at-all-times duty. Section 1.32 requires a computation as of each business day’s close, filed by noon the next business day, and its text keeps the at-all-times requirement in force. A filing does not replace the duty.</p>
       <p>Section 1.23(c) requires a written, reproducible targeted residual analysis. That analysis is what tells you whether the weekend number is still inside the target, not just above zero.</p>
       <p>Track three things separately: rail liquidity by the cutoff, eligible property in the right account, and headroom over the obligation and the targeted amount.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> obligations are $10.0 million and qualifying property is $10.4 million, so modeled headroom is $0.4 million. A $2.5 million clearing payment is due by cutoff, but only $2.0 million is cash reachable on the rail. Coverage looks fine; liquidity is $0.5 million short.</p>
+      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> obligations are $10.0 million and qualifying property is $10.4 million, so modeled headroom is $0.4 million. A $2.5 million clearing payment is due by cutoff, but only $2.0 million is cash reachable on the rail. That payment sits outside the coverage computation; on the rail it is $0.5 million short.</p>
     `,
     rules: [
       {
@@ -180,7 +180,7 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.25',
         sub: '(a)(1)–(3), (d)',
-        text: 'Permitted investments include U.S. government securities, general obligations of States and political subdivisions, U.S. agency obligations, qualifying government money market funds, short-term U.S. Treasury ETFs, and limited foreign sovereign debt of Canada, France, Germany, Japan and the UK up to balances owed in that currency. Repo and resale agreements under paragraph (d) are also permitted, subject to the 25% per-counterparty limit.',
+        text: 'Permitted investments include U.S. government securities, general obligations of States and political subdivisions, U.S. agency obligations, qualifying government money market funds, short-term U.S. Treasury ETFs, and limited foreign sovereign debt of Canada, France, Germany, Japan and the UK up to balances owed in that currency. Repo and resale agreements under paragraph (d) are also permitted.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.25',
         misstatement: 'That any money market fund or any Treasury instrument is permitted. Only the listed categories and qualifying funds are.'
       },
@@ -229,11 +229,11 @@ const ruleScenes = [
   {
     section: 'SEGREGATION SHORTFALL',
     title: 'Segregation shortfall: notice now, deposit now',
-    lead: 'A known shortfall starts notice at once, but the deposit deadline depends on the shortfall: § 1.12(h) notice is immediate on knowledge; a § 1.22 shortfall is funded immediately on discovery under § 1.23(a)(2); a targeted residual shortfall under § 1.23(e) is funded by next close.',
+    lead: 'A known shortfall starts notice at once. Section 1.12(h) notice is immediate on knowledge, for Cleared Swaps funds too. The deposit clock depends on the ledger: a § 1.22 futures shortfall is funded immediately under § 1.23(a)(2); a targeted residual shortfall under § 1.23(e) is funded by next close.',
     body: `
       <p>Section 1.12(h) covers funds on deposit for DCM customers, Cleared Swaps customers under Part 22, and Part 30 secured amounts. The word is <em>immediately</em>. The 24-hour clock belongs to the capital notices in § 1.12(b), (d), (l) and (m), not to (h).</p>
-      <p>Section 1.23(a)(2) supplies the money: on discovering insufficient segregated funds, the FCM must immediately deposit enough. A filled-in notice with an unfunded shortfall is not compliance.</p>
-      <p>At 10:00 a reconciliation shows a $250,000 shortfall in the Cleared Swaps ledger against required funds. That is a § 1.22 shortfall, so notice goes out immediately and firm money is deposited immediately; waiting for the next close is not an option.</p>
+      <p>Section 1.23(a)(2) supplies the money for futures customer funds: on discovering insufficient segregated funds, the FCM must immediately deposit enough. A filled-in notice with an unfunded shortfall is not compliance.</p>
+      <p>At 10:00 a reconciliation shows a $250,000 shortfall in the Cleared Swaps ledger against required funds. That is a Part 22 segregation shortfall, under §§ 22.2(f) and 22.3, so notice goes out immediately under § 1.12(h). Do not cite § 1.22 or § 1.23(a)(2) for that ledger: they govern futures customer funds.</p>
     `,
     rules: [
       {
@@ -246,12 +246,12 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.23',
         sub: '(a)(2), (e)',
-        text: 'On discovering insufficient segregated funds, immediately deposit an amount sufficient to restore compliance. A targeted shortfall has until the next close; a § 1.22 shortfall does not.',
+        text: 'For futures customer funds: on discovering insufficient segregated funds, immediately deposit an amount sufficient to restore compliance. A targeted shortfall has until the next close; a § 1.22 shortfall does not.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.23',
         misstatement: 'That notice alone satisfies the rule. The deposit is a separate obligation.'
       }
     ],
-    caption: 'KNOWN SHORTFALL → NOTICE NOW → DEPOSIT NOW.',
+    caption: 'NOTICE NOW → DEPOSIT NOW (§ 1.22) OR BY NEXT CLOSE (TARGETED)',
     comps: [
       'The shortfall is in the Part 22 ledger but futures funds are in surplus: each regime is tested on its own.',
       'A deposit is in flight but not posted: the shortfall still exists until the funds arrive.',
@@ -290,7 +290,7 @@ const ruleScenes = [
       },
       {
         cite: '17 CFR § 22.2(f)',
-        sub: '(f)(5), (f)(6), (g)(2)–(3)',
+        sub: '(f)(5), (f)(6), (g)(2)–(3), (g)(9)',
         text: 'Compute currency by currency daily on Form 1-FR-FCM and file with the Commission and DSRO by noon the following business day; file the depository list by 11:59 p.m. the next business day.',
         url: 'https://www.ecfr.gov/current/title-17/section-22.2',
         misstatement: 'That debit balances can be netted freely. A debit balance must be added back unless secured by readily marketable securities with a security interest and written liquidation authority.'
@@ -588,7 +588,7 @@ const ruleScenes = [
     flow: ['COMPUTE', 'COMPARE', 'NOTICE']
   },
   {
-    section: 'AML, CIP & SARS',
+    section: 'AML, CIP & SARs',
     title: 'AML: the program, the identity check, the confidential report',
     lead: 'The AML program, the customer identification program, and the SAR duty are three separate obligations with separate records.',
     body: `
@@ -686,7 +686,7 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.31',
         sub: '(b)(1)–(4), (c)–(d)',
-        text: 'Retention: 5 years from creation for regulatory records; 5 years after termination for swap records; 1 year for oral communications; paper records readily accessible at least 2 years; electronic records readily accessible for the whole period.',
+        text: 'Retention: 5 years from creation for regulatory records; swap records 5 years after termination, maturity, expiration, transfer, assignment or novation; 1 year for oral communications; paper records readily accessible at least 2 years; electronic records readily accessible for the whole period.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.31',
         misstatement: 'That all records are kept five years. Oral communications are one year.'
       },
@@ -732,7 +732,7 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.20(i)',
         sub: '(i)(4)',
-        text: 'At all times, the requirement is each customer’s net liquidating equity sum, with unsecured debit balances added back. What it does not say: that one customer’s deficit can be netted against another’s surplus.',
+        text: 'At all times, the requirement is each customer’s net liquidating equity sum, with debit balances not secured by readily marketable securities added back. What it does not say: that one customer’s deficit can be netted against another’s surplus.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.20',
         misstatement: 'That the daily close calculation satisfies a continuous duty.'
       },

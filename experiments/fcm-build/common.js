@@ -19,11 +19,6 @@ function step(direction) {
   const total = document.querySelectorAll('#stepList button').length;
   const wrap = current === total - 1 && direction > 0;
   show(wrap ? 0 : current + direction);
-  if (wrap) {
-    const first = document.querySelector('#stepList button');
-    if (first) first.focus();
-    return;
-  }
   const heading = document.querySelector('#sceneTitle');
   if (heading.getAttribute('tabindex') === '-1') heading.focus({ preventScroll: true });
 }
@@ -43,12 +38,11 @@ window.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (isTypingTarget(document.activeElement)) return;
-  const onButton = document.activeElement.tagName === 'BUTTON';
-  if (event.key === 'ArrowRight' && !onButton) {
+  if (event.key === 'ArrowRight') {
     event.preventDefault();
     step(1);
   }
-  if (event.key === 'ArrowLeft' && !onButton) {
+  if (event.key === 'ArrowLeft') {
     event.preventDefault();
     step(-1);
   }
