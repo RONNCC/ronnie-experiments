@@ -1,5 +1,22 @@
 [
   {
+    "id": "fcm-cfr-field-guide",
+    "title": "The FCM Rulebook, Translated — An Interactive CFR Field Guide",
+    "description": "A human-readable, interactive map of 16 core CFTC rules for an engineering candidate thinking through a hypothetical prediction-market FCM. Browse by six control systems, translate each rule into triggers, authoritative state, automated controls and audit evidence, stress an illustrative live capital monitor for §§ 1.17/1.12/1.10, and test yourself with interview scenarios. Public sources only; educational, not legal advice.",
+    "path": "experiments/fcm-cfr-field-guide/",
+    "category": "Education",
+    "tags": [
+      "FCM",
+      "CFTC",
+      "CFR",
+      "Prediction Markets",
+      "Compliance Engineering",
+      "Interview Prep",
+      "Interactive"
+    ],
+    "date": "2026-12-16"
+  },
+  {
     "id": "fcm-build",
     "title": "How to Build an FCM — A Hypothetical Prediction Market Walkthrough",
     "description": "A ten scene interactive, educational walkthrough of the customer, regulatory, capital, segregation, clearing, margin, risk, compliance and technology layers behind a hypothetical Futures Commission Merchant serving a prediction market. Public CFTC and NFA sources only; original diagrams, a margin sandbox, customer funds vault and default waterfall.",
