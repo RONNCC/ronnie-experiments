@@ -1,14 +1,6 @@
 const $ = selector => document.querySelector(selector);
 let current = 0;
 
-const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}[character]));
-
 const sceneTotal = ruleScenes.length;
 
 function buildList() {
@@ -22,12 +14,6 @@ function buildList() {
   });
 }
 
-function srcList(items) {
-  $('#sourceList').innerHTML = items.map(([title, url]) =>
-    `<li><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)} ↗</a></li>`
-  ).join('') + '<li>Educational summary only. Check current regulations, agreements, and applicable venue or clearing rules.</li>';
-}
-
 function citationCards(rules) {
   return `<section class="cite-block" aria-label="Citation cards">
     <p class="cite-title">CITATION CARDS</p>
@@ -35,7 +21,7 @@ function citationCards(rules) {
       <header class="cite-head"><span>${escapeHTML(rule.cite)}</span><span class="cite-sub">${escapeHTML(rule.sub)}</span></header>
       <p class="cite-text">${escapeHTML(rule.text)}</p>
       <p class="cite-no"><b>WHAT IT DOES NOT SAY</b>${escapeHTML(rule.misstatement)}</p>
-      <a class="cite-link" href="${escapeHTML(rule.url)}" target="_blank" rel="noopener noreferrer">READ THE RULE ↗</a>
+      <a class="cite-link" href="${escapeHTML(safeURL(rule.url))}" target="_blank" rel="noopener noreferrer">READ THE RULE ↗</a>
     </article>`).join('')}
   </section>`;
 }
@@ -47,10 +33,12 @@ function show(index) {
   $('#sceneNo').textContent = String(current + 1).padStart(2, '0');
   $('#sceneSection').textContent = scene.section;
   $('#stepCount').textContent = `RULE SCENE ${current + 1} / ${sceneTotal}`;
+  $('#sceneStatus').textContent = `RULE SCENE ${current + 1} / ${sceneTotal}: ${scene.title}`;
   $('#sceneTitle').textContent = scene.title;
   $('#sceneLead').textContent = scene.lead;
   $('#sceneBody').innerHTML = scene.body;
   $('#stageLabel').textContent = scene.stage;
+  $('#stage').setAttribute('aria-label', scene.stage);
   $('#stageCaption').textContent = scene.caption;
   srcList(scene.sources);
   $('#backBtn').disabled = current === 0;
@@ -69,43 +57,52 @@ function show(index) {
   $('#interaction').innerHTML = '';
   drawStage();
   makeInteraction();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!$('#stepList').contains(document.activeElement)) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function svgStart(content, view = '0 0 520 300') {
-  return `<svg viewBox="${view}" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c56037"/></marker></defs>${content}</svg>`;
+// Unique marker id per render, so several SVGs on a page cannot collide.
+let stageMarkerCount = 0;
+
+function svgStart(content, view = '0 0 520 300', marker = `arr-${++stageMarkerCount}`) {
+  return `<svg viewBox="${view}" aria-hidden="true"><defs><marker id="${marker}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c56037"/></marker></defs>${content.replace(/url\(#arr\)/g, `url(#${marker})`)}</svg>`;
 }
 
 function drawStage() {
   const scene = ruleScenes[current];
-  const flow = scene.flow.slice(0, 3);
-  const xs = [95, 260, 425];
+  const marker = `arr-${++stageMarkerCount}`;
+  const flow = scene.flow || [];
+  const xs = flow.map((_, index) => 95 + index * ((520 - 190) / Math.max(1, flow.length - 1)));
 
   const nodes = flow.map((label, index) => `<g>
-      <rect class="${index === 1 ? 'svg-node-fill' : 'svg-node'}" x="${xs[index] - 70}" y="96" width="140" height="62" rx="5"/>
-      <text class="svg-title" x="${xs[index]}" y="132" text-anchor="middle">STEP 0${index + 1}</text>
-      <text class="svg-label" x="${xs[index]}" y="184" text-anchor="middle">${escapeHTML(label)}</text>
+      <rect class="${index === 1 ? 'svg-node-fill' : 'svg-node'}" x="${Math.round(xs[index] - 70)}" y="96" width="140" height="62" rx="5"/>
+      <text class="svg-title" x="${Math.round(xs[index])}" y="132" text-anchor="middle">STEP 0${index + 1}</text>
+      <text class="svg-label" x="${Math.round(xs[index])}" y="184" text-anchor="middle">${escapeHTML(label)}</text>
     </g>`).join('');
+
+  // Inline marker-end beats the stylesheet's shared #arr reference, so each render points at its own marker.
+  const arrows = xs.slice(0, -1).map((x, index) =>
+    `<path class="svg-arrow" style="marker-end:url(#${marker})" d="M${Math.round(x + 72)} 127H${Math.round(xs[index + 1] - 72)}"/>`
+  ).join('');
 
   const out = `<text class="svg-label" x="48" y="36">RULE FLOW</text>
     ${nodes}
-    <path class="svg-arrow" d="M167 127H188"/>
-    <path class="svg-arrow" d="M332 127H353"/>
-    <text class="svg-small" x="260" y="246" text-anchor="middle">${escapeHTML(scene.stage)}</text>
+    ${arrows}
     <text class="svg-small" x="260" y="268" text-anchor="middle">GENERIC FLOW · READ THE CITATION CARDS FOR THE RULE</text>`;
 
-  $('#stage').innerHTML = svgStart(out);
+  $('#stage').innerHTML = svgStart(out, '0 0 520 300', marker);
 }
 
 function makeInteraction() {
   const scene = ruleScenes[current];
+  const comps = scene.comps || [];
+  const follow = scene.follow || [];
+  const compPanel = comps.length ? `<div class="reveal-panel" id="panel-comp"><ul>${comps.map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul></div>` : '';
+  const followPanel = follow.length ? `<div class="reveal-panel rp-follow" id="panel-follow"><ul>${follow.map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul></div>` : '';
 
-  $('#interaction').innerHTML = `${citationCards(scene.rules)}
+  $('#interaction').innerHTML = `${citationCards(scene.rules || [])}
     <div class="scenario-reveal">
-      <button class="reveal-btn" data-panel="comp" aria-expanded="false"><span>COMPLICATIONS &amp; EDGE CASES</span><span class="rb-mark">＋</span></button>
-      <div class="reveal-panel" id="panel-comp"><ul>${scene.comps.map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul></div>
-      <button class="reveal-btn" data-panel="follow" aria-expanded="false"><span>FOLLOW-UP QUESTIONS</span><span class="rb-mark">＋</span></button>
-      <div class="reveal-panel rp-follow" id="panel-follow"><ul>${scene.follow.map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul></div>
+      ${comps.length ? `<button class="reveal-btn" data-panel="comp" aria-expanded="false"><span>COMPLICATIONS &amp; EDGE CASES</span><span class="rb-mark">＋</span></button>${compPanel}` : ''}
+      ${follow.length ? `<button class="reveal-btn" data-panel="follow" aria-expanded="false"><span>FOLLOW-UP QUESTIONS</span><span class="rb-mark">＋</span></button>${followPanel}` : ''}
     </div>`;
 
   $('#interaction').querySelectorAll('.reveal-btn').forEach(button => {
@@ -119,31 +116,9 @@ function makeInteraction() {
   });
 }
 
-function step(direction) {
-  if (current === sceneTotal - 1 && direction > 0) show(0);
-  else show(current + direction);
-}
-
 $('#backBtn').onclick = () => step(-1);
 $('#nextBtn').onclick = () => step(1);
 $('#replayBtn').onclick = drawStage;
-$('#railToggle').onclick = () => {
-  const collapsed = $('.shell').classList.toggle('rail-collapsed');
-  $('#railToggle').setAttribute('aria-label', collapsed ? 'Expand lesson sidebar' : 'Collapse lesson sidebar');
-};
-
-document.addEventListener('keydown', event => {
-  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-  if (event.key === 'ArrowRight') {
-    event.preventDefault();
-    step(1);
-  }
-  if (event.key === 'ArrowLeft') {
-    event.preventDefault();
-    step(-1);
-  }
-  if (event.key.toLowerCase() === 'r') drawStage();
-});
 
 buildList();
 show(0);

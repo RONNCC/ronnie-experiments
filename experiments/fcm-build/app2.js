@@ -1,14 +1,6 @@
 const $ = selector => document.querySelector(selector);
 let current = 0;
 
-const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}[character]));
-
 function buildList() {
   const list = $('#stepList');
   list.innerHTML = lessons.map((lesson, index) => {
@@ -25,11 +17,6 @@ function buildList() {
   });
 }
 
-function srcList(items) {
-  $('#sourceList').innerHTML = items.map(([title, url]) =>
-    `<li><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)} ↗</a></li>`
-  ).join('') + '<li>Educational summary only. Check current regulations, agreements, and applicable venue or clearing rules.</li>';
-}
 
 function modelAnswerMarkup(model) {
   if (!model) return '';
@@ -289,31 +276,9 @@ function makeInteraction() {
   });
 }
 
-function step(direction) {
-  if (current === lessons.length - 1 && direction > 0) show(0);
-  else show(current + direction);
-}
-
 $('#backBtn').onclick = () => step(-1);
 $('#nextBtn').onclick = () => step(1);
 $('#replayBtn').onclick = drawStage;
-$('#railToggle').onclick = () => {
-  const collapsed = $('.shell').classList.toggle('rail-collapsed');
-  $('#railToggle').setAttribute('aria-label', collapsed ? 'Expand lesson sidebar' : 'Collapse lesson sidebar');
-};
-
-document.addEventListener('keydown', event => {
-  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-  if (event.key === 'ArrowRight') {
-    event.preventDefault();
-    step(1);
-  }
-  if (event.key === 'ArrowLeft') {
-    event.preventDefault();
-    step(-1);
-  }
-  if (event.key.toLowerCase() === 'r') drawStage();
-});
 
 buildList();
 show(0);

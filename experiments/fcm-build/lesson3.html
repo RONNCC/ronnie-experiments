@@ -8,7 +8,7 @@
   <title>FCM Rule Map — Ronnie's Experiments</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="lesson3">
   <header class="topbar">
     <a class="wordmark" href="../../" aria-label="Ronnie's Experiments home"><span class="mark">R</span><span>FIELD NOTES <i>/</i> MARKET STRUCTURE</span></a>
     <div class="top-meta"><span class="public-tag"><span></span> PUBLIC SOURCES ONLY</span><span class="read-time">14 SCENES&nbsp; · &nbsp;20 MIN</span></div>
@@ -24,7 +24,7 @@
       <div class="intro-copy">
         <p class="eyebrow">A HYPOTHETICAL ENGINEERING WALKTHROUGH <span>№ 07 · LESSON 03</span></p>
         <h1 id="main-title">The Rule Map,<br><em>clause by clause</em></h1>
-        <p class="dek">Fourteen scenes walk the rules an FCM actually lives under: customer funds, capital, Part 22 and Part 30, records, and AML. Each scene cites the clause and names what it does <em>not</em> say.</p>
+        <p class="dek">Rules are mapped by registration and product: futures segregation, cleared swaps under Part 22, foreign futures under Part 30, capital, records, and AML. Fourteen scenes cite the clause and flag where a cited rule supplies no threshold.</p>
         <div class="learn-row"><span class="learn-label">YOU'LL SEE</span><div class="learn-chips"><span>The exact citation</span><span>The common overstatement</span><span>Where the rule stops</span></div></div>
       </div>
       <div class="intro-art" aria-hidden="true">
@@ -50,11 +50,12 @@
         <p class="rail-note">Fourteen rule-mapped scenes. Each cites the clause, the subsection, and the overstatement it does not support.</p>
       </aside>
 
-      <article class="lesson" aria-live="polite">
+      <article class="lesson">
+        <p id="sceneStatus" class="sr-only" aria-live="polite"></p>
         <div class="lesson-head"><div class="kicker"><span id="sceneNo">01</span><span class="kicker-rule"></span><span id="sceneSection">FUNDING &amp; WITHDRAWALS</span></div><div class="step-count" id="stepCount">RULE SCENE 1 / 14</div></div>
         <div class="lesson-grid">
           <div class="narrative">
-            <h2 id="sceneTitle">Rule scene</h2>
+            <h2 id="sceneTitle" tabindex="-1">Rule scene</h2>
             <p class="lead" id="sceneLead"></p>
             <div id="sceneBody" class="scene-body"></div>
             <div class="scene-interaction" id="interaction"></div>
@@ -62,7 +63,7 @@
           </div>
           <div class="stage-wrap">
             <div class="stage-top"><span id="stageLabel">RULE FLOW</span><button class="replay" id="replayBtn" title="Replay animation (R)">↻ <span>REPLAY</span></button></div>
-            <div class="stage" id="stage" aria-label="Illustration"></div>
+            <div class="stage" id="stage" role="img" aria-label="Illustration"></div>
             <div class="stage-caption" id="stageCaption"></div>
           </div>
         </div>
@@ -74,6 +75,7 @@
     <footer id="sources-note"><span>FIELD NOTE 07 · LESSON 03 <i>/</i> UPDATED DECEMBER 2026</span><span>PUBLIC RULES · ORIGINAL DIAGRAMS · NO COMPANY INSIDER INFORMATION</span></footer>
   </main>
   <script src="data3.js"></script>
+  <script src="common.js"></script>
   <script src="app3.js"></script>
 </body>
 </html>

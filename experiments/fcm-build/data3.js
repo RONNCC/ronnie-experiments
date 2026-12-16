@@ -1,13 +1,14 @@
 const ruleScenes = [
   {
     section: 'FUNDING & WITHDRAWALS',
-    title: 'The deposit that can trade but cannot leave yet',
+    title: 'Funding status: settled, credited, tradable, withdrawable',
     lead: 'A settled deposit can be tradable before it is withdrawable; settlement, ledger credit, tradable power and withdrawable cash are four separate states.',
     body: `
       <p>Section 1.20 is about where customer money sits and how it is named. Bank deposits must be <em>immediately available for withdrawal upon demand</em>, and customer funds must be held under an account name that identifies them as customer funds. That is a duty about the firm’s custody, not a promise to the client about the client’s own withdrawal.</p>
       <p>Section 1.33 governs what the client is told: a monthly statement with positions, unrealized P&amp;L, funds, charges and credits, and transaction confirmations no later than the next business day. Section 1.23(b) governs what the firm may take out: no non-customer withdrawal unless the prior close’s daily segregation calculation was prepared, and never more than the actual residual interest.</p>
       <p>Show four statuses explicitly: rail submitted or settled; credited to the client ledger; tradable under a written funding policy; withdrawable after the firm’s release checks.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a $1,000 deposit has settled. Policy allows $600 to trade and $0 to withdraw until release checks pass. The $600 is a firm credit policy, not a rule number.</p>
+      <p>Return and warranty-claim rights for an ACH entry are Nacha and customer-agreement questions, not §§ 1.20, 1.23 or 1.33. Identify the entry and the account type before stating any period.</p>
+      <p>Assume a $1,000 deposit has settled. Policy allows $600 to trade and $0 to withdraw until release checks pass. The $600 is a firm credit policy, not a rule number.</p>
     `,
     rules: [
       {
@@ -53,13 +54,13 @@ const ruleScenes = [
   },
   {
     section: 'RESIDUAL INTEREST',
-    title: 'The 6 p.m. question: whose money covers the gap',
+    title: 'Residual interest: whose money covers the undermargined gap',
     lead: 'When customer obligations exceed customer funds, the firm’s own residual interest must cover the gap before the deadline.',
     body: `
       <p>Section 1.22 is a use restriction: customer funds may not purchase, margin or settle another person’s trades or secure their credit. By each business day’s close the FCM computes undermargined amounts using DCO clearing initial margin at the daily settlement that completes the next business day, less debit balances counted under § 1.20(i)(4), and less payments received from undermargined customers since the prior close.</p>
       <p>The deadline in § 1.22(c)(5) is tied to that settlement, subject to a phase-in. Do not treat one clock time as the permanent rule.</p>
       <p>A withdrawal on top of a thin residual interest is its own event: § 1.23(d) adds a 25% gate, written pre-approval, and immediate written notice to the Commission and DSRO.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a computed undermargined amount of $2.0 million and residual interest of $2.4 million leave $0.4 million of modeled headroom. A $0.5 million withdrawal request would cross the gap and also cross the 25% gate.</p>
+      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a computed undermargined amount of $2.0 million and residual interest of $2.4 million leave $0.4 million of modeled headroom. The 25% gate on that $2.4 million residual is $0.6 million, so a $0.5 million request stays under the gate, but it would leave $1.9 million of residual, below the $2.0 million undermargined amount.</p>
     `,
     rules: [
       {
@@ -113,7 +114,7 @@ const ruleScenes = [
   },
   {
     section: 'WEEKEND LIQUIDITY',
-    title: 'Weekend: at all times, not only at the close',
+    title: 'Weekend liquidity: at all times, not only at the close',
     lead: 'A Saturday payment cutoff does not pause the at-all-times duty, and a positive close-of-day calculation is not proof of weekend liquidity.',
     body: `
       <p>Section 1.20(i)(4) is an at-all-times duty. Section 1.32 requires a computation as of each business day’s close, filed by noon the next business day, and its text keeps the at-all-times requirement in force. A filing does not replace the duty.</p>
@@ -131,8 +132,8 @@ const ruleScenes = [
       },
       {
         cite: '17 CFR § 1.32',
-        sub: '(a), (c), (e), (f)',
-        text: 'Compute currency by currency as of each business day’s close: funds on deposit, amount required, residual interest. Document it on the Form 1-FR-FCM statement of segregation requirements and submit it to the Commission and DSRO by noon the following business day.',
+        sub: '(a), (c), (d), (e), (f), (j)',
+        text: 'Compute currency by currency as of each business day’s close: funds on deposit, amount required, residual interest. Document it on the Form 1-FR-FCM statement of segregation requirements and submit it to the Commission and DSRO by noon the following business day. The monthly depository listing, as of the 15th or the first business day after and as of the last business day, is due by 11:59 p.m. the next business day.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.32',
         misstatement: 'That the daily statement is due at the close of business. It is computed at the close and filed by noon the next business day, and filing does not replace the at-all-times duty in (c).'
       },
@@ -168,18 +169,18 @@ const ruleScenes = [
   },
   {
     section: 'PERMITTED INVESTMENTS',
-    title: 'Eligible is not the same as liquid',
-    lead: 'A permitted investment must still be highly liquid, inside the concentration limits, and held in the right segregated account.',
+    title: 'Permitted investments: eligible is not the same as liquid',
+    lead: 'A permitted investment must still be highly liquid, inside the concentration limits, within the 24-month maturity limit, and held in the right segregated account.',
     body: `
       <p>Section 1.25 lists what customer funds may be invested in, from U.S. government securities through qualifying government money market funds and a narrow set of foreign sovereign debt. Being on that list is only the first test. Section 1.25(b)(1) adds a separate liquidity test: convertible into cash within one business day without material discount.</p>
       <p>Section 1.25(b)(3) sets concentration limits against total assets held in segregation, and § 1.25(b)(4) sets a 24-month dollar-weighted average maturity with explicit exceptions. Section 1.26 then governs how the instrument is accounted for and segregated, with a distinct regime for government money market fund interests.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a Treasury security with a long maturity may be permitted and still fail the one-business-day liquidity test in a stressed market. The limit is the liquidity test, not a number of my invention.</p>
+      <p>Assume at 10:00 Treasury holds a 30-year Treasury bond. It is permitted, but it must still pass the one-business-day liquidity test and fit the 24-month dollar-weighted average maturity limit; if either fails, it cannot be counted.</p>
     `,
     rules: [
       {
         cite: '17 CFR § 1.25',
         sub: '(a)(1)–(3), (d)',
-        text: 'Permitted investments include U.S. government securities, general obligations of States and political subdivisions, U.S. agency obligations, qualifying government money market funds, short-term U.S. Treasury ETFs, and limited foreign sovereign debt of Canada, France, Germany, Japan and the UK up to balances owed in that currency.',
+        text: 'Permitted investments include U.S. government securities, general obligations of States and political subdivisions, U.S. agency obligations, qualifying government money market funds, short-term U.S. Treasury ETFs, and limited foreign sovereign debt of Canada, France, Germany, Japan and the UK up to balances owed in that currency. Repo and resale agreements under paragraph (d) are also permitted, subject to the 25% per-counterparty limit.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.25',
         misstatement: 'That any money market fund or any Treasury instrument is permitted. Only the listed categories and qualifying funds are.'
       },
@@ -193,7 +194,7 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.25(b)(3)',
         sub: '(b)(3)(i)–(v)',
-        text: 'Concentration limits on total assets held in segregation: none for U.S. government securities; 50% U.S. agency; 10% municipal; per-issuer and per-fund limits apply, with 25% for a single agency issuer, 5% single municipal issuer, 25% single fund family, 10% single fund and 25% per repo counterparty.',
+        text: 'Concentration limits on total assets held in segregation: none for U.S. government securities; 50% U.S. agency; 10% municipal; 25% single agency issuer; 5% single municipal issuer; 25% per repo counterparty. Government money market fund and Treasury ETF interests: 50% if the fund holds at least $1 billion and the manager at least $25 billion, otherwise 10%; 10% single fund; 25% single fund family.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.25',
         misstatement: 'That the limits apply only to customer funds. The text says total assets held in segregation.'
       },
@@ -205,7 +206,7 @@ const ruleScenes = [
         misstatement: 'That § 1.26 treats every investment the same. Paragraph (b) creates a distinct regime for government money market funds.'
       }
     ],
-    caption: 'PERMITTED · LIQUID · WITHIN LIMITS · SEGREGATED.',
+    caption: 'PERMITTED · LIQUID · WITHIN LIMITS · WITHIN 24 MONTHS · SEGREGATED.',
     comps: [
       'A fund qualifies by strategy but its manager is below the asset size that supports the 50% limit, so the 10% limit applies.',
       'A foreign sovereign position is permitted, but the balance owed in that currency is smaller than the holding.',
@@ -227,12 +228,12 @@ const ruleScenes = [
   },
   {
     section: 'SEGREGATION SHORTFALL',
-    title: 'The shortfall you know about is a notice, not a memo',
-    lead: 'Knowing or having reason to know of a segregation shortfall starts two duties at once: immediate notice and an immediate deposit of the firm’s own money.',
+    title: 'Segregation shortfall: notice now, deposit now',
+    lead: 'A known shortfall starts notice at once, but the deposit deadline depends on the shortfall: § 1.12(h) notice is immediate on knowledge; a § 1.22 shortfall is funded immediately on discovery under § 1.23(a)(2); a targeted residual shortfall under § 1.23(e) is funded by next close.',
     body: `
       <p>Section 1.12(h) covers funds on deposit for DCM customers, Cleared Swaps customers under Part 22, and Part 30 secured amounts. The word is <em>immediately</em>. The 24-hour clock belongs to the capital notices in § 1.12(b), (d), (l) and (m), not to (h).</p>
       <p>Section 1.23(a)(2) supplies the money: on discovering insufficient segregated funds, the FCM must immediately deposit enough. A filled-in notice with an unfunded shortfall is not compliance.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a reconciliation at 10:00 shows a $250,000 shortfall in the Cleared Swaps ledger. Notice goes out immediately, and firm money is deposited immediately. Waiting for the next close is not an option.</p>
+      <p>At 10:00 a reconciliation shows a $250,000 shortfall in the Cleared Swaps ledger against required funds. That is a § 1.22 shortfall, so notice goes out immediately and firm money is deposited immediately; waiting for the next close is not an option.</p>
     `,
     rules: [
       {
@@ -272,12 +273,12 @@ const ruleScenes = [
   },
   {
     section: 'CLEARED SWAPS',
-    title: 'Cleared swaps: a separate customer class, a separate ledger',
+    title: 'Cleared swaps: a separate customer class and ledger',
     lead: 'Cleared swaps customer collateral is segregated on its own ledger, and a debit balance is not netted away for free.',
     body: `
       <p>Part 22 creates a regime that runs beside the futures regime, not inside it. Section 22.2 requires the FCM to treat cleared swaps collateral as belonging to Cleared Swaps Customers, to hold it in a permitted depository, and not to commingle it with firm funds or futures funds absent a rule or order. No lien is permitted.</p>
       <p>Section 22.2(f) keeps the daily computation going, filed with the Commission and DSRO by noon the next business day. Section 22.15 is the customer-level attribution duty at the DCO and the collecting FCM. The industry label is LSOC; the text says <em>individual basis</em>, and it does not stop the DCO from liquidating on a default.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a customer’s collateral is $900,000 and its portfolio requirement is $1,000,000. The DCO holds collateral against that customer’s portfolio, not a share of a collective pool, so the $100,000 gap is that customer’s gap.</p>
+      <p>Assume a customer’s collateral is $900,000 and its portfolio requirement is $1,000,000. The DCO holds collateral against that customer’s portfolio, not a share of a collective pool, so the $100,000 gap is that customer’s gap.</p>
     `,
     rules: [
       {
@@ -326,19 +327,19 @@ const ruleScenes = [
   },
   {
     section: 'FOREIGN FUTURES',
-    title: 'Foreign futures: no 110% in § 30.7',
+    title: 'Foreign futures: the secured amount, not 110%',
     lead: 'Part 30 secured amounts are a balance-sum test, and the 110% figure people quote does not come from § 30.7.',
     body: `
       <p>Section 30.7 requires the FCM to maintain, in secured accounts, an amount sufficient to cover obligations to foreign futures and options customers, computed customer by customer as the rule prescribes. Read the text before repeating a percentage.</p>
       <p>Where does 110% come from? NFA Financial Requirements Section 2(a)(v) and § 1.12(a)(1)(i)(B). Those are capital rules, not customer-fund rules. Section 1.12(h) still requires immediate notice if Part 30 secured amounts are short.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> foreign futures obligations are $4.0 million and secured property is $4.1 million. That is a $0.1 million modeled surplus under the balance-sum test; it says nothing about capital or about rail availability.</p>
+      <p>Assume foreign futures obligations are $4.0 million and secured property is $4.1 million. That is a $0.1 million modeled surplus under the balance-sum test; it says nothing about capital or about rail availability.</p>
     `,
     rules: [
       {
         cite: '17 CFR § 30.7',
         sub: '(rule text)',
         text: 'Maintain in secured accounts an amount sufficient to cover obligations to foreign futures and options customers, computed customer by customer as the rule prescribes. No 110% figure appears in the rule.',
-        url: 'https://www.ecfr.gov/current/title-17/part-30',
+        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-30/section-30.7',
         misstatement: 'That § 30.7 requires 110% of foreign margin. It does not; the 110% numbers quoted are capital rules.'
       },
       {
@@ -362,7 +363,7 @@ const ruleScenes = [
     ],
     sources: [
       ['17 CFR Part 30, foreign futures and foreign options secured amount',
-        'https://www.ecfr.gov/current/title-17/part-30'],
+        'https://www.ecfr.gov/current/title-17/chapter-I/part-30/section-30.7'],
       ['17 CFR § 1.12, notices of deficiencies',
         'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12']
     ],
@@ -371,12 +372,12 @@ const ruleScenes = [
   },
   {
     section: 'OMNIBUS & BUNCHED ORDERS',
-    title: 'The bunched order and the omnibus account',
-    lead: 'A bunched order executed once and allocated to many customers must be reconstructable later from records that were made at the time.',
+    title: 'Omnibus and bunched orders: reconstructable records',
+    lead: 'An omnibus account is an account structure carrying many customers in an intermediary’s name; a bunched order is a combined execution allocated to customers afterward. This scene tests the records that prove both.',
     body: `
       <p>Section 1.35 requires full, complete and systematic records of orders, filled, unfilled and canceled, plus trading cards, journals, ledgers, confirmations and statements. Section 1.31 sets how long each type is kept. Together they are what let you rebuild who owns which fill.</p>
-      <p>Section 1.73 is the risk side for a clearing-member FCM: risk-based limits per account, order screening, intraday and overnight monitoring, weekly stress testing. Specific omnibus-account allocation requirements beyond these records rules are UNVERIFIED here; check the rule text and the carrying agreement.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> one 100-lot fill is allocated 40/35/25. If the allocation sheet is a post-hoc spreadsheet with no timestamp, you cannot show whether the split matched the agreed basis at execution.</p>
+      <p>Section 1.73 is the risk side for a clearing-member FCM: risk-based limits per account, order screening, intraday and overnight monitoring, weekly stress testing. Specific omnibus-account allocation requirements beyond these records rules are not covered here; check the rule text and the carrying agreement.</p>
+      <p>Assume one 100-lot fill is allocated 40/35/25. If the allocation sheet is a post-hoc spreadsheet with no timestamp, you cannot show whether the split matched the agreed basis at execution.</p>
     `,
     rules: [
       {
@@ -429,9 +430,9 @@ const ruleScenes = [
     lead: 'On a give-up, the clearing FCM sets the customer’s risk-based limits and must agree in advance that the executing firm screens to them.',
     body: `
       <p>Section 1.73(a)(2)(iv) puts the limit ownership on the clearing FCM, not the executing firm, and requires an agreement in advance plus controls verifying compliance. That is a written-contract and a monitoring duty, not a courtesy between desks.</p>
-      <p>Part 38 and Part 39 set the venue and clearing house context. Give-up mechanics differ by market and clearing organization, so read the specific rulebook; the detailed procedure is UNVERIFIED here.</p>
+      <p>Part 38 and Part 39 set the venue and clearing house context. Give-up mechanics differ by market and clearing organization, so read the specific rulebook; the detailed procedure is not covered here.</p>
       <p>Section 1.35 keeps the order and communication records that let you prove who screened what.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> the executing firm fills 50 lots while the clearing firm’s limit was 30. The question is not only the fill; it is whether the pre-agreed screen existed and why it did not stop the order.</p>
+      <p>Assume the executing firm fills 50 lots while the clearing firm’s limit was 30. The question is not only the fill; it is whether the pre-agreed screen existed and why it did not stop the order.</p>
     `,
     rules: [
       {
@@ -480,12 +481,12 @@ const ruleScenes = [
   },
   {
     section: 'CONCENTRATION & LARGE-TRADER REPORTING',
-    title: 'Concentration: one position, three different questions',
-    lead: 'A concentrated position can trigger a large-trader report, a risk-limit question, and a customer debit-balance question at the same time.',
+    title: 'Concentration: the risk limit, the stress test, the secured debit',
+    lead: 'This scene teaches the § 1.73 limit and stress test and the § 1.20(i) secured-debit add-back. Part 17 reportable levels are product-specific: quote them from the current Part 17 text and exchange notice before stating a number.',
     body: `
-      <p>Part 17 contains the large-trader reporting rules. Before you state any reportable level, read the specific section that applies; the exact thresholds are UNVERIFIED in this lesson and should not be quoted from memory.</p>
+      <p>Part 17 contains the large-trader reporting rules. Reportable levels are product-specific: before you state a number, quote it from the current Part 17 text and the exchange notice.</p>
       <p>Section 1.73 asks the clearing FCM to stress test at least weekly and to monitor intraday and overnight. Concentration is a risk-limit input, not only a report. Section 1.20(i) then asks whether a debit balance is secured by readily marketable securities, and applies SEC haircuts if it is.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> one account holds 60% of a book’s open interest. The reporting question, the limit question, and the debit-balance question each get a separate answer.</p>
+      <p>Assume one account holds 60% of a book’s open interest. The reporting question, the limit question, and the debit-balance question each get a separate answer.</p>
     `,
     rules: [
       {
@@ -494,13 +495,6 @@ const ruleScenes = [
         text: 'Large-trader reporting rules. Read the specific sections for reportable levels and the form and timing of reports before stating a threshold.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-17',
         misstatement: 'That a position is reportable at a round number you remember. The level is set in the rules and in exchange notices.'
-      },
-      {
-        cite: '17 CFR § 1.73(a)',
-        sub: '(a)(1)–(8)',
-        text: 'Risk-based limits per account, order screening, intraday and overnight monitoring, weekly stress testing, weekly margin evaluation, quarterly orderly-liquidation evaluation, yearly credit-line testing, written procedures and records.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.73',
-        misstatement: 'That concentration is only a reporting question. It is also a risk-limit and monitoring question.'
       },
       {
         cite: '17 CFR § 1.20(i)',
@@ -534,12 +528,12 @@ const ruleScenes = [
   },
   {
     section: 'MARGIN CALLS & CAPITAL',
-    title: 'The margin call and the capital floor are two different clocks',
+    title: 'The capital floor and its notice clocks',
     lead: 'An undermargined customer and a capital shortfall look alike on a dashboard but run on different rules and different notice clocks.',
     body: `
       <p>Section 1.17 is a “greatest of” test. The $1,000,000 figure is a floor, not the requirement, and if the FCM is also a swap dealer the floor is $20,000,000. The risk-based component is 8% of the total risk margin requirement for positions carried in customer and noncustomer accounts, plus 2% of uncleared swap margin for a swap dealer.</p>
       <p>Notice clocks differ. Section 1.12(a) is immediate on knowing of a capital shortfall; § 1.12(b) is an early warning within 24 hours. NFA Financial Requirements Section 1 imposes its own parallel minimum.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> adjusted net capital is $1.2 million, the dollar floor is satisfied, and the risk-based amount is $1.5 million. The requirement is $1.5 million, so the firm is short, even though it is above $1 million.</p>
+      <p>Assume adjusted net capital is $1.2 million, the dollar floor is satisfied, and the risk-based amount is $1.5 million. The greatest-of test gives $1.5 million, so the firm is short, even though it is above $1 million.</p>
     `,
     rules: [
       {
@@ -559,14 +553,14 @@ const ruleScenes = [
       {
         cite: '17 CFR § 1.12(b)',
         sub: '(b)(1)–(5)',
-        text: 'Early warning: notice as soon as possible and no later than 24 hours if capital is below the greatest of 150% of the dollar minimum, 110% of the risk-based amount, 150% of the RFA amount, SEC 17a-11(b), or SEC 18a-8(b).',
+        text: 'Early warning: notice as soon as possible and no later than 24 hours if capital is below the greatest of 150% of the dollar minimum, 110% of the risk-based amount, 150% of the RFA amount (110% where the RFA amount is margin-based and at least the CFTC margin-based amount), SEC 17a-11(b), or SEC 18a-8(b).',
         url: 'https://www.ecfr.gov/current/title-17/section-1.12',
         misstatement: 'That early warning is a fixed dollar figure. It is a percentage of each component.'
       },
       {
         cite: 'NFA Financial Requirements Section 1',
         sub: 'Section 1(a)(i)–(vi), 1(c)',
-        text: 'A member FCM must hold adjusted net capital at or above the greatest of the dollar minimum, per-location and per-AP amounts, the SEC amount, 8% of customer and non-customer risk maintenance margin or performance bond plus 2% of uncleared swap margin for a swap dealer, and $20,000,000 for a forex counterparty.',
+        text: 'A member FCM must hold adjusted net capital at or above the greatest of: $1,000,000 ($20,000,000 if also a swap dealer); $6,000 per remote location and $3,000 per AP sponsored if ANCP is below $2,000,000; the SEC 15c3-1 amount; 8% of risk maintenance margin or performance bond, plus 2% of uncleared swap margin for a swap dealer; and $20,000,000 for a forex counterparty.',
         url: 'https://www.nfa.futures.org/rulebooksql/rules.aspx?Section=7',
         misstatement: 'That NFA requires 8% of customer funds. The rule says 8% of risk maintenance margin and performance bond requirements.'
       }
@@ -591,17 +585,17 @@ const ruleScenes = [
         'https://www.nfa.futures.org/rulebooksql/rules.aspx?Section=7']
     ],
     stage: 'CAPITAL',
-    flow: ['CALL', 'COMPUTE', 'NOTICE']
+    flow: ['COMPUTE', 'COMPARE', 'NOTICE']
   },
   {
     section: 'AML, CIP & SARS',
-    title: 'AML: program, identity, and the report you cannot mention',
+    title: 'AML: the program, the identity check, the confidential report',
     lead: 'The AML program, the customer identification program, and the SAR duty are three separate obligations with separate records.',
     body: `
       <p>31 CFR 1026.210 requires a written program with five elements: policies and controls, independent testing, a designated person, training, and risk-based ongoing CDD. 1026.220 is the CIP: collect name, date of birth for individuals, address and identification number, and verify within a reasonable time before or after opening.</p>
       <p>1010.230 sits inside the CDD element: identify and verify beneficial owners of legal entities, each 25% owner plus one control person. 1026.320 is the SAR rule: at least $5,000, 30 calendar days from initial detection, up to 60 if no suspect is identified, five-year retention, and confidentiality.</p>
       <p>NFA Compliance Rule 2-9(c) makes the written program a membership requirement too, and NFA Compliance Rule 2-30 requires customer information and risk disclosure for individuals and non-ECPs. A SAR is confidential: do not tell the customer.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a cluster of transfers totals $4,900. That is below the $5,000 SAR level, which is a real rule number; the scenario amount is not a regulatory threshold.</p>
+      <p>Assume a cluster of transfers totals $4,900. The total alone does not decide the SAR duty: name the transaction, the person involved, and the suspected predicate, then apply the $5,000 test to that described activity.</p>
     `,
     rules: [
       {
@@ -631,6 +625,20 @@ const ruleScenes = [
         text: 'Written procedures to identify and verify beneficial owners of legal entity customers: each individual owning 25% or more of equity plus one individual with control. Keep identification records 5 years after closing and verification records 5 years after creation.',
         url: 'https://www.ecfr.gov/current/title-31/section-1010.230',
         misstatement: 'That only 25% owners count. One control person is always required.'
+      },
+      {
+        cite: 'NFA Compliance Rule 2-9(c)',
+        sub: '(c)(1)–(5)',
+        text: 'An FCM or IB must have a written AML program approved in writing by senior management, reasonably designed to comply with the BSA and CFTC rules, with a designated person, training, independent testing and risk-based ongoing CDD including beneficial owners.',
+        url: 'https://www.nfa.futures.org/rulebooksql/rules.aspx?Section=4',
+        misstatement: 'That the NFA AML program is optional if a FinCEN program exists. NFA imposes it as a Membership rule too.'
+      },
+      {
+        cite: 'NFA Compliance Rule 2-30',
+        sub: '(a)–(d), (c)(1)–(5), (g)',
+        text: 'Before opening a futures or cleared swaps account, or granting discretion, use due diligence to obtain customer information and give risk disclosure to individuals and non-ECP customers: true name and address, occupation, income and net worth, age and date of birth for individuals, and trading experience. The carrying FCM must contact active individual customers at least annually.',
+        url: 'https://www.nfa.futures.org/rulebooksql/rules.aspx?Section=4',
+        misstatement: 'That 2-30 applies to all customers. It applies to individuals and non-ECPs.'
       }
     ],
     caption: 'PROGRAM ≠ CIP ≠ SAR. AND THE SAR IS CONFIDENTIAL.',
@@ -659,13 +667,13 @@ const ruleScenes = [
   },
   {
     section: 'RECORDS, CHAT & OUTAGE EVIDENCE',
-    title: 'Chat, voicemail and the outage timeline are records',
+    title: 'Records: chat, voicemail and the outage timeline',
     lead: 'Pre-trade chat and oral communications are regulatory records with their own retention clocks, and an outage does not suspend them.',
     body: `
-      <p>Section 1.35 names oral and written pre-trade communications: phone, voicemail, instant messaging, chat rooms, email and mobile devices. Section 1.31 sorts them: 5 years from creation for most regulatory records, 1 year for oral communications, 2 years of ready accessibility for paper and electronic records.</p>
+      <p>Section 1.35 names oral and written pre-trade communications: phone, voicemail, instant messaging, chat rooms, email and mobile devices. Section 1.31 sorts them: 5 years from creation for most regulatory records, 1 year for oral communications, paper records readily accessible at least 2 years, and electronic records readily accessible for the whole retention period.</p>
       <p>NFA Interpretive Notice 9046 covers supervision of automated order-routing systems: written procedures for security, capacity, and credit and risk controls. It sets general standards and leaves the form to the Member.</p>
       <p>During an outage, capture the timeline as it happens. A missing acknowledgement is a data gap, not proof that an order did not execute.</p>
-      <p><strong>Illustrative example — assumptions only; not a regulatory threshold:</strong> a chat thread about a limit change is captured but a voicemail on the same day is not. The voicemail has the shorter retention clock, but it still has to exist for that year.</p>
+      <p>Assume a chat thread about a limit change is captured but a voicemail on the same day is not. The voicemail has the shorter retention clock, but it still has to exist for that year.</p>
     `,
     rules: [
       {
@@ -714,12 +722,11 @@ const ruleScenes = [
   },
   {
     section: 'FINAL ANSWER FRAMEWORK',
-    title: 'The citation habit',
-    lead: 'Answer with the citation, the paraphrase, and one sentence on what the rule does not say.',
+    title: 'Framework: the citation habit',
+    lead: 'Answer in four steps: cite the section and subsection, paraphrase the operative phrase, state one limit on what the rule does not do, then apply it to the facts.',
     body: `
       <p><strong>1. Cite the section and subsection.</strong> “§ 1.20(i)(4)” is an answer; “the segregation rule” is not. <strong>2. Paraphrase the operative phrase.</strong> Say what the rule requires in plain words. <strong>3. State the limit.</strong> One sentence on what the rule does not do: not a guarantee, not a permanent deadline, not every FCM.</p>
       <p>Then apply it: the fact, the rule, the conclusion. If you do not know the number, say so and name the source you would check. An invented threshold is worse than an admitted gap.</p>
-      <p><strong>Example of the habit:</strong> “§ 1.12(h) requires immediate notice of a segregation deficiency. It does not set a 24-hour clock; that clock belongs to the capital notices.”</p>
     `,
     rules: [
       {
@@ -728,20 +735,6 @@ const ruleScenes = [
         text: 'At all times, the requirement is each customer’s net liquidating equity sum, with unsecured debit balances added back. What it does not say: that one customer’s deficit can be netted against another’s surplus.',
         url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.20',
         misstatement: 'That the daily close calculation satisfies a continuous duty.'
-      },
-      {
-        cite: '17 CFR § 1.12(h)',
-        sub: '(h), (n)(3)',
-        text: 'Immediate notice of a segregation deficiency to the DSRO and the Commission. What it does not say: that notice within 24 hours is enough.',
-        url: 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12',
-        misstatement: 'That notice alone restores compliance; § 1.23(a)(2) requires the deposit too.'
-      },
-      {
-        cite: '17 CFR § 1.17(a)(1)(i)',
-        sub: '(a)(1)(i)(A)–(D)',
-        text: 'Adjusted net capital at or above the greatest of the dollar minimum, the risk-based amount, the NFA amount, and the SEC amount. What it does not say: that $1 million is the requirement for every FCM.',
-        url: 'https://www.ecfr.gov/current/title-17/section-1.17',
-        misstatement: 'That being above $1 million means being compliant.'
       },
       {
         cite: '17 CFR Part 1',
@@ -767,7 +760,7 @@ const ruleScenes = [
       ['17 CFR § 1.12, notices', 'https://www.ecfr.gov/current/title-17/chapter-I/part-1/section-1.12'],
       ['17 CFR § 1.17, minimum capital', 'https://www.ecfr.gov/current/title-17/section-1.17']
     ],
-    stage: 'CITE → PARAPHRASE → LIMIT',
-    flow: ['CITE', 'PARAPHRASE', 'LIMIT']
+    stage: 'CITE → PARAPHRASE → LIMIT → APPLY',
+    flow: ['CITE', 'LIMIT', 'APPLY']
   }
 ];

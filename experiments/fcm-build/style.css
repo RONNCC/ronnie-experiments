@@ -40,4 +40,19 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 .cite-no b{display:block;font:9px var(--mono);letter-spacing:.09em;color:var(--orange);margin-bottom:3px}
 .cite-link{justify-self:start;font:9px var(--mono);letter-spacing:.08em;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--orange);padding-bottom:2px}
 .cite-link:hover{color:var(--orange)}
-@media(max-width:740px){.cite-card{padding:10px 11px}.cite-head{gap:6px}.cite-text{font-size:11.5px}}
+.cite-head{flex-direction:column;align-items:flex-start;gap:2px}
+.cite-sub{color:#6b6a62}
+.cite-text{color:#53544e}
+.cite-title{color:#6a6a62}
+.cite-no{font-size:12px;line-height:1.6;color:#353631}
+.cite-no b{color:#9c4522}
+.cite-block{gap:14px}
+.cite-link{padding:10px 0}
+.cite-link:hover{color:var(--ink);border-bottom-color:var(--orange)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.stage .svg-label{font-size:12px}
+.stage .svg-small{font-size:10px}
+body.lesson3 .stage-wrap{position:sticky;top:12px}
+body.lesson3 .stage{height:auto;aspect-ratio:26/15}
+@media(max-width:480px){.lesson-tabs{padding:10px 14px}.lesson-tab{font-size:9px;letter-spacing:.04em;padding:7px 8px;gap:5px;white-space:nowrap}.tab-flag{display:none}}
+@media(max-width:740px){.cite-card{padding:10px 11px}.cite-head{gap:6px}}
