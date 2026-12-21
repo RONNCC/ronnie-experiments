@@ -1,5 +1,23 @@
 [
   {
+    "id": "photoaging-visualizer",
+    "title": "Photoaging Visualizer (DermaSim)",
+    "description": "Interactive 3D WebGL visualizer comparing unprotected UV damage vs. SPF-protected sunscreen skin across Fitzpatrick skin types, UV index, years of exposure, and UV penetration depth.",
+    "path": "experiments/photoaging-visualizer/",
+    "category": "Visualizations",
+    "tags": [
+      "Sunscreen",
+      "SPF",
+      "UV",
+      "Photoaging",
+      "Dermatology",
+      "3D",
+      "WebGL",
+      "Interactive"
+    ],
+    "date": "2026-08-17"
+  },
+  {
     "id": "fcm-cfr-field-guide",
     "title": "The FCM Rulebook, Translated — An Interactive CFR Field Guide",
     "description": "A human-readable, interactive map of 16 core CFTC rules for an engineering candidate thinking through a hypothetical prediction-market FCM. Browse by six control systems, translate each rule into triggers, authoritative state, automated controls and audit evidence, stress an illustrative live capital monitor for §§ 1.17/1.12/1.10, and test yourself with interview scenarios. Public sources only; educational, not legal advice.",
