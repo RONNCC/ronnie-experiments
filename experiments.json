@@ -1,5 +1,21 @@
 [
   {
+    "id": "mavlink",
+    "title": "MAVLink, from wire to screen",
+    "description": "A light technical field guide to the MAVLink vehicle protocol for software engineers new to aviation: what MAVLink is and is not, a simulated heartbeat/telemetry link for an imaginary environmental-survey quadrotor (play, step, drop-heartbeat toggle, freshness vs health), a clickable byte-level MAVLink 1 vs 2 frame inspector, broadcast streams vs addressed workflows with feedback (command/ack, parameters, missions), dialects, and general engineering tradeoffs. All data synthetic and in-browser only; linked to official mavlink.io, PX4, and ArduPilot docs.",
+    "path": "experiments/mavlink/",
+    "category": "Education",
+    "tags": [
+      "MAVLink",
+      "Drones",
+      "Protocols",
+      "Telemetry",
+      "Networking",
+      "Interactive"
+    ],
+    "date": "2026-12-21"
+  },
+  {
     "id": "photoaging-visualizer",
     "title": "Photoaging Visualizer (DermaSim)",
     "description": "Interactive 3D WebGL visualizer comparing unprotected UV damage vs. SPF-protected sunscreen skin across Fitzpatrick skin types, UV index, years of exposure, and UV penetration depth.",
