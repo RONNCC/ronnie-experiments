@@ -4,517 +4,1162 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MAVLink, from wire to screen: a field guide</title>
-<meta name="description" content="A field guide to the MAVLink protocol for software engineers new to aviation: what it is, a simulated heartbeat and telemetry link, a byte-level v1 vs v2 frame inspector, protocol conversations, and engineering tradeoffs. All data synthetic, in-browser only.">
+<meta name="description" content="A visual field guide to the MAVLink protocol for readers new to aviation and networking: follow one battery message from vehicle to screen, step through a simulated heartbeat and telemetry link, inspect v1 vs v2 frames byte by byte, compare traffic shapes, and finish with an engineering recap. All data synthetic, in-browser only.">
 <style>
   :root {
-    --paper: #faf6ee;
-    --paper-2: #f3ecdf;
-    --ink: #1c1915;
-    --muted: #5d564a;
-    --orange: #e05a10;
-    --orange-ink: #b4470a;
-    --rule: #d8cfbd;
-    --rule-strong: #b7ab92;
-    --good: #2a6e3f;
-    --bad: #a53214;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --paper: #faf5ec;
+    --paper-2: #f3ecdc;
+    --card: #fffdf7;
+    --ink: #211a13;
+    --muted: #5f574a;
+    --teal: #0f766e;
+    --teal-dark: #0a5a54;
+    --teal-soft: #e3efe9;
+    --rule: #ddd0b8;
+    --rule-strong: #b7a888;
+    --warn: #9a3d12;
+    --ochre: #8a6a2a;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", Times, serif;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: auto; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 17px; line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px 3rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip-link {
+    position: absolute; left: -9999px; top: 0; z-index: 50;
+    background: var(--ink); color: var(--paper); padding: .5rem .9rem;
+    font-family: var(--sans); font-size: .9rem;
+  }
+  .skip-link:focus { left: .5rem; top: .5rem; }
+  a { color: var(--teal-dark); }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 2px;
+  }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  code { background: var(--paper-2); padding: .08em .3em; border-radius: 3px; }
+  dfn { font-style: normal; font-weight: 700; border-bottom: 2px dotted var(--teal); }
+  p { margin: 0 0 .9rem; }
+  ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+  li { margin-bottom: .35rem; }
+
+  /* ---------- title page ---------- */
+  header.masthead { text-align: center; padding: 3rem 0 1.6rem; border-bottom: 3px double var(--rule-strong); }
+  .kicker {
+    font-family: var(--mono); font-size: .78rem; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--teal-dark); margin: 0 0 .6rem;
+  }
+  h1 { font-size: clamp(2.4rem, 6vw, 4.1rem); line-height: 1.05; margin: 0 0 .8rem; letter-spacing: -.01em; font-weight: 700; }
+  .standfirst { font-size: 1.14rem; color: var(--muted); max-width: 46rem; margin: 0 auto .8rem; }
+  .howto {
+    font-family: var(--sans); font-size: .9rem; color: var(--muted);
+    max-width: 44rem; margin: 0 auto; border: 1px solid var(--rule);
+    background: var(--card); padding: .6rem 1rem; border-radius: 6px; text-align: left;
+  }
+  nav.contents { padding: 1.4rem 0 .4rem; }
+  nav.contents .toc-h { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-align: center; margin: 0 0 1rem; }
+  nav.contents ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; }
+  nav.contents a {
+    display: block; height: 100%; text-decoration: none; color: var(--ink);
+    border: 1px solid var(--rule-strong); background: var(--card); border-radius: 8px; padding: .8rem 1rem;
+  }
+  nav.contents a:hover, nav.contents a:focus-visible { border-color: var(--teal); }
+  nav.contents .n { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; color: var(--teal-dark); display: block; margin-bottom: .15rem; }
+  nav.contents .t { font-size: 1.12rem; font-weight: 700; display: block; margin-bottom: .2rem; }
+  nav.contents .d { font-family: var(--sans); font-size: .85rem; color: var(--muted); line-height: 1.45; display: block; }
+
+  /* ---------- chapters & two-column scrolly ---------- */
+  section.chapter { margin-top: 4.5rem; scroll-margin-top: 28px; }
+  .secnum { font-family: var(--mono); color: var(--teal-dark); font-size: .82rem; letter-spacing: .14em; text-transform: uppercase; display: block; margin-bottom: .15rem; }
+  h2 { font-size: clamp(1.85rem, 4vw, 2.7rem); line-height: 1.12; margin: 0 0 .5rem; font-weight: 700; }
+  .dek { font-size: 1.14rem; color: var(--muted); max-width: 44rem; margin: 0 0 .5rem; }
+  .scrolly {
+    display: grid; margin-top: 1.2rem;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-areas: "intro figure" "steps figure";
+    gap: 0 44px; align-items: start;
+  }
+  .prose-intro { grid-area: intro; min-width: 0; }
+  .prose-steps { grid-area: steps; min-width: 0; }
+  .prose { font-size: 1.05rem; }
+  .prose p { max-width: 62ch; }
+  .step {
+    border-left: 3px solid var(--rule); padding: .4rem 0 .4rem 1.15rem; margin-bottom: 1.4rem;
+  }
+  .step.is-active { border-left-color: var(--teal); background: rgba(15,118,110,.06); border-radius: 0 8px 8px 0; }
+  .steplab {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--teal-dark); margin: 0 0 .35rem; font-weight: 700;
+  }
+  .step h3 { font-size: 1.28rem; line-height: 1.25; margin: 0 0 .5rem; }
+  .takeaway {
+    border-left: 4px solid var(--teal); background: var(--teal-soft);
+    padding: .7rem 1rem; margin: 0 0 1rem; border-radius: 0 6px 6px 0;
+  }
+  .takeaway .tlabel {
+    font-family: var(--mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--teal-dark); display: block; margin-bottom: .2rem;
+  }
+  .predict {
+    border: 1px dashed var(--teal); background: var(--card); border-radius: 8px;
+    padding: .7rem 1rem; margin: 0 0 1rem;
+  }
+  .predict .plabel { font-family: var(--mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--teal-dark); display: block; margin-bottom: .2rem; }
+  .after { max-width: 62ch; margin-top: 1rem; }
+  .after h3 { font-size: 1.3rem; margin: 1.8rem 0 .5rem; }
+  .note {
+    border: 1px solid var(--rule); border-left: 4px solid var(--rule-strong);
+    padding: .6rem .9rem; margin: 1rem 0; font-size: .95rem; color: var(--muted);
+    background: var(--card); border-radius: 0 6px 6px 0;
+  }
+  .sources {
+    font-family: var(--sans); font-size: .84rem; color: var(--muted);
+    border-top: 1px dashed var(--rule-strong); padding-top: .5rem; margin-top: 1.6rem; overflow-wrap: break-word;
+  }
+  .sources span { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; }
+
+  /* ---------- sticky figure panel ---------- */
+  .fig-panel {
+    grid-area: figure; position: sticky; top: 16px;
+    max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--rule-strong); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(33,26,19,.10); padding: 14px 16px;
+    font-family: var(--sans);
+  }
+  .fig-head { flex: none; }
+  .fig-num { font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal-dark); display: block; }
+  .fig-title { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; line-height: 1.25; }
+  .fig-body { overflow-y: auto; min-height: 0; padding-right: 3px; }
+  .fig-body svg { width: 100%; height: auto; display: block; }
+  .fig-cap { flex: none; font-size: .84rem; color: var(--muted); margin: 0; line-height: 1.5; }
+  .fig-callout {
+    border: 1px solid var(--rule); border-left: 4px solid var(--teal); border-radius: 0 6px 6px 0;
+    background: var(--paper); padding: .5rem .75rem; font-size: .88rem; margin: .6rem 0;
+  }
+  .scene-bar { flex: none; border-top: 1px solid var(--rule); padding-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; max-width: 100%; }
+  .scene-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+  .scene-row select.scene-picker { flex: 1 1 170px; min-width: 0; max-width: 100%; }
+  .step-count { font-family: var(--mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .fig-stepcap { font-size: .92rem; font-weight: 600; line-height: 1.45; margin: 0; }
+  select.scene-picker {
+    font: 600 .88rem var(--sans); color: var(--ink); background: var(--paper-2);
+    border: 1px solid var(--rule-strong); border-radius: 4px; padding: .45rem .5rem; min-height: 44px;
+    min-width: 0; max-width: 100%;
+  }
+  button.ctl {
+    font: 600 .88rem var(--sans); color: var(--ink); background: var(--paper-2);
+    border: 1px solid var(--rule-strong); padding: .45rem .95rem; cursor: pointer;
+    border-radius: 6px; min-height: 44px;
+  }
+  button.ctl:hover { border-color: var(--teal); color: var(--teal-dark); }
+  button.ctl:disabled { opacity: .45; cursor: default; }
+  button.ctl[aria-pressed="true"] { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+  button.ctl.primary { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+  button.ctl.primary:hover { background: var(--teal); color: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    font: 700 .9rem var(--sans); padding: .5rem 1.1rem; min-height: 44px; cursor: pointer;
+    background: var(--paper-2); color: var(--ink); border: 0;
+  }
+  .seg button + button { border-left: 1px solid var(--rule-strong); }
+  .seg button[aria-pressed="true"] { background: var(--teal-dark); color: #fff; }
+  label.chk { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; min-height: 44px; cursor: pointer; }
+  label.chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--teal); flex: none; }
+  label.chk input:disabled { cursor: not-allowed; }
+  .controls { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; margin: .5rem 0; }
+
+  /* ---------- chapter 2 simulation ---------- */
+  .verdict {
+    display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+    border: 2px solid var(--ink); border-radius: 8px; background: var(--paper);
+    padding: .45rem .8rem; font-size: .95rem; font-weight: 700; margin: .5rem 0;
+  }
+  .verdict .vshape { font-size: 1.25rem; line-height: 1; }
+  .verdict .vnote { font-weight: 400; font-size: .8rem; color: var(--muted); }
+  .statgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .6rem 0; }
+  .stat { border: 1px solid var(--rule); padding: .4rem .6rem; background: var(--paper); border-radius: 6px; }
+  .stat .lab { font-family: var(--mono); font-size: .66rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); display: block; }
+  .stat .val { font-family: var(--mono); font-size: .98rem; font-weight: 700; overflow-wrap: break-word; }
+  .log {
+    font-family: var(--mono); font-size: .74rem; line-height: 1.5;
+    border: 1px solid var(--rule); background: var(--paper); border-radius: 6px;
+    max-height: 8.5rem; overflow-y: auto; padding: .4rem .6rem; margin-top: .5rem;
+  }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .hb { color: var(--teal-dark); font-weight: 700; }
+  .fig-fineprint { font-size: .78rem; color: var(--muted); margin: .5rem 0 0; line-height: 1.5; }
+  .hl-ring { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+
+  /* ---------- chapter 3 frame inspector ---------- */
+  .overhead { font-size: .98rem; margin: .5rem 0 .3rem; }
+  .overhead strong { color: var(--teal-dark); font-size: 1.12rem; }
+  .framelabel { font-family: var(--mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; margin: .8rem 0 .35rem; color: var(--muted); }
+  .bytestrip { display: flex; flex-wrap: wrap; gap: 3px; }
+  .byte {
+    font-family: var(--mono); font-size: .82rem; font-weight: 700;
+    border: 1px solid var(--rule-strong); background: var(--paper-2); color: var(--ink);
+    padding: .3rem .1rem; width: 2.25rem; text-align: center; cursor: pointer; border-radius: 4px; min-height: 42px;
+  }
+  .byte:hover { border-color: var(--teal); }
+  .byte[aria-pressed="true"] { background: var(--teal); border-color: var(--teal-dark); color: #fff; }
+  .byte.optional { border-style: dashed; background: transparent; color: var(--muted); }
+  .byte.optional[aria-pressed="true"] { background: var(--teal); color: #fff; }
+  .fieldinfo {
+    border: 1px solid var(--rule-strong); border-left: 4px solid var(--teal);
+    background: var(--paper); padding: .7rem .9rem; margin-top: .8rem; border-radius: 0 6px 6px 0; min-height: 6.5rem;
+  }
+  .fieldinfo h4 { margin: 0 0 .25rem; font-family: var(--serif); font-size: 1.02rem; }
+  .fieldinfo .fmeta { font-family: var(--mono); font-size: .74rem; color: var(--teal-dark); display: block; margin-bottom: .3rem; }
+  .fieldinfo p { margin: 0; font-size: .9rem; max-width: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .78rem; font-family: var(--mono); color: var(--muted); margin-top: .5rem; }
+  .illus { font-size: .8rem; color: var(--warn); font-weight: 700; margin: .35rem 0 0; }
+  table.cmp { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 1rem 0; font-family: var(--sans); }
+  table.cmp caption { text-align: left; font-size: .84rem; color: var(--muted); margin-bottom: .3rem; font-family: var(--serif); }
+  table.cmp th, table.cmp td { border: 1px solid var(--rule-strong); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  table.cmp th { background: var(--paper-2); font-family: var(--mono); font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; }
+  details.more { border: 1px solid var(--rule-strong); background: var(--card); border-radius: 8px; padding: .6rem 1rem; margin: 1rem 0; }
+  details.more summary { font-family: var(--sans); font-weight: 700; font-size: .92rem; cursor: pointer; min-height: 32px; }
+  details.more .dbody { font-size: .95rem; margin-top: .6rem; }
+
+  /* ---------- chapter 4 model ---------- */
+  .model-status {
+    border: 1px solid var(--rule); border-left: 4px solid var(--ochre); background: var(--paper);
+    border-radius: 0 6px 6px 0; padding: .5rem .8rem; font-size: .9rem; margin: .5rem 0;
+  }
+  .model-status strong { display: block; font-size: .72rem; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .15rem; }
+
+  /* ---------- chapter 5 skim + quiz ---------- */
+  ol.skim { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .5rem; }
+  ol.skim li {
+    border: 1px solid var(--rule); border-left: 5px solid var(--rule-strong); border-radius: 0 8px 8px 0;
+    background: var(--paper); padding: .55rem .8rem; font-size: .92rem; line-height: 1.5;
+  }
+  ol.skim li.is-hot { border-left-color: var(--teal); background: var(--teal-soft); }
+  ol.skim .sk-n { font-family: var(--mono); font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: var(--teal-dark); display: block; text-transform: uppercase; }
+  .quiz {
+    border: 2px solid var(--ink); background: var(--card); border-radius: 10px;
+    padding: 1rem 1.15rem; margin: 1.2rem 0;
+  }
+  .quiz h4 { margin: 0 0 .4rem; font-size: 1.05rem; }
+  .quiz .q { font-weight: 700; margin: 0 0 .6rem; }
+  .quiz .opts { display: grid; gap: .45rem; margin-bottom: .5rem; }
+  .quiz .opt {
+    font: 600 .92rem var(--sans); text-align: left; color: var(--ink); background: var(--paper-2);
+    border: 1px solid var(--rule-strong); border-radius: 8px; padding: .55rem .8rem; cursor: pointer; min-height: 44px; line-height: 1.45;
+  }
+  .quiz .opt:hover { border-color: var(--teal); }
+  .quiz .opt.is-right { background: var(--teal-soft); border-color: var(--teal-dark); }
+  .quiz .opt.is-wrong { background: #f6e3d8; border-color: var(--warn); text-decoration: line-through; }
+  .quiz .feedback { font-family: var(--sans); font-size: .9rem; margin: .3rem 0 0; min-height: 1.4em; }
+  .recap { border: 2px solid var(--ink); padding: .9rem 1.2rem; background: var(--card); border-radius: 10px; margin: 1.2rem 0; }
+  .recap h3 { margin-top: 0; }
+  .verlist { font-family: var(--sans); font-size: .92rem; }
+
+  footer.colophon {
+    border-top: 3px double var(--rule-strong); margin-top: 4rem; padding-top: 1rem;
+    font-size: .88rem; color: var(--muted); font-family: var(--sans); max-width: 62ch;
+  }
+  footer.colophon a { overflow-wrap: break-word; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .animt { transition: transform .55s ease, opacity .35s ease; }
+    .step, ol.skim li { transition: background-color .3s ease, border-color .3s ease; }
+    .byte, .seg button, button.ctl { transition: background-color .15s ease, border-color .15s ease; }
+  }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 17px;
-    line-height: 1.55;
-    -webkit-text-size-adjust: 100%;
-  }
-  .skip-link {
-    position: absolute; left: -9999px; top: 0;
-    background: var(--ink); color: var(--paper); padding: .5rem .9rem; z-index: 10;
-  }
-  .skip-link:focus { left: .5rem; top: .5rem; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 0 1.1rem 4rem; }
-  header.masthead {
-    border-bottom: 3px double var(--rule-strong);
-    padding: 2.2rem 0 1.4rem;
-    margin-bottom: 1rem;
-  }
-  .kicker {
-    font-family: var(--mono); font-size: .78rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--orange-ink); margin: 0 0 .5rem;
-  }
-  h1 {
-    font-size: clamp(1.9rem, 5.5vw, 3rem);
-    line-height: 1.08; margin: 0 0 .7rem; letter-spacing: -.015em;
-  }
-  .standfirst { font-size: 1.08rem; color: var(--muted); max-width: 48rem; margin: 0; }
-  nav.toc {
-    display: flex; flex-wrap: wrap; gap: .4rem .9rem;
-    font-family: var(--mono); font-size: .8rem;
-    border-bottom: 1px solid var(--rule); padding: .7rem 0; margin-bottom: 2rem;
-  }
-  nav.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule-strong); padding-bottom: 1px; }
-  nav.toc a:hover, nav.toc a:focus-visible { color: var(--orange-ink); border-color: var(--orange); }
-  section { margin: 0 0 3rem; }
-  .secnum {
-    font-family: var(--mono); color: var(--orange-ink); font-size: .85rem;
-    letter-spacing: .12em; text-transform: uppercase; display: block; margin-bottom: .2rem;
-  }
-  h2 {
-    font-size: clamp(1.45rem, 3.8vw, 2rem); line-height: 1.15;
-    margin: 0 0 .9rem; padding-bottom: .45rem; border-bottom: 1px solid var(--rule-strong);
-  }
-  h3 { font-size: 1.12rem; margin: 1.6rem 0 .5rem; }
-  p { margin: 0 0 .9rem; max-width: 46rem; }
-  ul, ol { max-width: 44rem; padding-left: 1.3rem; margin: 0 0 1rem; }
-  li { margin-bottom: .35rem; }
-  a { color: var(--orange-ink); }
-  a:focus-visible, button:focus-visible, input:focus-visible {
-    outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 2px;
-  }
-  dfn { font-style: normal; font-weight: 650; border-bottom: 2px dotted var(--orange); }
-  code, .mono { font-family: var(--mono); font-size: .92em; }
-  code { background: var(--paper-2); padding: .08em .3em; border-radius: 3px; }
 
-  .takeaway {
-    border-left: 4px solid var(--orange);
-    background: var(--paper-2);
-    padding: .75rem 1rem;
-    margin: 0 0 1.2rem;
-    max-width: 46rem;
-  }
-  .takeaway strong.tlabel {
-    font-family: var(--mono); font-size: .72rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--orange-ink); display: block; margin-bottom: .25rem;
-  }
-  .note {
-    border: 1px solid var(--rule); border-left: 4px solid var(--rule-strong);
-    padding: .6rem .9rem; margin: 1rem 0; font-size: .95rem; color: var(--muted);
-    max-width: 46rem; background: #fffdf8; overflow-wrap: break-word;
-  }
-  .sources {
-    font-size: .85rem; color: var(--muted); border-top: 1px dashed var(--rule-strong);
-    padding-top: .5rem; margin-top: 1.4rem; max-width: 46rem; overflow-wrap: break-word;
-  }
-  .sources span { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
-
-  /* ---------- system diagram ---------- */
-  figure { margin: 1.4rem 0; }
-  figure svg { width: 100%; height: auto; display: block; }
-  figcaption { font-size: .85rem; color: var(--muted); margin-top: .4rem; max-width: 46rem; }
-
-  /* ---------- sim panel ---------- */
-  .panel {
-    border: 1px solid var(--rule-strong); background: #fffdf8;
-    padding: 1rem; margin: 1.2rem 0;
-  }
-  .panel-title {
-    font-family: var(--mono); font-size: .75rem; letter-spacing: .13em;
-    text-transform: uppercase; color: var(--muted); margin: 0 0 .7rem;
-  }
-  .controls { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-bottom: .9rem; }
-  button.ctl {
-    font: 600 .88rem var(--sans); color: var(--ink);
-    background: var(--paper-2); border: 1px solid var(--rule-strong);
-    padding: .45rem .95rem; cursor: pointer; border-radius: 3px;
-    min-height: 44px;
-  }
-  button.ctl:hover { border-color: var(--orange); color: var(--orange-ink); }
-  button.ctl[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  label.chk { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; min-height: 44px; cursor: pointer; }
-  label.chk input { width: 1.15rem; height: 1.15rem; accent-color: var(--orange); }
-
-  .statgrid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: .6rem; margin-bottom: .9rem;
-  }
-  .stat {
-    border: 1px solid var(--rule); padding: .5rem .65rem; background: var(--paper);
-  }
-  .stat .lab { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: block; }
-  .stat .val { font-family: var(--mono); font-size: 1.02rem; font-weight: 600; overflow-wrap: break-word; }
-  .val.ok { color: var(--good); }
-  .val.warn { color: var(--bad); }
-
-  .rxdot { display: inline-block; width: .55em; height: .55em; border-radius: 50%; background: var(--good); margin-right: .35em; vertical-align: baseline; }
-  .rxdot.off { background: var(--bad); }
-  @media (prefers-reduced-motion: no-preference) {
-    .rxdot.live { animation: pulse 1s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .35; } }
+  /* ---------- desktop: tall step scenes for scroll-driving ---------- */
+  @media (min-width: 961px) {
+    .prose-steps .step { min-height: 52vh; display: flex; flex-direction: column; justify-content: center; }
   }
 
-  .log {
-    font-family: var(--mono); font-size: .8rem; line-height: 1.5;
-    border: 1px solid var(--rule); background: var(--paper);
-    max-height: 15.5rem; overflow-y: auto; padding: .4rem .6rem;
+  /* ---------- mobile: figure sits inline, right after the intro ---------- */
+  @media (max-width: 960px) {
+    .wrap { padding: 0 16px 3rem; }
+    body { font-size: 16.5px; }
+    .scrolly { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "figure" "steps"; gap: 0; }
+    .fig-panel { position: static; max-height: none; margin: 1rem 0 1.4rem; overflow: visible; }
+    .fig-body { overflow: visible; }
+    .step { margin-bottom: .8rem; }
+    section.chapter { margin-top: 3.2rem; }
   }
-  .log div { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }
-  .log .hb { color: var(--orange-ink); }
-  .log .t { color: var(--muted); }
-
-  /* ---------- frame inspector ---------- */
-  .framebox { margin-bottom: 1.1rem; }
-  .framelabel { font-family: var(--mono); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 .35rem; color: var(--muted); }
-  .bytestrip { display: flex; flex-wrap: wrap; gap: 3px; }
-  .byte {
-    font-family: var(--mono); font-size: .82rem; font-weight: 600;
-    border: 1px solid var(--rule-strong); background: var(--paper-2); color: var(--ink);
-    padding: .5rem .15rem; width: 2.3rem; text-align: center; cursor: pointer; border-radius: 2px;
-    min-height: 40px;
-  }
-  .byte:hover { border-color: var(--orange); }
-  .byte[aria-pressed="true"] { background: var(--orange); border-color: var(--orange-ink); color: #fff; }
-  .byte.optional { border-style: dashed; background: transparent; color: var(--muted); }
-  .byte.optional[aria-pressed="true"] { background: var(--orange); color: #fff; }
-  .fieldinfo {
-    border: 1px solid var(--rule-strong); border-left: 4px solid var(--orange);
-    background: #fffdf8; padding: .8rem 1rem; margin-top: 1rem; min-height: 7.5rem;
-  }
-  .fieldinfo h4 { margin: 0 0 .3rem; font-size: 1rem; }
-  .fieldinfo .fmeta { font-family: var(--mono); font-size: .75rem; color: var(--orange-ink); display: block; margin-bottom: .35rem; }
-  .fieldinfo p { margin: 0; font-size: .95rem; max-width: none; }
-
-  .legend { display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .78rem; font-family: var(--mono); color: var(--muted); margin-top: .6rem; }
-
-  table.cmp { border-collapse: collapse; width: 100%; max-width: 46rem; font-size: .92rem; margin: 1rem 0; }
-  table.cmp th, table.cmp td { border: 1px solid var(--rule-strong); padding: .45rem .6rem; text-align: left; vertical-align: top; }
-  table.cmp th { background: var(--paper-2); font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
-
-  /* ---------- conversation cards ---------- */
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; margin: 1.2rem 0; }
-  .card { border: 1px solid var(--rule-strong); background: #fffdf8; padding: .85rem .95rem; }
-  .card h4 { margin: 0 0 .4rem; font-size: .98rem; }
-  .card .cnum { font-family: var(--mono); color: var(--orange-ink); font-size: .75rem; display: block; margin-bottom: .2rem; }
-  .card p { font-size: .9rem; margin: 0 0 .4rem; max-width: none; }
-  .card p:last-child { margin-bottom: 0; }
-
-  .recap { border: 2px solid var(--ink); padding: 1rem 1.2rem; background: #fffdf8; max-width: 46rem; }
-  .recap h3 { margin-top: 0; }
-  .recap li { margin-bottom: .45rem; }
-
-  footer.colophon {
-    border-top: 3px double var(--rule-strong); margin-top: 3rem; padding-top: 1rem;
-    font-size: .85rem; color: var(--muted);
-  }
-  footer.colophon a { overflow-wrap: break-word; }
   @media (max-width: 480px) {
-    body { font-size: 16px; }
-    .byte { width: 2.05rem; font-size: .75rem; }
-    .log { font-size: .72rem; }
+    /* picker gets its own full row, visually last; DOM/keyboard order unchanged */
+    .scene-row select.scene-picker { flex: 1 1 100%; order: 3; min-width: 0; max-width: 100%; }
+    .byte { width: 2rem; font-size: .74rem; }
+    .log { font-size: .68rem; }
+    .statgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h1 { font-size: 2.2rem; }
+  }
+  @media print {
+    .scene-bar, .controls, .skip-link { display: none !important; }
+    .fig-panel { position: static; max-height: none; box-shadow: none; }
+    body { background: #fff; }
   }
 </style>
+<noscript><style>.scene-bar{display:none !important;}</style></noscript>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="wrap">
 
 <header class="masthead">
-  <p class="kicker">Field guide · No. 1 · Vehicle protocols</p>
+  <p class="kicker">Field guide · No. 1 · Vehicle protocols · A visual essay</p>
   <h1>MAVLink, from wire to screen</h1>
-  <p class="standfirst">How a ground station "sees" a drone: the compact binary protocol underneath, one byte at a time. Written for software engineers new to aviation. Everything below is simulated in your browser: no hardware, no network, no real vehicles.</p>
+  <p class="standfirst">How a ground station &ldquo;sees&rdquo; a drone: follow one imaginary battery reading from a vehicle computer to the app on screen, then learn to read the tiny envelopes it travels in. Written for readers with no aviation or networking background. Everything on this page is simulated locally in your browser &mdash; no hardware, no network, no real vehicles.</p>
+  <p class="howto"><strong>How to read:</strong> ordinary scrolling works &mdash; as each short step passes the middle of your screen, the figure beside it changes. Prefer buttons? Use <strong>Prev</strong> / <strong>Next</strong> or the scene picker on any figure to drive the same states without scrolling. Nothing plays on its own.</p>
 </header>
 
-<nav class="toc" aria-label="Sections">
-  <a href="#s1">§1 What it is</a>
-  <a href="#s2">§2 The link, simulated</a>
-  <a href="#s3">§3 Frame inspector</a>
-  <a href="#s4">§4 Conversations</a>
-  <a href="#s5">§5 Tradeoffs &amp; recap</a>
+<nav class="contents" aria-label="Chapters">
+  <p class="toc-h">Contents &mdash; five short chapters</p>
+  <ol>
+    <li><a href="#s1"><span class="n">Chapter 1</span><span class="t">One message&rsquo;s journey</span><span class="d">Vehicle computer, protocol, message, telemetry, frame &mdash; defined, then traced from sender to screen.</span></a></li>
+    <li><a href="#s2"><span class="n">Chapter 2</span><span class="t">Heartbeats &amp; telemetry, stepped</span><span class="d">A hands-on simulated link: step it, break the heartbeat, and watch telemetry tell a different story.</span></a></li>
+    <li><a href="#s3"><span class="n">Chapter 3</span><span class="t">Inside the envelope</span><span class="d">MAVLink 1 vs 2, byte by byte: 8 bytes of overhead against 12, and what the extra four buy.</span></a></li>
+    <li><a href="#s4"><span class="n">Chapter 4</span><span class="t">Two shapes of conversation</span><span class="d">Periodic reports that heal themselves, versus a request that waits for its reply.</span></a></li>
+    <li><a href="#s5"><span class="n">Chapter 5</span><span class="t">Tradeoffs &amp; recap</span><span class="d">The engineering habits worth keeping, a skim card, and two low-stakes predictions to test yourself.</span></a></li>
+  </ol>
 </nav>
 
 <main id="main">
 
 <!-- ============================== S1 ============================== -->
-<section id="s1" aria-labelledby="h-s1">
-  <span class="secnum">§1</span>
-  <h2 id="h-s1">What MAVLink is (and is not)</h2>
+<section class="chapter" id="s1" aria-labelledby="h-s1">
+  <span class="secnum">Chapter 1</span>
+  <h2 id="h-s1">One message&rsquo;s journey, from vehicle to screen</h2>
+  <p class="dek">Before any jargon: a small cast of computers, one agreed language, and a single battery reading that needs to cross from the air to a screen.</p>
 
-  <div class="takeaway">
-    <strong class="tlabel">Takeaway</strong>
-    <dfn>MAVLink</dfn> (Micro Air Vehicle Link) is a compact binary message protocol for vehicles and the equipment attached to them. It gives everyone shared message formats and, for some tasks, request/response workflows, so independent software can interoperate. It is <em>not</em> the radio, not the vehicle's control algorithms, and not a fleet-management service.
+  <div class="scrolly" data-chapter="s1">
+
+    <div class="prose prose-intro">
+      <div class="step" data-step="0">
+        <p class="steplab">Step 1 of 6 · Meet the cast</p>
+        <div class="takeaway">
+          <strong class="tlabel">Takeaway</strong>
+          <dfn>MAVLink</dfn> (Micro Air Vehicle Link) is a compact binary message protocol &mdash; an agreed set of message formats, plus some agreed conversation shapes &mdash; shared by the computers on and around a vehicle. It is <em>not</em> the radio, not the vehicle&rsquo;s control algorithms, and not a fleet-management service. <a href="https://mavlink.io/en/" rel="noopener">MAVLink was first released in 2009.</a>
+        </div>
+        <p>Look at a drone dashboard &mdash; a map, a battery gauge, an artificial horizon &mdash; and it feels like one program. Underneath, several separate computers cooperate, and they need a shared language. Two members of the cast matter for this chapter:</p>
+        <ul>
+          <li>A <dfn>vehicle computer</dfn> is a computer physically on the vehicle. The most important one is the <dfn>flight controller</dfn>: it runs the real-time stabilization and safety logic that keeps the vehicle level and responsive. Some vehicles add a stronger <dfn>companion computer</dfn> for heavier jobs such as image processing, and accessories like a <dfn>camera/gimbal</dfn> (the motorized mount that aims the camera) may run their own small computer too.</li>
+          <li>A <dfn>ground station</dfn> is the operator&rsquo;s software on the ground &mdash; the app that draws the map, gauges, and status warnings. In our trace, the &ldquo;receiving app&rdquo; <em>is</em> the ground station.</li>
+        </ul>
+        <p>Right now the two sides are not talking. Let&rsquo;s make one of them say something.</p>
+      </div>
+    </div>
+
+    <aside class="fig-panel" aria-label="Figure 1.1, one battery message traced from vehicle computer to ground station app">
+      <div class="fig-head">
+        <span class="fig-num">Figure 1.1</span>
+        <span class="fig-title">Sender &rarr; link &rarr; receiver: one battery reading</span>
+      </div>
+      <div class="fig-body">
+        <svg id="s1svg" viewBox="0 0 560 332" role="img" aria-labelledby="s1svg-title s1svg-desc">
+          <title id="s1svg-title">Sender, link, and receiver diagram</title>
+          <desc id="s1svg-desc">A vehicle computer on the left sends a BATTERY_STATUS message across a link to a ground station app on the right, where a battery gauge updates.</desc>
+          <!-- link (drawn first so boxes sit above) -->
+          <g id="s1link" opacity="0.45" class="animt">
+            <line x1="182" y1="145" x2="378" y2="145" stroke="#0f766e" stroke-width="3" stroke-dasharray="8 6"/>
+            <path d="M 196 122 a 26 26 0 0 1 18 12 M 204 110 a 40 40 0 0 1 28 19" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="280" y="124" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#0a5a54">the link</text>
+            <text x="280" y="172" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">(radio, cable, or IP network &mdash;</text>
+            <text x="280" y="188" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">not part of MAVLink)</text>
+          </g>
+          <!-- shared definitions (bottom) -->
+          <g id="s1book" opacity="0.55" class="animt">
+            <rect x="198" y="252" width="164" height="58" rx="9" fill="#f3ecdc" stroke="#b7a888" stroke-width="1.5"/>
+            <line x1="280" y1="252" x2="280" y2="310" stroke="#b7a888" stroke-width="1.5"/>
+            <text x="280" y="278" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#211a13">shared message definitions</text>
+            <text x="280" y="297" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#5f574a">the protocol</text>
+          </g>
+          <!-- vehicle computer -->
+          <g id="s1veh" class="animt">
+            <rect x="20" y="84" width="158" height="122" rx="10" fill="#f3ecdc" stroke="#211a13" stroke-width="1.8"/>
+            <text x="99" y="112" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="700" fill="#211a13">Vehicle computer</text>
+            <text x="99" y="131" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">(flight controller)</text>
+            <text x="99" y="156" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">stabilizes the vehicle</text>
+            <text x="99" y="172" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">and watches the battery</text>
+            <text x="99" y="193" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#0a5a54">SENDER</text>
+          </g>
+          <!-- ground station app -->
+          <g id="s1gcs" class="animt">
+            <rect x="382" y="84" width="158" height="122" rx="10" fill="#f3ecdc" stroke="#211a13" stroke-width="1.8"/>
+            <text x="461" y="112" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="700" fill="#211a13">Ground station</text>
+            <text x="461" y="131" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5f574a">(the receiving app)</text>
+            <rect x="404" y="144" width="114" height="34" rx="6" fill="#fffdf7" stroke="#b7a888" stroke-width="1.4"/>
+            <rect id="s1battbar" x="410" y="155" width="18" height="12" rx="2" fill="#0f766e"/>
+            <text id="s1battpct" x="500" y="166" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#211a13">&mdash;</text>
+            <text x="461" y="196" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#0a5a54">RECEIVER</text>
+          </g>
+          <!-- the travelling message / frame -->
+          <g id="s1packet" class="animt" style="transform:translate(99px,150px);opacity:0">
+            <rect x="-52" y="-19" width="104" height="38" rx="7" fill="#fffdf7" stroke="#211a13" stroke-width="1.8"/>
+            <rect id="s1frame" x="-46" y="-13" width="92" height="26" rx="4" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
+            <text id="s1packetlabel" x="0" y="4" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#211a13">BATTERY_STATUS</text>
+          </g>
+        </svg>
+        <p class="fig-cap" id="s1cap"><strong>Fig. 1.1:</strong> The cast &mdash; a vehicle computer (left) and a ground station app (right). This diagram follows <em>one</em> message across. Conceptual picture, not a wiring guide.</p>
+      </div>
+      <div class="scene-bar">
+        <div class="scene-row">
+          <button type="button" class="ctl" id="s1prev" aria-label="Previous scene in Figure 1.1: one battery message traced from sender to receiver">&larr; Prev</button>
+          <label class="sr" for="s1picker">Scene in Figure 1.1</label>
+          <select class="scene-picker" id="s1picker" aria-label="Choose scene for Figure 1.1">
+            <option value="0">1 · Meet the cast</option>
+            <option value="1">2 · A message is composed</option>
+            <option value="2">3 · Wrapped in a frame</option>
+            <option value="3">4 · Across the link</option>
+            <option value="4">5 · Decoded by the app</option>
+            <option value="5">6 · What the protocol is</option>
+          </select>
+          <button type="button" class="ctl" id="s1next" aria-label="Next scene in Figure 1.1: one battery message traced from sender to receiver">Next &rarr;</button>
+        </div>
+        <p class="step-count" id="s1count">Step 1 of 6</p>
+        <p class="fig-stepcap" id="s1stepcap" aria-live="polite">The cast: a vehicle computer (left) and a ground-station app (right), not yet talking.</p>
+      </div>
+    </aside>
+
+    <div class="prose prose-steps">
+      <div class="step" data-step="1">
+        <p class="steplab">Step 2 of 6 · A message is born</p>
+        <h3>First, two words: <dfn>protocol</dfn> and <dfn>message</dfn></h3>
+        <p>A <dfn>protocol</dfn> is an agreement about how to exchange information: what the pieces are called, what each piece contains, and in which order things are said. A <dfn>message</dfn> is one such piece &mdash; a named packet of data with defined fields.</p>
+        <p>Our imaginary vehicle&rsquo;s flight controller has just measured its battery. It composes a message named <code>BATTERY_STATUS</code> with fields both sides already agree on: voltage, current, and remaining charge. The values below are invented for this story; the <em>shape</em> &mdash; a name plus fields &mdash; is the real idea. (In the diagram, watch the sender box light up.)</p>
+      </div>
+      <div class="step" data-step="2">
+        <p class="steplab">Step 3 of 6 · Into an envelope</p>
+        <h3>Now wrap it: <dfn>telemetry</dfn> in a <dfn>frame</dfn></h3>
+        <p><dfn>Telemetry</dfn> means live readings reported repeatedly for monitoring &mdash; battery charge, orientation, speed &mdash; as opposed to a one-off file or setting. Battery readings are telemetry.</p>
+        <p>Before sending, the message is wrapped in a <dfn>frame</dfn>: a small envelope with a start marker (so a receiver can find where it begins), the sender&rsquo;s ID numbers (so it knows who sent it), the message&rsquo;s ID (so it knows which definition to decode with), and a two-byte checksum (so it can spot accidental corruption). Chapter 3 opens this envelope byte by byte. For now: one message, inside one frame.</p>
+      </div>
+      <div class="step" data-step="3">
+        <p class="steplab">Step 4 of 6 · Across the link</p>
+        <h3>The bytes travel &mdash; on something that is not MAVLink</h3>
+        <p>The frame&rsquo;s bytes leave the vehicle over a <dfn>transport</dfn>: a radio link, a serial cable, Wi-Fi, or an IP (Internet Protocol) network. MAVLink deliberately does not specify this part &mdash; any channel that moves bytes from A to B will do, and different channels have wildly different speed and reliability. That separation is a feature: the same message formats work on a hobbyist serial cable and on a networked fleet.</p>
+        <div class="predict">
+          <span class="plabel">Predict, then keep reading</span>
+          <p style="margin:0">If the radio link is slow and drops some frames, which breaks first: the <em>meaning</em> of the messages that do arrive, or their <em>timeliness</em>? Hold your answer &mdash; Chapter 2 makes this concrete.</p>
+        </div>
+      </div>
+      <div class="step" data-step="4">
+        <p class="steplab">Step 5 of 6 · Arrived and understood</p>
+        <h3>The receiving app decodes it</h3>
+        <p>On the ground, the app scans the incoming bytes, finds the frame&rsquo;s start marker, checks the checksum, reads the sender and message IDs, and decodes <code>BATTERY_STATUS</code> using the shared definition. The battery gauge jumps to life &mdash; in our story, from &ldquo;&mdash;&rdquo; to an (invented) 74%.</p>
+        <p>Notice what made this work: both ends already agreed on what <code>BATTERY_STATUS</code> means. That agreement is the protocol. Neither side needed to know the other&rsquo;s programming language, vendor, or radio hardware.</p>
+      </div>
+      <div class="step" data-step="5">
+        <p class="steplab">Step 6 of 6 · Boundary lines</p>
+        <h3>What MAVLink is &mdash; and is not</h3>
+        <p><dfn>PX4</dfn> and <dfn>ArduPilot</dfn> are two widely used open-source autopilot software stacks (programs that run on flight controllers), and both speak MAVLink to ground stations and peripherals. MAVLink itself ships as message definitions in XML (a structured text format), plus code generators and libraries for many languages &mdash; the &ldquo;shared definitions&rdquo; in the diagram&rsquo;s book.</p>
+        <ul>
+          <li><strong>MAVLink defines:</strong> message formats (names, fields, types, IDs), framing rules, and some documented multi-message workflows.</li>
+          <li><strong>MAVLink does not define:</strong> the physical link or its bandwidth, how the vehicle stays level, who is allowed to operate what, or any cloud fleet service. Calling MAVLink &ldquo;the command-and-control system&rdquo; overstates it. It&rsquo;s the message layer those systems are built on.</li>
+        </ul>
+      </div>
+    </div>
   </div>
 
-  <p>When people show you a drone dashboard (a map, a battery gauge, an artificial horizon), several separate computers are cooperating. MAVLink is the <em>language</em> they share, not the whole system. <a href="https://mavlink.io/en/" rel="noopener">MAVLink was first released in 2009.</a></p>
-
-  <figure>
-    <svg viewBox="0 0 760 330" role="img" aria-labelledby="diag-title diag-desc">
-      <title id="diag-title">Who talks MAVLink: a conceptual diagram</title>
-      <desc id="diag-desc">A ground control station exchanges MAVLink messages over some link with a vehicle. On the vehicle, a flight controller, an optional companion computer, and a camera with gimbal all speak MAVLink to each other.</desc>
-      <!-- ground side -->
-      <rect x="20" y="95" width="200" height="120" fill="#f3ecdf" stroke="#1c1915" stroke-width="1.5"/>
-      <text x="120" y="125" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="700" fill="#1c1915">Ground control</text>
-      <text x="120" y="145" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="700" fill="#1c1915">station (GCS)</text>
-      <text x="120" y="172" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5d564a">Operator software:</text>
-      <text x="120" y="188" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5d564a">maps, gauges, status</text>
-      <!-- link -->
-      <line x1="220" y1="155" x2="330" y2="155" stroke="#e05a10" stroke-width="2.5" stroke-dasharray="7 5"/>
-      <text x="275" y="140" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#b4470a">some link</text>
-      <text x="275" y="178" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">(radio, serial, IP,</text>
-      <text x="275" y="192" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">not part of MAVLink)</text>
-      <!-- vehicle boundary -->
-      <rect x="330" y="20" width="410" height="290" fill="none" stroke="#b7ab92" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <text x="345" y="42" font-family="ui-monospace,monospace" font-size="11" letter-spacing="2" fill="#5d564a">VEHICLE</text>
-      <!-- flight controller -->
-      <rect x="360" y="95" width="180" height="120" fill="#f3ecdf" stroke="#1c1915" stroke-width="1.5"/>
-      <text x="450" y="125" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="700" fill="#1c1915">Flight controller</text>
-      <text x="450" y="152" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5d564a">Real-time stabilization</text>
-      <text x="450" y="168" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5d564a">and safety logic</text>
-      <text x="450" y="184" text-anchor="middle" font-family="system-ui" font-size="12" fill="#5d564a">(e.g. PX4, ArduPilot)</text>
-      <!-- companion -->
-      <rect x="575" y="55" width="150" height="95" fill="#fffdf8" stroke="#1c1915" stroke-width="1.5"/>
-      <text x="650" y="82" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="700" fill="#1c1915">Companion</text>
-      <text x="650" y="99" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="700" fill="#1c1915">computer</text>
-      <text x="650" y="120" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">optional; higher-level</text>
-      <text x="650" y="134" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">computation</text>
-      <!-- camera -->
-      <rect x="575" y="180" width="150" height="95" fill="#fffdf8" stroke="#1c1915" stroke-width="1.5"/>
-      <text x="650" y="208" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="700" fill="#1c1915">Camera / gimbal</text>
-      <text x="650" y="229" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">sensor + the mount</text>
-      <text x="650" y="243" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5d564a">that aims it</text>
-      <!-- internal links -->
-      <line x1="540" y1="125" x2="575" y2="105" stroke="#e05a10" stroke-width="2"/>
-      <line x1="540" y1="185" x2="575" y2="222" stroke="#e05a10" stroke-width="2"/>
-      <text x="380" y="265" font-family="system-ui" font-size="12" fill="#5d564a">Orange lines = MAVLink messages.</text>
-      <text x="380" y="282" font-family="system-ui" font-size="12" fill="#5d564a">Conceptual picture, not a wiring guide.</text>
-    </svg>
-    <figcaption><strong>Fig. 1: The cast.</strong> A <dfn>ground control station</dfn> (the operator's software), the <dfn>flight controller</dfn> (the onboard computer doing real-time vehicle stabilization and safety logic), an optional <dfn>companion computer</dfn> (a stronger onboard computer for higher-level computation such as image processing), and a <dfn>camera/gimbal</dfn> (the camera and the motorized mount that aims it). All of them can speak MAVLink. The <dfn>transport</dfn> carrying the bytes is a separate layer, such as radio, serial cable, or an IP (Internet Protocol) network.</figcaption>
-  </figure>
-
-  <p><dfn>PX4</dfn> and <dfn>ArduPilot</dfn> are two widely used open-source autopilot software stacks (programs that run on flight controllers), and both use MAVLink to talk to ground stations and peripherals. MAVLink itself ships as message definitions in XML (a structured text format), plus code generators and libraries for many languages.</p>
-
-  <h3>Boundary lines worth memorizing</h3>
-  <ul>
-    <li><strong>MAVLink defines:</strong> message formats (names, fields, types, IDs), framing rules, and some documented multi-message workflows.</li>
-    <li><strong>MAVLink does not define:</strong> the physical link or its bandwidth, how the vehicle stays level, who is allowed to operate what, or any cloud fleet service. Calling MAVLink "the command-and-control system" overstates it. It's the message layer those systems are built on.</li>
-  </ul>
-
-  <p class="sources"><span>Sources —</span> <a href="https://mavlink.io/en/about/overview.html" rel="noopener">MAVLink protocol overview</a> · <a href="https://docs.px4.io/v1.17/en/mavlink/" rel="noopener">PX4: MAVLink messaging</a> · <a href="https://ardupilot.org/dev/docs/mavlink-basics.html" rel="noopener">ArduPilot: MAVLink basics</a></p>
+  <p class="sources"><span>Sources &mdash;</span> <a href="https://mavlink.io/en/about/overview.html" rel="noopener">MAVLink protocol overview</a> · <a href="https://docs.px4.io/v1.17/en/mavlink/" rel="noopener">PX4: MAVLink messaging</a> · <a href="https://ardupilot.org/dev/docs/mavlink-basics.html" rel="noopener">ArduPilot: MAVLink basics</a></p>
 </section>
-
 <!-- ============================== S2 ============================== -->
-<section id="s2" aria-labelledby="h-s2">
-  <span class="secnum">§2</span>
-  <h2 id="h-s2">The link, simulated: heartbeats and telemetry</h2>
+<section class="chapter" id="s2" aria-labelledby="h-s2">
+  <span class="secnum">Chapter 2</span>
+  <h2 id="h-s2">Heartbeats &amp; telemetry: the link, simulated</h2>
+  <p class="dek">A vehicle that never speaks is indistinguishable from one that has vanished. So vehicles announce themselves &mdash; and you get to break the announcement and watch what still works.</p>
 
-  <div class="takeaway">
-    <strong class="tlabel">Takeaway</strong>
-    A vehicle announces itself with periodic <code>HEARTBEAT</code> messages and streams telemetry alongside. A received heartbeat tells you when you last heard from that component; it does not establish system health.
+  <div class="scrolly" data-chapter="s2">
+
+    <div class="prose prose-intro">
+      <div class="step" data-step="0">
+        <p class="steplab">Step 1 of 5 · Three streams</p>
+        <div class="takeaway">
+          <strong class="tlabel">Takeaway</strong>
+          A vehicle announces itself with periodic <code>HEARTBEAT</code> messages and streams telemetry alongside. A received heartbeat tells you when you last heard from that component; it does not establish system health.
+        </div>
+        <p>The figure on the right is a <strong>fully synthetic</strong> feed from an imaginary, read-only scenario: an environmental-survey quadrotor logging air-quality readings over a test field. The numbers are generated by this page; nothing is transmitted or received anywhere. Three streams run on one shared clock, drawn as three labeled timeline tracks:</p>
+        <ul>
+          <li><dfn>HEARTBEAT</dfn> (diamonds): &ldquo;I exist, I&rsquo;m type X, running stack Y, in state Z.&rdquo; Sent periodically. On some radio telemetry links 1&nbsp;Hz is typical, but MAVLink does not fix the rate &mdash; it&rsquo;s chosen per link, and so is the &ldquo;how many missed = gone&rdquo; rule.</li>
+          <li><dfn>ATTITUDE</dfn> (circles): the vehicle&rsquo;s orientation &mdash; <dfn>roll</dfn> (tilt left/right about the nose-to-tail axis), <dfn>pitch</dfn> (nose up/down), and <dfn>yaw</dfn> (nose rotating left/right, like a compass heading) &mdash; plus the sensor&rsquo;s own timestamp.</li>
+          <li><dfn>BATTERY_STATUS</dfn> (squares): illustrative battery telemetry &mdash; voltage, current, remaining charge (Chapter 1&rsquo;s message, arriving regularly).</li>
+        </ul>
+        <p>The verdict under the timeline has exactly three states, always written in words (never color alone): <strong>&#9711; Not yet heard</strong> (unknown &mdash; you have heard nothing, even in total silence), <strong>&#9679; Recently heard</strong>, and <strong>&#9632; Quiet</strong> &mdash; more than 5&nbsp;s since the last heartbeat, where <em>5&nbsp;s is this page&rsquo;s illustrative rule, not a standard</em>.</p>
+      </div>
+    </div>
+
+    <aside class="fig-panel" aria-label="Figure 2.1, simulated heartbeat and telemetry link with a three-track timeline">
+      <div class="fig-head">
+        <span class="fig-num">Figure 2.1 · Simulated link, synthetic data, browser-only</span>
+        <span class="fig-title">Heartbeats &amp; telemetry on one clock</span>
+      </div>
+      <div class="fig-body">
+        <div class="controls" aria-label="Simulation controls">
+          <button type="button" class="ctl primary" id="btnPlay" aria-pressed="false">&#9654; Play</button>
+          <button type="button" class="ctl primary" id="btnStep" aria-label="Step the simulation forward 0.5 seconds">Step +0.5 s</button>
+          <button type="button" class="ctl" id="btnReset">Reset</button>
+          <label class="chk" id="dropWrap"><input type="checkbox" id="chkDrop"> Drop heartbeats <span class="mono">(simulate loss)</span></label>
+        </div>
+        <svg id="tlsvg" viewBox="0 0 560 216" role="img" aria-labelledby="tlsvg-title tlsvg-desc">
+          <title id="tlsvg-title">Timeline of simulated messages</title>
+          <desc id="tlsvg-desc">Three horizontal tracks labelled Heartbeat, Attitude, and Battery Status. Markers show received messages over the last 12 simulated seconds; a hollow crossed diamond marks a heartbeat that was emitted but dropped. Shapes differ per track so meaning is not carried by colour alone.</desc>
+          <g id="tlGrid"></g>
+          <line x1="108" y1="34" x2="532" y2="34" stroke="#ddd0b8" stroke-width="1"/>
+          <line x1="108" y1="86" x2="532" y2="86" stroke="#ddd0b8" stroke-width="1"/>
+          <line x1="108" y1="138" x2="532" y2="138" stroke="#ddd0b8" stroke-width="1"/>
+          <line x1="108" y1="170" x2="532" y2="170" stroke="#b7a888" stroke-width="1.5"/>
+          <g id="tlMarks" aria-hidden="true">
+            <polygon points="460,30 468,22 476,30 468,38" fill="#0f766e"/>
+            <polygon points="418,30 426,22 434,30 426,38" fill="#0f766e"/>
+            <circle cx="452" cy="78" r="6" fill="#211a13"/>
+            <circle cx="427" cy="78" r="6" fill="#211a13"/>
+            <polygon points="376,30 384,22 392,30 384,38" fill="none" stroke="#9a3d12" stroke-width="2"/>
+            <line x1="380" y1="26" x2="388" y2="34" stroke="#9a3d12" stroke-width="2"/>
+            <line x1="388" y1="26" x2="380" y2="34" stroke="#9a3d12" stroke-width="2"/>
+            <rect x="428" y="124" width="11" height="11" fill="#8a6a2a"/>
+            <text x="320" y="205" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5f574a">example feed &mdash; press Step (with JavaScript on) to run the real simulation</text>
+          </g>
+          <text x="8" y="35" font-family="system-ui" font-size="12" font-weight="700" fill="#0a5a54">&#9670; HEARTBEAT</text>
+          <text x="8" y="66" font-family="system-ui" font-size="10" fill="#5f574a">1 s</text>
+          <text x="8" y="87" font-family="system-ui" font-size="12" font-weight="700" fill="#211a13">&#9679; ATTITUDE</text>
+          <text x="8" y="104" font-family="system-ui" font-size="10" fill="#5f574a">0.5 s</text>
+          <text x="8" y="139" font-family="system-ui" font-size="12" font-weight="700" fill="#8a6a2a">&#9632; BATTERY</text>
+          <text x="8" y="156" font-family="system-ui" font-size="10" fill="#5f574a">2 s</text>
+          <line x1="532" y1="164" x2="532" y2="176" stroke="#211a13" stroke-width="2"/>
+          <text x="532" y="194" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#211a13">now</text>
+        </svg>
+        <div class="verdict" role="status">
+          <span class="vshape" id="rxshape" aria-hidden="true">&#9711;</span>
+          <span id="stVerdictText">Not yet heard &mdash; unknown</span>
+          <span class="vnote">Quiet = &gt;5 s since last heartbeat (illustrative rule, this page only)</span>
+        </div>
+        <div class="fig-callout" id="s2callout">Three labeled tracks share one clock &mdash; and, as Step 5 shows, one sequence counter. Press <strong>Step +0.5 s</strong> to begin.</div>
+        <div class="statgrid">
+          <div class="stat"><span class="lab">Sim clock</span><span class="val" id="stClock">0.0 s</span></div>
+          <div class="stat"><span class="lab">Last heartbeat heard</span><span class="val" id="stHb">never</span></div>
+          <div class="stat"><span class="lab">Attitude sample age</span><span class="val" id="stAtt">&mdash;</span></div>
+          <div class="stat"><span class="lab">Battery sample age</span><span class="val" id="stBat">&mdash;</span></div>
+        </div>
+        <div class="log" id="log" aria-label="Received message log, newest first"><div class="t">&mdash; press Play or Step to start the synthetic feed &mdash;</div></div>
+        <p class="fig-fineprint">The verdict watches heartbeats only; telemetry freshness is tracked separately, above. Before any heartbeat is heard, last-heard status is unknown, even during total silence. This simulated sender uses <strong>one sequence across all three packet types</strong> &mdash; including dropped emissions &mdash; wrapping 255&rarr;0. Infer loss from gaps in the full, unfiltered received sequence, not from heartbeat rows alone.</p>
+      </div>
+      <div class="scene-bar">
+        <div class="scene-row">
+          <button type="button" class="ctl" id="s2prev" aria-label="Previous scene in Figure 2.1: simulated heartbeat and telemetry timeline">&larr; Prev</button>
+          <label class="sr" for="s2picker">Scene in Figure 2.1</label>
+          <select class="scene-picker" id="s2picker" aria-label="Choose scene for Figure 2.1">
+            <option value="0">1 · Three streams</option>
+            <option value="1">2 · Press Step: heartbeats arrive</option>
+            <option value="2">3 · Predict, then drop heartbeats</option>
+            <option value="3">4 · Quiet heartbeats, fresh telemetry</option>
+            <option value="4">5 · One shared sequence</option>
+          </select>
+          <button type="button" class="ctl" id="s2next" aria-label="Next scene in Figure 2.1: simulated heartbeat and telemetry timeline">Next &rarr;</button>
+        </div>
+        <p class="step-count" id="s2count">Step 1 of 5</p>
+        <p class="fig-stepcap" id="s2stepcap" aria-live="polite">Three labeled tracks share one clock &mdash; and one sequence counter.</p>
+      </div>
+    </aside>
+
+    <div class="prose prose-steps">
+      <div class="step" data-step="1">
+        <p class="steplab">Step 2 of 5 · Do it</p>
+        <h3>Press Step. Heartbeats arrive.</h3>
+        <p>Use <strong>Step +0.5&nbsp;s</strong> in the figure (or Play, if you prefer watching continuously &mdash; it only runs while you ask it to, and pauses itself if you switch tabs). Diamonds appear on the HEARTBEAT track about once a second; circles and squares fill their tracks twice and half as often again. Once the first diamond lands, the verdict flips from <strong>&#9711; Not yet heard</strong> to <strong>&#9679; Recently heard</strong> &mdash; and starts counting up from that moment whenever a new one arrives.</p>
+        <p>That counter is the whole point of a heartbeat: not &ldquo;the vehicle is healthy&rdquo; (a heartbeat says nothing about mission success, sensor quality, or whether the payload camera works), just &ldquo;this component was announcing itself, this long ago&rdquo;.</p>
+      </div>
+      <div class="step" data-step="2">
+        <p class="steplab">Step 3 of 5 · Predict</p>
+        <h3>Now break exactly one thing</h3>
+        <div class="predict">
+          <span class="plabel">Predict first &mdash; one variable at a time</span>
+          <p>Tick <strong>&ldquo;Drop heartbeats&rdquo;</strong> in the figure, then Step forward about 6 seconds (twelve Steps). Before you do: what will the verdict say? And what will happen to the <em>Battery sample age</em> reading?</p>
+        </div>
+        <p>Only one variable changes &mdash; heartbeats stop arriving. Nothing else about the simulated vehicle changes. Watch all three tracks, not just the top one.</p>
+      </div>
+      <div class="step" data-step="3">
+        <p class="steplab">Step 4 of 5 · Observe</p>
+        <h3>Quiet heartbeats, fresh telemetry</h3>
+        <p>If your prediction was &ldquo;the verdict goes quiet but the battery stays fresh&rdquo;, you now have evidence: after 5&nbsp;s without a heartbeat the verdict reads <strong>&#9632; Quiet</strong> (this page&rsquo;s illustrative rule), while ATTITUDE and BATTERY_STATUS keep landing and their sample ages stay small. Neither fact contradicts the other, because they answer different questions:</p>
+        <ul>
+          <li><em>&ldquo;When did we last hear an announcement from this component?&rdquo;</em> &mdash; the heartbeat age and verdict.</li>
+          <li><em>&ldquo;How old is the newest data we actually have?&rdquo;</em> &mdash; each stream&rsquo;s sample age.</li>
+        </ul>
+        <p>Robust software tracks both, per stream. A single &ldquo;connected&rdquo; boolean throws away exactly the distinction you just watched. Untick &ldquo;Drop heartbeats&rdquo; and Step once: the verdict recovers immediately, because heartbeats are periodic advertisements, not a handshake to renegotiate.</p>
+      </div>
+      <div class="step" data-step="4">
+        <p class="steplab">Step 5 of 5 · Count carefully</p>
+        <h3>One sequence for everything</h3>
+        <p>Look at the log&rsquo;s <code>seq=</code> numbers. This simulated sender uses a <strong>single sequence counter shared by all three packet types</strong>, incrementing for every emission &mdash; including heartbeats that get dropped (watch for the hollow crossed diamonds on the timeline, and the skipped numbers they leave in the log). It counts 0&ndash;255 and wraps.</p>
+        <p>That is a deliberate, common arrangement, and it changes how you diagnose loss: a gap in the <em>full</em> received sequence tells you something disappeared between those two received messages; looking at heartbeat rows alone would blame the wrong stream. (Other senders may choose different arrangements &mdash; always check which component sent what before inferring anything.)</p>
+      </div>
+    </div>
   </div>
 
-  <p>Below is a <strong>fully synthetic</strong> feed from an imaginary, read-only scenario: an environmental-survey quadrotor logging air-quality readings over a test field. The numbers are generated by this page; nothing is transmitted or received anywhere.</p>
-
-  <p>Three streams, definitions on first use:</p>
-  <ul>
-    <li><dfn>HEARTBEAT</dfn>: "I exist, I'm type X, running stack Y, in state Z." Sent periodically. On some radio telemetry links 1 Hz is typical, but MAVLink does not fix the rate. It's chosen per link, and so is the "how many missed = gone" rule.</li>
-    <li><dfn>BATTERY_STATUS</dfn>: illustrative battery telemetry: voltage, current, remaining charge.</li>
-    <li><dfn>ATTITUDE</dfn>: the vehicle's orientation as <dfn>roll</dfn> (tilt left/right about the nose-to-tail axis), <dfn>pitch</dfn> (nose up/down), and <dfn>yaw</dfn> (nose rotating left/right, like a compass heading).</li>
-  </ul>
-
-  <div class="panel" id="simpanel">
-    <p class="panel-title">Simulated link, synthetic data, browser-only</p>
-    <div class="controls">
-      <button class="ctl" id="btnPlay" aria-pressed="false">▶ Play</button>
-      <button class="ctl" id="btnStep">Step +0.5 s</button>
-      <button class="ctl" id="btnReset">Reset</button>
-      <label class="chk"><input type="checkbox" id="chkDrop"> Drop heartbeats <span class="mono">(simulate loss)</span></label>
-    </div>
-    <div class="statgrid">
-      <div class="stat"><span class="lab">Sim clock</span><span class="val" id="stClock">0.0 s</span></div>
-      <div class="stat"><span class="lab">Last heartbeat heard</span><span class="val" id="stHb">never</span></div>
-      <div class="stat"><span class="lab">Link verdict*</span><span class="val" id="stVerdict"><span class="rxdot off" id="rxdot"></span><span id="stVerdictText">no data yet</span></span></div>
-      <div class="stat"><span class="lab">Attitude sample age</span><span class="val" id="stAtt">—</span></div>
-      <div class="stat"><span class="lab">Battery sample age</span><span class="val" id="stBat">—</span></div>
-    </div>
-    <div class="log" id="log" aria-label="Received message log (newest first)"></div>
-    <p style="font-size:.82rem;color:var(--muted);margin:.6rem 0 0;">*Verdict rule used here: "quiet" after 5 s with no heartbeat. <strong>That threshold is illustrative, not a standard.</strong> Real systems pick per-link values. The verdict watches heartbeats only; telemetry freshness is tracked separately. Before any heartbeat is heard, last-heard status is unknown, even during total silence. This simulated sender uses one sequence across all three packet types. Infer loss from gaps in the full, unfiltered received sequence, not from heartbeat rows alone.</p>
+  <div class="after">
+    <h3>Losing a sample &ne; losing an acknowledgement</h3>
+    <p>Why does a lost telemetry packet usually not matter much? Because streams are <em>self-healing by repetition</em>: the next <code>ATTITUDE</code> sample supersedes the missing one, and your freshness counter barely moves &mdash; you just watched this. An <dfn>acknowledgement</dfn> (a reply reporting how a specific request was handled, including rejected, accepted, or in-progress) is different. It does not guarantee a completed action or physical outcome, and belongs to one request. Lose it, and that one workflow is stuck until someone retries or times out. That&rsquo;s why MAVLink streams telemetry without per-packet guarantees but wraps configuration changes in request/response workflows (§4).</p>
+    <p class="sources"><span>Sources &mdash;</span> <a href="https://mavlink.io/en/services/heartbeat.html" rel="noopener">Heartbeat/connection protocol</a> · <a href="https://mavlink.io/en/messages/common.html" rel="noopener">Common message set (HEARTBEAT, BATTERY_STATUS, ATTITUDE)</a></p>
   </div>
-
-  <h3>Losing a sample ≠ losing an acknowledgement</h3>
-  <p>Why does a lost telemetry packet usually not matter much? Because streams are <em>self-healing by repetition</em>: the next <code>ATTITUDE</code> sample supersedes the missing one, and your freshness counter barely moves. An <dfn>acknowledgement</dfn> (a reply reporting how a specific request was handled, including rejected, accepted, or in-progress) is different. It does not guarantee a completed action or physical outcome, and belongs to one request. Lose it, and that one workflow is stuck until someone retries or times out. That's why MAVLink streams telemetry without per-packet guarantees but wraps configuration changes in request/response workflows (§4).</p>
-
-  <p class="sources"><span>Sources —</span> <a href="https://mavlink.io/en/services/heartbeat.html" rel="noopener">Heartbeat/connection protocol</a> · <a href="https://mavlink.io/en/messages/common.html" rel="noopener">Common message set (HEARTBEAT, BATTERY_STATUS, ATTITUDE)</a></p>
 </section>
-
 <!-- ============================== S3 ============================== -->
-<section id="s3" aria-labelledby="h-s3">
-  <span class="secnum">§3</span>
-  <h2 id="h-s3">Frame inspector: MAVLink 1 vs MAVLink 2</h2>
+<section class="chapter" id="s3" aria-labelledby="h-s3">
+  <span class="secnum">Chapter 3</span>
+  <h2 id="h-s3">Inside the envelope: MAVLink 1 vs MAVLink 2</h2>
+  <p class="dek">Chapter 1&rsquo;s frame, opened up. Switch versions, tap any byte, and read what that piece of the envelope is for.</p>
 
-  <div class="takeaway">
-    <strong class="tlabel">Takeaway</strong>
-    A frame is a tiny envelope: start marker, length, sender IDs, message ID, payload, checksum. Fixed overhead without signing is <strong>8 bytes in v1 vs 12 bytes in v2</strong> (excluding whatever the transport adds). v2 buys a far bigger message-ID space, trimming of trailing zero payload bytes, extension fields, and optional signing.
+  <div class="scrolly" data-chapter="s3">
+
+    <div class="prose prose-intro">
+      <div class="step" data-step="0">
+        <p class="steplab">Step 1 of 5 · The envelope</p>
+        <div class="takeaway">
+          <strong class="tlabel">Takeaway</strong>
+          A frame is a tiny envelope: start marker, length, sender IDs, message ID, payload, checksum. Fixed overhead without signing is <strong>8 bytes in v1 vs 12 bytes in v2</strong> (excluding whatever the transport adds). v2 buys a far bigger message-ID space, trimming of trailing zero payload bytes, extension fields, and optional signing.
+        </div>
+        <p>The figure shows one imaginary <code>HEARTBEAT</code> payload (9 bytes) wrapped both ways. <strong>Switch between MAVLink 1 and MAVLink 2 with the toggle</strong> and watch the overhead readout: 8 bytes becomes 12. Those overhead bytes are the price of every message, on every link, forever &mdash; which is why protocol designers count them like money. (All byte values here are illustrative &mdash; <em>not valid packets</em>, and the checksum values are made up.)</p>
+      </div>
+    </div>
+
+    <aside class="fig-panel" aria-label="Figure 3.1, interactive MAVLink 1 versus MAVLink 2 frame inspector">
+      <div class="fig-head">
+        <span class="fig-num">Figure 3.1 · Byte-level anatomy, illustrative values</span>
+        <span class="fig-title">Open the envelope</span>
+      </div>
+      <div class="fig-body">
+        <div class="controls">
+          <div class="seg" role="group" aria-label="MAVLink version">
+            <button type="button" id="v1btn" aria-pressed="true" aria-label="Show MAVLink 1 frame, 8 bytes overhead">MAVLink 1</button><button type="button" id="v2btn" aria-pressed="false" aria-label="Show MAVLink 2 frame, 12 bytes overhead unsigned">MAVLink 2</button>
+          </div>
+        </div>
+        <p class="overhead" id="overhead">Fixed overhead: <strong>8 bytes</strong> unsigned (6-byte header + 2-byte CRC), plus the 9-byte payload = 17 bytes on the wire.</p>
+
+        <div id="stripV1wrap">
+          <p class="framelabel" id="labelV1">MAVLink 1 · 6-byte header + payload + 2-byte CRC</p>
+          <div class="bytestrip" id="stripV1" role="group" aria-labelledby="labelV1">
+            <button type="button" class="byte" data-key="stx" aria-pressed="true" aria-label="Byte 0, value 0xFE, field: Start marker (STX)">FE</button><button type="button" class="byte" data-key="len" aria-pressed="false" aria-label="Byte 1, value 0x09, field: Payload length (LEN)">09</button><button type="button" class="byte" data-key="seq" aria-pressed="false" aria-label="Byte 2, value 0x2A, field: Sequence number (SEQ)">2A</button><button type="button" class="byte" data-key="sysid" aria-pressed="false" aria-label="Byte 3, value 0x01, field: Source system ID (SYSID)">01</button><button type="button" class="byte" data-key="compid" aria-pressed="false" aria-label="Byte 4, value 0x01, field: Source component ID (COMPID)">01</button><button type="button" class="byte" data-key="msgid" aria-pressed="false" aria-label="Byte 5, value 0x00, field: Message ID (MSGID)">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 1 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 2 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 3 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 4 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 5 of 9, value 0x02, field: Payload">02</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 6 of 9, value 0x0C, field: Payload">0C</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 7 of 9, value 0x51, field: Payload">51</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 8 of 9, value 0x04, field: Payload">04</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 9 of 9, value 0x03, field: Payload">03</button><button type="button" class="byte" data-key="crc" aria-pressed="false" aria-label="Checksum byte 1 of 2, value 0x9F, field: Checksum (CRC)">9F</button><button type="button" class="byte" data-key="crc" aria-pressed="false" aria-label="Checksum byte 2 of 2, value 0x2C, field: Checksum (CRC)">2C</button>
+          </div>
+        </div>
+
+        <div id="stripV2wrap" hidden>
+          <p class="framelabel" id="labelV2">MAVLink 2 · 10-byte header + payload + 2-byte CRC (+ optional 13-byte signature)</p>
+          <div class="bytestrip" id="stripV2" role="group" aria-labelledby="labelV2">
+            <button type="button" class="byte" data-key="stx" aria-pressed="true" aria-label="Byte 0, value 0xFD, field: Start marker (STX)">FD</button><button type="button" class="byte" data-key="len" aria-pressed="false" aria-label="Byte 1, value 0x09, field: Payload length (LEN)">09</button><button type="button" class="byte" data-key="incompat" aria-pressed="false" aria-label="Byte 2, value 0x00, field: Incompatibility flags (v2 only)">00</button><button type="button" class="byte" data-key="compat" aria-pressed="false" aria-label="Byte 3, value 0x00, field: Compatibility flags (v2 only)">00</button><button type="button" class="byte" data-key="seq" aria-pressed="false" aria-label="Byte 4, value 0x2A, field: Sequence number (SEQ)">2A</button><button type="button" class="byte" data-key="sysid" aria-pressed="false" aria-label="Byte 5, value 0x01, field: Source system ID (SYSID)">01</button><button type="button" class="byte" data-key="compid" aria-pressed="false" aria-label="Byte 6, value 0x01, field: Source component ID (COMPID)">01</button><button type="button" class="byte" data-key="msgid" aria-pressed="false" aria-label="Message ID byte 1 of 3, value 0x00, field: Message ID (MSGID)">00</button><button type="button" class="byte" data-key="msgid" aria-pressed="false" aria-label="Message ID byte 2 of 3, value 0x00, field: Message ID (MSGID)">00</button><button type="button" class="byte" data-key="msgid" aria-pressed="false" aria-label="Message ID byte 3 of 3, value 0x00, field: Message ID (MSGID)">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 1 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 2 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 3 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 4 of 9, value 0x00, field: Payload">00</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 5 of 9, value 0x02, field: Payload">02</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 6 of 9, value 0x0C, field: Payload">0C</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 7 of 9, value 0x51, field: Payload">51</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 8 of 9, value 0x04, field: Payload">04</button><button type="button" class="byte" data-key="payload" aria-pressed="false" aria-label="Payload byte 9 of 9, value 0x03, field: Payload">03</button><button type="button" class="byte" data-key="crc" aria-pressed="false" aria-label="Checksum byte 1 of 2, value 0x6B, field: Checksum (CRC)">6B</button><button type="button" class="byte" data-key="crc" aria-pressed="false" aria-label="Checksum byte 2 of 2, value 0xD1, field: Checksum (CRC)">D1</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 1 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 2 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 3 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 4 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 5 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 6 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 7 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 8 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 9 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 10 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 11 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 12 of 13, field: Signature (v2, optional)">&middot;&middot;</button><button type="button" class="byte optional" data-key="sig" aria-pressed="false" aria-label="Optional signature byte 13 of 13, field: Signature (v2, optional)">&middot;&middot;</button>
+          </div>
+        </div>
+
+        <p class="illus">Illustrative bytes only &mdash; not a valid packet. The checksum values are made up and will not verify.</p>
+        <div class="fieldinfo" id="fieldInfo" aria-live="polite">
+          <h4>Start marker (STX)</h4>
+          <span class="fmeta">1 byte · v1: 0xFE · v2: 0xFD</span>
+          <p>The first byte of every frame. A parser scans for it to find where a frame begins, and its value says which framing to expect: 0xFE means MAVLink 1, 0xFD means MAVLink 2. This is also why a v1-only parser simply cannot read v2 traffic: it never recognizes 0xFD as a frame start.</p>
+        </div>
+        <div class="legend"><span>solid = always present</span><span>dashed = optional (signature)</span><span>arrow keys move between bytes in a strip</span></div>
+      </div>
+      <div class="scene-bar">
+        <div class="scene-row">
+          <button type="button" class="ctl" id="s3prev" aria-label="Previous scene in Figure 3.1: frame inspector">&larr; Prev</button>
+          <label class="sr" for="s3picker">Scene in Figure 3.1</label>
+          <select class="scene-picker" id="s3picker" aria-label="Choose scene for Figure 3.1">
+            <option value="0">1 · The envelope (8 bytes)</option>
+            <option value="1">2 · Every byte has a job</option>
+            <option value="2">3 · Same payload, v2 (12 bytes)</option>
+            <option value="3">4 · Optional signing</option>
+            <option value="4">5 · Three traps</option>
+          </select>
+          <button type="button" class="ctl" id="s3next" aria-label="Next scene in Figure 3.1: frame inspector">Next &rarr;</button>
+        </div>
+        <p class="step-count" id="s3count">Step 1 of 5</p>
+        <p class="fig-stepcap" id="s3stepcap" aria-live="polite">A frame is a small envelope around a message. v1 overhead: 8 bytes unsigned.</p>
+      </div>
+    </aside>
+
+    <div class="prose prose-steps">
+      <div class="step" data-step="1">
+        <p class="steplab">Step 2 of 5 · Tap a byte</p>
+        <h3>Every byte has exactly one job</h3>
+        <p>Click or tab to any byte in the figure (arrow keys move within the strip) to read what it does. Two contrasts to notice first:</p>
+        <ul>
+          <li><strong>SYSID + COMPID say WHO sent it</strong> &mdash; which system, and which component inside it. They are return-address metadata, part of every header.</li>
+          <li><strong>MSGID says WHAT the payload means</strong> &mdash; which message definition to decode it with (0 means HEARTBEAT in the common set). WHO vs WHAT: keep those separate and half of all protocol confusion evaporates.</li>
+        </ul>
+        <p>Between them sits SEQ, the per-sender counter from Chapter 2 &mdash; useful for spotting loss on a link, and nothing more on its own.</p>
+      </div>
+      <div class="step" data-step="2">
+        <p class="steplab">Step 3 of 5 · Change one variable</p>
+        <h3>Same payload, roomier envelope: v2</h3>
+        <p>The scene has switched the figure to MAVLink 2 for you &mdash; or flip the toggle yourself. The payload is identical; the overhead grows from 8 to <strong>12 bytes</strong>. What do the extra four buy?</p>
+        <ul>
+          <li><strong>A far bigger message-ID space:</strong> v1&rsquo;s 1-byte MSGID allows at most 256 values; v2&rsquo;s 3 bytes allow about 16.7 million.</li>
+          <li><strong>Two flag bytes</strong> (INCFLAGS below) for future-proofing: <em>incompatibility</em> flags a receiver must understand or drop the frame; <em>compatibility</em> flags may be ignored safely.</li>
+          <li><strong>Payload trimming:</strong> trailing zero-valued payload bytes may be dropped before sending; the receiver zero-fills them.</li>
+          <li><strong>Extension fields:</strong> message definitions can grow new trailing fields; older readers ignore them.</li>
+        </ul>
+        <p>Notice the pattern: v2 spends bytes to stop running out of room &mdash; in IDs, in flags, and in future fields &mdash; while keeping small messages small.</p>
+      </div>
+      <div class="step" data-step="3">
+        <p class="steplab">Step 4 of 5 · Optional, dashed</p>
+        <h3>The dashed tail: optional signing</h3>
+        <p>The dashed bytes at the end of the v2 strip are an <em>optional</em> 13-byte signature trailer. When present, a receiver holding a shared key can check that a frame came from a key-holder and is timely &mdash; authenticity and integrity, not secrecy: nothing is encrypted, and &ldquo;who may do what&rdquo; is still the applications&rsquo; policy, not the frame&rsquo;s. Try selecting a dashed byte.</p>
+      </div>
+      <div class="step" data-step="4">
+        <p class="steplab">Step 5 of 5 · Three traps</p>
+        <h3>What the small print does <em>not</em> do</h3>
+        <ul>
+          <li><strong>The checksum is not security.</strong> The 2-byte CRC catches <em>accidental</em> corruption on the wire, and (because it&rsquo;s seeded with a per-message constant derived from the message definition) also mismatched message definitions. Anyone can compute it; it authenticates nothing.</li>
+          <li><strong>Signing is authentication, not secrecy</strong> &mdash; and not an authorization policy.</li>
+          <li><strong>Sequence numbers detect, they don&rsquo;t repair.</strong> <code>seq</code> counts 0&ndash;255 and wraps; a gap on one link suggests loss there. Nothing is retransmitted because of <code>seq</code> alone.</li>
+        </ul>
+        <p>The figure has selected the CRC bytes for this step. The table and deeper notes below the figure collect the rest.</p>
+      </div>
+    </div>
   </div>
 
-  <p>Click or tab to any byte (arrow keys move within a frame) to see what it does. The frames below carry the same illustrative <code>HEARTBEAT</code> payload (9 bytes). The bytes are illustrative, not an actual packet; the checksum values are not valid checksums.</p>
+  <div class="after">
+    <h3>What v2 changes, in one table</h3>
+    <table class="cmp">
+      <caption>Overhead excludes the transport (radio/serial/IP framing is extra, and separate).</caption>
+      <thead><tr><th scope="col"></th><th scope="col">MAVLink 1</th><th scope="col">MAVLink 2</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Header</th><td>6 bytes</td><td>10 bytes</td></tr>
+        <tr><th scope="row">Message ID</th><td>1 byte (up to 256 ID values)</td><td>3 bytes (~16.7 M IDs)</td></tr>
+        <tr><th scope="row">CRC</th><td>2 bytes</td><td>2 bytes</td></tr>
+        <tr><th scope="row">Fixed overhead (unsigned)</th><td><strong>8 bytes</strong></td><td><strong>12 bytes</strong></td></tr>
+        <tr><th scope="row">Payload trimming</th><td>no</td><td>yes, trailing zero bytes may be dropped; the receiver zero-fills</td></tr>
+        <tr><th scope="row">Extension fields</th><td>no</td><td>yes, messages can grow new trailing fields; older readers ignore them</td></tr>
+        <tr><th scope="row">Signing</th><td>no</td><td>optional 13-byte trailer</td></tr>
+      </tbody>
+    </table>
 
-  <div class="panel">
-    <p class="panel-title">Byte-level anatomy, illustrative values</p>
-    <div class="framebox">
-      <p class="framelabel">MAVLink 1 · 6-byte header + payload + 2-byte CRC</p>
-      <div class="bytestrip" id="stripV1" role="group" aria-label="MAVLink 1 frame bytes"></div>
-    </div>
-    <div class="framebox">
-      <p class="framelabel">MAVLink 2 · 10-byte header + payload + 2-byte CRC (+ optional 13-byte signature)</p>
-      <div class="bytestrip" id="stripV2" role="group" aria-label="MAVLink 2 frame bytes"></div>
-    </div>
-    <div class="fieldinfo" id="fieldInfo" aria-live="polite">
-      <h4>Pick a byte</h4>
-      <p>Select any byte above to read what that part of the frame is for.</p>
-    </div>
-    <div class="legend"><span>solid = always present</span><span>dashed = optional (signature)</span></div>
+    <details class="more">
+      <summary>Deeper detail: every field, trimming, extensions, compatibility</summary>
+      <div class="dbody">
+        <ul>
+          <li><strong>Start marker (STX)</strong> &mdash; 1 byte, v1 <code>0xFE</code>, v2 <code>0xFD</code>. A parser scans for it to find frame boundaries; the value selects the framing to expect.</li>
+          <li><strong>Payload length (LEN)</strong> &mdash; 1 byte, 0&ndash;255. In v2 this can be smaller than the definition&rsquo;s full size when trailing zero bytes are trimmed; the receiver zero-fills the rest.</li>
+          <li><strong>Incompatibility flags (v2)</strong> &mdash; 1 byte a receiver MUST understand; if any unknown bit is set, drop the frame. Bit 0 currently means &ldquo;a signature trailer follows&rdquo;.</li>
+          <li><strong>Compatibility flags (v2)</strong> &mdash; 1 byte a receiver may safely ignore; they don&rsquo;t change parsing.</li>
+          <li><strong>Sequence number (SEQ)</strong> &mdash; 1 byte, 0&ndash;255 then wraps, per sender. Gaps suggest loss on that link. Detection only; nothing is retransmitted because of SEQ by itself.</li>
+          <li><strong>Source system ID (SYSID)</strong> &mdash; 1 byte: WHO sent it, part 1 (which system). <strong>Source component ID (COMPID)</strong> &mdash; 1 byte: WHO, part 2 (which component within the system). Together they identify the sender; they carry no meaning about the payload.</li>
+          <li><strong>Message ID (MSGID)</strong> &mdash; WHAT the payload means. v1: 1 byte (up to 256 values). v2: 3 bytes (~16.7 million).</li>
+          <li><strong>Payload</strong> &mdash; 0&ndash;255 bytes, here 9 illustrative bytes of HEARTBEAT: a 4-byte custom mode, then vehicle type, autopilot stack, mode flags, system status, and protocol version, packed in a defined wire order (fields sorted by size to avoid alignment padding).</li>
+          <li><strong>Checksum (CRC)</strong> &mdash; 2 bytes, CRC-16 seeded per message (a constant derived from the message definition, sometimes called CRC_EXTRA). Catches accidental corruption and definition mismatches; authenticates nothing.</li>
+          <li><strong>Signature (v2, optional)</strong> &mdash; 13 bytes: link ID + timestamp + MAC (message authentication code). Authenticates the sender and timeliness for key-holders; it does not encrypt, and it is not a fleet authorization policy.</li>
+        </ul>
+        <p><strong>Version compatibility.</strong> v2 implementations can usually read and send v1 frames, so mixed setups work. But a v1-only endpoint cannot parse v2 frames at all, and v2-only features (big message IDs, extension fields, signing) simply cannot travel inside a v1 frame.</p>
+      </div>
+    </details>
+
+    <p class="sources"><span>Sources &mdash;</span> <a href="https://mavlink.io/en/guide/serialization.html" rel="noopener">Serialization &amp; packet formats</a> · <a href="https://mavlink.io/en/guide/mavlink_2.html" rel="noopener">MAVLink 2 guide</a></p>
   </div>
-
-  <h3>What v2 changes, in one table</h3>
-  <table class="cmp">
-    <caption style="text-align:left;font-size:.85rem;color:var(--muted);margin-bottom:.3rem;">Overhead excludes the transport (radio/serial/IP framing is extra, and separate).</caption>
-    <thead><tr><th scope="col"></th><th scope="col">MAVLink 1</th><th scope="col">MAVLink 2</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Header</th><td>6 bytes</td><td>10 bytes</td></tr>
-      <tr><th scope="row">Message ID</th><td>1 byte (up to 256 ID values)</td><td>3 bytes (~16.7 M IDs)</td></tr>
-      <tr><th scope="row">CRC</th><td>2 bytes</td><td>2 bytes</td></tr>
-      <tr><th scope="row">Fixed overhead (unsigned)</th><td><strong>8 bytes</strong></td><td><strong>12 bytes</strong></td></tr>
-      <tr><th scope="row">Payload trimming</th><td>no</td><td>yes, trailing zero bytes may be dropped; the receiver zero-fills</td></tr>
-      <tr><th scope="row">Extension fields</th><td>no</td><td>yes, messages can grow new trailing fields; older readers ignore them</td></tr>
-      <tr><th scope="row">Signing</th><td>no</td><td>optional 13-byte trailer</td></tr>
-    </tbody>
-  </table>
-
-  <h3>Three things people get wrong</h3>
-  <ul>
-    <li><strong>The checksum is not security.</strong> The 2-byte CRC catches <em>accidental</em> corruption on the wire, and (because it's seeded with a per-message constant derived from the message definition) also mismatched message definitions. Anyone can compute it; it authenticates nothing.</li>
-    <li><strong>Signing is authentication, not secrecy.</strong> The optional v2 signature lets a receiver check a message came from a holder of a shared key and is timely. It does not encrypt anything, and it is not a fleet authorization policy ("who may do what" still lives in the applications).</li>
-    <li><strong>Sequence numbers detect, they don't repair.</strong> <code>seq</code> counts 0–255 and wraps; a gap on one link suggests loss there. Nothing is retransmitted because of <code>seq</code> alone.</li>
-  </ul>
-
-  <div class="note"><strong>Version compatibility.</strong> v2 implementations can usually read and send v1 frames, so mixed setups work. But a v1-only endpoint cannot parse v2 frames at all, and v2-only features (big message IDs, extension fields, signing) simply cannot travel inside a v1 frame.</div>
-
-  <p class="sources"><span>Sources —</span> <a href="https://mavlink.io/en/guide/serialization.html" rel="noopener">Serialization &amp; packet formats</a> · <a href="https://mavlink.io/en/guide/mavlink_2.html" rel="noopener">MAVLink 2 guide</a></p>
 </section>
-
 <!-- ============================== S4 ============================== -->
-<section id="s4" aria-labelledby="h-s4">
-  <span class="secnum">§4</span>
-  <h2 id="h-s4">Conversations: broadcast vs addressed-with-feedback</h2>
+<section class="chapter" id="s4" aria-labelledby="h-s4">
+  <span class="secnum">Chapter 4</span>
+  <h2 id="h-s4">Conversations: reports vs request &amp; reply</h2>
+  <p class="dek">Not all messages are alike. Some are weather reports &mdash; meant for whoever is listening. Others are one-to-one conversations where guessing is not allowed.</p>
 
-  <div class="takeaway">
-    <strong class="tlabel">Takeaway</strong>
-    MAVLink traffic comes in two flavors: <strong>broadcast streams</strong> (telemetry anyone on the link may consume) and <strong>addressed workflows with feedback</strong> for things that must not be guessed about. The documented multi-message workflows are called <dfn>microservices</dfn>. In MAVLink that word means "a documented conversation across several messages," <em>not</em> a deployed backend service.
+  <div class="scrolly" data-chapter="s4">
+
+    <div class="prose prose-intro">
+      <div class="step" data-step="0">
+        <p class="steplab">Step 1 of 5 · Two shapes</p>
+        <div class="takeaway">
+          <strong class="tlabel">Takeaway</strong>
+          MAVLink traffic comes in two flavors: <strong>broadcast streams</strong> (telemetry anyone on the link may consume) and <strong>addressed workflows with feedback</strong> for things that must not be guessed about. The documented multi-message workflows are called <dfn>microservices</dfn>. In MAVLink that word means &ldquo;a documented conversation across several messages,&rdquo; <em>not</em> a deployed backend service.
+        </div>
+        <p>The figure contrasts the two shapes on two lanes. Use its toggle, its <strong>Step</strong> button, and its &ldquo;drop the reply&rdquo; switch to run the toy model yourself &mdash; it is generic and illustrative: no real commands, no network, nothing leaves this page.</p>
+        <p>Streams like attitude or battery have no single intended recipient. A ground station, a companion computer, and a logger may all want them, so they&rsquo;re sent without per-recipient addressing or delivery guarantees. Configuration, by contrast, is a conversation: addressed to a specific system/component, with defined replies, retries, and an end state.</p>
+      </div>
+    </div>
+
+    <aside class="fig-panel" aria-label="Figure 4.1, interactive model comparing periodic reports with request and reply">
+      <div class="fig-head">
+        <span class="fig-num">Figure 4.1 · A generic toy model</span>
+        <span class="fig-title">Reports repeat. Replies wait.</span>
+      </div>
+      <div class="fig-body">
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Conversation shape">
+            <button type="button" id="modePeriodic" aria-pressed="true">Periodic reports</button><button type="button" id="modeRequest" aria-pressed="false">Request / reply</button>
+          </div>
+        </div>
+        <svg id="s4svg" viewBox="0 0 560 250" role="img" aria-labelledby="s4svg-title s4svg-desc">
+          <title id="s4svg-title">Two conversation shapes compared</title>
+          <desc id="s4svg-desc">Top lane: periodic reports travel one way from a sender to a receiver; a lost report is replaced by the next. Bottom lane: a request travels to a component and a reply returns; if the reply is lost, the workflow stalls until a timeout.</desc>
+          <g id="lanePeriodic">
+            <text x="16" y="26" font-family="system-ui" font-size="14" font-weight="700" fill="#211a13">Periodic reports (one-way, repeated)</text>
+            <rect x="16" y="44" width="92" height="46" rx="8" fill="#f3ecdc" stroke="#211a13" stroke-width="1.6"/>
+            <text x="62" y="72" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#211a13">Sender</text>
+            <rect x="452" y="44" width="92" height="46" rx="8" fill="#f3ecdc" stroke="#211a13" stroke-width="1.6"/>
+            <text x="498" y="64" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#211a13">Receiver</text>
+            <text id="s4latest" x="498" y="81" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#0a5a54">latest: &mdash;</text>
+            <line x1="108" y1="67" x2="452" y2="67" stroke="#b7a888" stroke-width="2" stroke-dasharray="2 5"/>
+            <g id="s4reports"></g>
+          </g>
+          <g id="laneRequest" opacity="0.35">
+            <text x="16" y="140" font-family="system-ui" font-size="14" font-weight="700" fill="#211a13">Request / reply (addressed, two-way)</text>
+            <rect x="16" y="156" width="92" height="46" rx="8" fill="#f3ecdc" stroke="#211a13" stroke-width="1.6"/>
+            <text x="62" y="184" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#211a13">App</text>
+            <rect x="452" y="156" width="92" height="46" rx="8" fill="#f3ecdc" stroke="#211a13" stroke-width="1.6"/>
+            <text x="498" y="176" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#211a13">Component</text>
+            <text id="s4compstate" x="498" y="193" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#5f574a">idle</text>
+            <g id="s4req" opacity="0">
+              <line x1="112" y1="168" x2="448" y2="168" stroke="#0f766e" stroke-width="2.5"/>
+              <polygon points="448,168 436,162 436,174" fill="#0f766e"/>
+              <rect x="222" y="150" width="116" height="28" rx="7" fill="#fffdf7" stroke="#0f766e" stroke-width="1.6"/>
+              <text x="280" y="168" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#0a5a54">REQUEST &rarr;</text>
+            </g>
+            <g id="s4rep" opacity="0">
+              <line x1="448" y1="190" x2="112" y2="190" stroke="#8a6a2a" stroke-width="2.5"/>
+              <polygon points="112,190 124,184 124,196" fill="#8a6a2a"/>
+              <rect x="202" y="194" width="156" height="28" rx="7" fill="#fffdf7" stroke="#8a6a2a" stroke-width="1.6"/>
+              <text id="s4replabel" x="280" y="212" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#6d551f">REPLY: accepted</text>
+            </g>
+            <g id="s4repLost" opacity="0">
+              <line x1="448" y1="190" x2="112" y2="190" stroke="#9a3d12" stroke-width="2.5" stroke-dasharray="6 5"/>
+              <rect x="196" y="194" width="168" height="28" rx="7" fill="none" stroke="#9a3d12" stroke-width="1.8" stroke-dasharray="5 4"/>
+              <text x="280" y="212" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#9a3d12">&times; REPLY LOST</text>
+            </g>
+          </g>
+        </svg>
+        <div class="model-status" aria-live="polite">
+          <strong id="s4statuslabel">Model status · Periodic reports</strong>
+          <span id="s4status">Idle. Press Step to emit reports; the receiver always shows the newest one.</span>
+        </div>
+        <div class="controls" aria-label="Toy model controls">
+          <button type="button" class="ctl primary" id="s4step" aria-label="Advance the toy model by one tick">Step &#9656;</button>
+          <button type="button" class="ctl" id="s4reset">Reset model</button>
+          <label class="chk"><input type="checkbox" id="chkDropReply" disabled> Drop the reply <span class="mono">(simulate loss)</span></label>
+        </div>
+        <p class="fig-fineprint">Generic shapes only: the words &ldquo;request&rdquo; and &ldquo;accepted&rdquo; here stand for the pattern, not for any real message you could send. This guide deliberately contains no command construction, mission recipes, or upload steps.</p>
+      </div>
+      <div class="scene-bar">
+        <div class="scene-row">
+          <button type="button" class="ctl" id="s4prev" aria-label="Previous scene in Figure 4.1: reports versus request and reply">&larr; Prev</button>
+          <label class="sr" for="s4picker">Scene in Figure 4.1</label>
+          <select class="scene-picker" id="s4picker" aria-label="Choose scene for Figure 4.1">
+            <option value="0">1 · Two shapes</option>
+            <option value="1">2 · Reports heal by repetition</option>
+            <option value="2">3 · Request waits for its reply</option>
+            <option value="3">4 · Lost reply, stalled workflow</option>
+            <option value="4">5 · Parameters &amp; missions</option>
+          </select>
+          <button type="button" class="ctl" id="s4next" aria-label="Next scene in Figure 4.1: reports versus request and reply">Next &rarr;</button>
+        </div>
+        <p class="step-count" id="s4count">Step 1 of 5</p>
+        <p class="fig-stepcap" id="s4stepcap" aria-live="polite">Two shapes of traffic: periodic reports, and request &rarr; reply.</p>
+      </div>
+    </aside>
+
+    <div class="prose prose-steps">
+      <div class="step" data-step="1">
+        <p class="steplab">Step 2 of 5 · Observe</p>
+        <h3>Reports heal by repetition</h3>
+        <p>Switch the figure to <strong>Periodic reports</strong> (the scene already has) and Step through it. Reports arrive one-way, numbered r1, r2, r3&hellip; and the receiver simply displays the newest. In this preset, r3 is lost (hollow, crossed) &mdash; and it barely matters: r4 replaces it a moment later. Nobody retries r3, nobody needs to. A stream&rsquo;s contract is &ldquo;the latest value, soon&rdquo;, not &ldquo;every value, guaranteed&rdquo;.</p>
+      </div>
+      <div class="step" data-step="2">
+        <p class="steplab">Step 3 of 5 · A different contract</p>
+        <h3>A request waits for its reply</h3>
+        <p>Now switch to <strong>Request / reply</strong> and Step. A generic request goes to one addressed component, which answers with a generic reply &mdash; accepted, rejected, temporarily unable, in progress&hellip; The reply is an answer <em>about the request</em>. <strong>Caution:</strong> it is not a blanket guarantee that an intended physical state was reached. Verifying outcomes means watching subsequent state telemetry afterwards.</p>
+      </div>
+      <div class="step" data-step="3">
+        <p class="steplab">Step 4 of 5 · Break the reply</p>
+        <h3>Lose the reply, stall the workflow</h3>
+        <div class="predict">
+          <span class="plabel">Predict, then test</span>
+          <p style="margin:0">Tick &ldquo;Drop the reply&rdquo;, reset the model, and Step to the end. Will the app learn &ldquo;rejected&rdquo;? Or something else entirely?</p>
+        </div>
+        <p>What you should observe: silence, then a timeout &mdash; a third, distinct outcome that means <em>unknown</em>, not &ldquo;no&rdquo;. Step once more and the model retries. Contrast with the lost report r3: repetition never came to rescue this workflow, because a reply belongs to <em>one</em> request. That asymmetry is why configuration uses conversations with feedback, and telemetry doesn&rsquo;t.</p>
+      </div>
+      <div class="step" data-step="4">
+        <p class="steplab">Step 5 of 5 · Same shape, bigger jobs</p>
+        <h3>Parameters, missions &mdash; and dialects</h3>
+        <p>Two well-known workflows ride on this same request/reply shape. The <strong>parameter protocol</strong> reads and writes named configuration values on a component, with protocol-specific responses confirming each value, so a ground station can display and edit settings it has never seen before. The <strong>mission protocol</strong> transfers an ordered list of items between systems and tracks the progress of the <em>transfer</em> itself (item counts, per-item requests, completion), so both sides know the list arrived intact.</p>
+        <p>One vocabulary note: a <dfn>dialect</dfn> is a named set of message definitions &mdash; a shared <em>common</em> set most of the ecosystem speaks, plus project-defined extensions. Dialects are about <em>vocabulary</em>. Keep them mentally separate from the transport (which carries bytes) and from the protocol version (v1/v2 framing, §3).</p>
+      </div>
+    </div>
   </div>
 
-  <p>Streams like attitude or battery have no single intended recipient. A ground station, a companion computer, and a logger may all want them, so they're sent without per-recipient addressing or delivery guarantees. Configuration, by contrast, is a conversation: addressed to a specific system/component, with defined replies, retries, and an end state.</p>
-
-  <div class="cards">
-    <div class="card">
-      <span class="cnum">Example A</span>
-      <h4>Command → acknowledgement</h4>
-      <p>A command message is addressed to one component, which answers with an acknowledgement/status (accepted, rejected, temporarily unable, in progress…).</p>
-      <p><strong>Caution:</strong> the ack is an answer about the <em>request</em>, not a blanket guarantee that the intended physical state was reached. Verifying outcomes means watching subsequent state telemetry.</p>
-    </div>
-    <div class="card">
-      <span class="cnum">Example B</span>
-      <h4>Parameter protocol</h4>
-      <p>Named configuration values on a component can be read and written, with protocol-specific responses confirming each value, so a ground station can display and edit settings it has never seen before.</p>
-    </div>
-    <div class="card">
-      <span class="cnum">Example C</span>
-      <h4>Mission protocol</h4>
-      <p>Transfers an ordered list of items between systems and tracks the progress of the <em>transfer</em> itself (item counts, per-item requests, completion), so both sides know the list arrived intact.</p>
-    </div>
-  </div>
-
-  <p>This guide deliberately stops at the shape of these conversations. It contains no command construction, mission recipes, or upload steps.</p>
-
-  <div class="note"><strong>Side note: dialects.</strong> A <dfn>dialect</dfn> is a named set of message definitions: there is a shared <em>common</em> set most of the ecosystem speaks, and projects can define extensions. Dialects are about <em>vocabulary</em>. Keep them mentally separate from the transport (which carries bytes) and from the protocol version (v1/v2 framing, §3).</div>
-
-  <p class="sources"><span>Sources —</span> <a href="https://mavlink.io/en/services/" rel="noopener">Microservices (protocol workflows)</a> · <a href="https://mavlink.io/en/messages/common.html" rel="noopener">Common message set</a></p>
+  <p class="sources"><span>Sources &mdash;</span> <a href="https://mavlink.io/en/services/" rel="noopener">Microservices (protocol workflows)</a> · <a href="https://mavlink.io/en/messages/common.html" rel="noopener">Common message set</a></p>
 </section>
 
 <!-- ============================== S5 ============================== -->
-<section id="s5" aria-labelledby="h-s5">
-  <span class="secnum">§5</span>
+<section class="chapter" id="s5" aria-labelledby="h-s5">
+  <span class="secnum">Chapter 5</span>
   <h2 id="h-s5">Engineering tradeoffs, then the recap</h2>
+  <p class="dek">Five chapters in, the protocol is the easy part. The habits below are what separate systems that merely work on the bench from ones that degrade gracefully in the field.</p>
 
-  <div class="takeaway">
-    <strong class="tlabel">Takeaway</strong>
-    The habits that make MAVLink systems robust are general distributed-systems habits: measure the link, classify the traffic, treat silence and refusal differently, and never let packet arrival stand in for safety or authorization decisions.
+  <div class="scrolly" data-chapter="s5">
+
+    <div class="prose prose-intro">
+      <div class="step" data-step="0">
+        <p class="steplab">Step 1 of 4 · Habits</p>
+        <div class="takeaway">
+          <strong class="tlabel">Takeaway</strong>
+          The habits that make MAVLink systems robust are general distributed-systems habits: measure the link, classify the traffic, treat silence and refusal differently, and never let packet arrival stand in for safety or authorization decisions.
+        </div>
+        <p>The checklist in the figure distills this chapter into five habits. As you read each step, watch the matching habit light up &mdash; then answer the two prediction questions at the end. No score, no timer: wrong guesses are the point of the exercise.</p>
+      </div>
+    </div>
+
+    <aside class="fig-panel" aria-label="Figure 5.1, engineering habits checklist">
+      <div class="fig-head">
+        <span class="fig-num">Figure 5.1 · Field habits</span>
+        <span class="fig-title">Five habits worth keeping</span>
+      </div>
+      <div class="fig-body">
+        <ol class="skim" id="skim">
+          <li data-row="1" class="is-hot"><span class="sk-n">Habit 1 · Measure</span><strong>Measure freshness, loss, and bandwidth end-to-end.</strong> &ldquo;Last sample age&rdquo; per stream, sequence-gap rates per link, and actual bytes/s tell you more than any single connected/disconnected boolean.</li>
+          <li data-row="2"><span class="sk-n">Habit 2 · Prioritize</span><strong>Prioritize traffic classes.</strong> On a thin link, a heartbeat and a critical status deserve the bandwidth before a high-rate debug stream does.</li>
+          <li data-row="3"><span class="sk-n">Habit 3 · Distinguish</span><strong>A timeout is not a NACK.</strong> Silence means &ldquo;unknown, maybe lost, maybe slow&rdquo;; a negative acknowledgement means &ldquo;heard you, and no.&rdquo; They deserve different retries &mdash; and after either, observe the resulting state instead of assuming.</li>
+          <li data-row="4"><span class="sk-n">Habit 4 · Don&rsquo;t over-trust packets</span><strong>CRC fights accidents; signing adds authenticity, not secrecy or permission.</strong> Remember the overheads too: v1 = 8 bytes unsigned, v2 = 12, signing +13.</li>
+          <li data-row="5"><span class="sk-n">Habit 5 · Keep layers separate</span><strong>Keep safety and authorization out of the packet layer.</strong> Receiving a well-formed, even correctly signed, frame tells you who may have sent it, not that acting on it is safe or permitted. Those decisions belong to the applications and their own policies.</li>
+        </ol>
+        <p class="fig-cap">The checklist, not the protocol, is the deliverable of this chapter. The skim card under the steps collects the same five points next to the frame numbers.</p>
+      </div>
+      <div class="scene-bar">
+        <div class="scene-row">
+          <button type="button" class="ctl" id="s5prev" aria-label="Previous scene in Figure 5.1: engineering habits checklist">&larr; Prev</button>
+          <label class="sr" for="s5picker">Scene in Figure 5.1</label>
+          <select class="scene-picker" id="s5picker" aria-label="Choose scene for Figure 5.1">
+            <option value="0">1 · Measure</option>
+            <option value="1">2 · Prioritize; timeout &ne; NACK</option>
+            <option value="2">3 · Safety above packet layer</option>
+            <option value="3">4 · Predict &amp; check</option>
+          </select>
+          <button type="button" class="ctl" id="s5next" aria-label="Next scene in Figure 5.1: engineering habits checklist">Next &rarr;</button>
+        </div>
+        <p class="step-count" id="s5count">Step 1 of 4</p>
+        <p class="fig-stepcap" id="s5stepcap" aria-live="polite">Habit 1: measure freshness, loss, and bandwidth &mdash; not a single connected flag.</p>
+      </div>
+    </aside>
+
+    <div class="prose prose-steps">
+      <div class="step" data-step="1">
+        <p class="steplab">Step 2 of 4 · Rank &amp; distinguish</p>
+        <h3>Prioritize traffic; split silence from refusal</h3>
+        <p>On a thin link, bandwidth is a budget. Heartbeats and critical status earn their keep before a high-rate debug stream does &mdash; and when a workflow goes quiet, get precise about <em>how</em> it went quiet. A <strong>timeout</strong> (Chapter 4&rsquo;s lost reply) means unknown: retry, with backoff, and then verify by observing state. A <strong>NACK</strong> &mdash; an explicit &ldquo;heard you, and no&rdquo; &mdash; means the other side <em>answered</em>; retrying the identical request unchanged will earn the identical refusal. Same symptom (no progress), opposite medicine.</p>
+      </div>
+      <div class="step" data-step="2">
+        <p class="steplab">Step 3 of 4 · Layers</p>
+        <h3>Safety and authorization live above the packets</h3>
+        <p>Everything in Chapters 1&ndash;3 was about moving and framing bytes faithfully. None of it decides whether an action is <em>wise</em> or <em>allowed</em>. A checksum can pass on a dangerous instruction; a valid signature can authenticate a sender who still shouldn&rsquo;t be obeyed by <em>this</em> application <em>right now</em>. Keep those decisions in the applications and their own policies, informed by fresh telemetry &mdash; never inferred from the mere fact that a frame arrived intact.</p>
+      </div>
+      <div class="step" data-step="3">
+        <p class="steplab">Step 4 of 4 · Predict &amp; check</p>
+        <h3>Two low-stakes predictions</h3>
+        <p>Guess before the feedback &mdash; that&rsquo;s the exercise. (Worked answers are in the feedback lines; nothing is recorded or sent anywhere.)</p>
+
+        <div class="quiz" id="quiz1">
+          <h4>Prediction 1 · Two clocks disagree</h4>
+          <p class="q">Heartbeats have been quiet for 6 s (past this page&rsquo;s illustrative 5 s rule), but a battery sample arrived 0.3 s ago. What can you conclude?</p>
+          <div class="opts">
+            <button type="button" class="opt" data-q="1" data-right="false">A. The vehicle is gone &mdash; ignore the battery sample.</button>
+            <button type="button" class="opt" data-q="1" data-right="true">B. Heartbeats are quiet by the rule, while battery telemetry is currently fresh &mdash; two different facts.</button>
+            <button type="button" class="opt" data-q="1" data-right="false">C. Fresh telemetry proves a heartbeat is about to arrive, so all is well.</button>
+          </div>
+          <p class="feedback" id="quiz1fb" aria-live="polite"></p>
+          <details class="more" style="margin:.6rem 0 0;">
+            <summary>Show the explanation (works without clicking)</summary>
+            <div class="dbody"><p style="margin:0">B. The verdict watches heartbeats only; sample ages are tracked per stream. &ldquo;Quiet&rdquo; describes the announcement track, &ldquo;0.3 s old&rdquo; describes the data track &mdash; Chapter 2&rsquo;s whole lesson. Neither cancels the other, and neither, alone, proves the vehicle healthy.</p></div>
+          </details>
+        </div>
+
+        <div class="quiz" id="quiz2">
+          <h4>Prediction 2 · Count the envelope</h4>
+          <p class="q">What is the fixed overhead of an <em>unsigned</em> MAVLink 2 frame (transport excluded)?</p>
+          <div class="opts">
+            <button type="button" class="opt" data-q="2" data-right="false">A. 8 bytes &mdash; same as v1.</button>
+            <button type="button" class="opt" data-q="2" data-right="true">B. 12 bytes &mdash; a 10-byte header plus the 2-byte CRC.</button>
+            <button type="button" class="opt" data-q="2" data-right="false">C. 25 bytes &mdash; header, CRC, and signature always included.</button>
+          </div>
+          <p class="feedback" id="quiz2fb" aria-live="polite"></p>
+          <details class="more" style="margin:.6rem 0 0;">
+            <summary>Show the explanation (works without clicking)</summary>
+            <div class="dbody"><p style="margin:0">B. v2&rsquo;s header is 10 bytes (including the 3-byte message ID) and the CRC is 2 bytes: 12 bytes unsigned, before any payload. 8 bytes is v1&rsquo;s figure (6 + 2). The 13-byte signature is optional &mdash; present only on signed frames (Chapter 3).</p></div>
+          </details>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <ul>
-    <li><strong>Measure freshness, loss, and bandwidth end-to-end.</strong> "Last sample age" per stream, sequence-gap rates per link, and actual bytes/s tell you more than any single connected/disconnected boolean.</li>
-    <li><strong>Prioritize traffic classes.</strong> On a thin link, a heartbeat and a critical status deserve the bandwidth before a high-rate debug stream does.</li>
-    <li><strong>A timeout is not a NACK.</strong> Silence means "unknown, maybe lost, maybe slow"; a negative acknowledgement means "heard you, and no." They deserve different retries, and after either, observe the resulting state instead of assuming.</li>
-    <li><strong>Keep safety and authorization out of the packet layer.</strong> Receiving a well-formed, even correctly signed, frame tells you who may have sent it, not that acting on it is safe or permitted. Those decisions belong to the applications and their own policies.</li>
-  </ul>
+  <div class="after">
+    <div class="recap">
+      <h3>Skim card</h3>
+      <ol>
+        <li>MAVLink = shared message formats + some documented workflows for vehicles and their equipment, not the radio, the autopilot logic, or a fleet service (§1).</li>
+        <li>Heartbeats advertise presence at a per-link rate (1 Hz typical on some radio links, not universal); &ldquo;last heard&rdquo; &ne; &ldquo;healthy&rdquo; (§2).</li>
+        <li>Frames: v1 has a 6-byte header (including a 1-byte message ID) and 2-byte CRC, for 8 bytes of overhead. V2 has a 10-byte header (including a 3-byte message ID) and 2-byte CRC, for 12 bytes unsigned; optional signing adds 13 bytes. CRC fights corruption; signing adds authenticity, not secrecy (§3).</li>
+        <li>Streams broadcast; configuration converses. Command&rarr;ack, parameters, missions, each a documented &ldquo;microservice,&rdquo; none a guarantee of physical outcome (§4).</li>
+        <li>Measure freshness/loss/bandwidth, rank traffic, split timeout from NACK, keep safety &amp; authorization above the packet layer (§5).</li>
+      </ol>
+    </div>
 
-  <div class="recap">
-    <h3>Skim card</h3>
-    <ol>
-      <li>MAVLink = shared message formats + some documented workflows for vehicles and their equipment, not the radio, the autopilot logic, or a fleet service (§1).</li>
-      <li>Heartbeats advertise presence at a per-link rate (1 Hz typical on some radio links, not universal); "last heard" ≠ "healthy" (§2).</li>
-      <li>Frames: v1 has a 6-byte header (including a 1-byte message ID) and 2-byte CRC, for 8 bytes of overhead. V2 has a 10-byte header (including a 3-byte message ID) and 2-byte CRC, for 12 bytes unsigned; optional signing adds 13 bytes. CRC fights corruption; signing adds authenticity, not secrecy (§3).</li>
-      <li>Streams broadcast; configuration converses. Command→ack, parameters, missions, each a documented "microservice," none a guarantee of physical outcome (§4).</li>
-      <li>Measure freshness/loss/bandwidth, rank traffic, split timeout from NACK, keep safety &amp; authorization above the packet layer (§5).</li>
-    </ol>
+    <h3>Verified sources</h3>
+    <ul class="verlist">
+      <li><a href="https://mavlink.io/en/about/overview.html" rel="noopener">mavlink.io, Protocol overview</a></li>
+      <li><a href="https://mavlink.io/en/guide/serialization.html" rel="noopener">mavlink.io, Serialization (packet formats, CRC)</a></li>
+      <li><a href="https://mavlink.io/en/guide/mavlink_2.html" rel="noopener">mavlink.io, MAVLink 2 (IDs, truncation, extensions, signing)</a></li>
+      <li><a href="https://mavlink.io/en/services/heartbeat.html" rel="noopener">mavlink.io, Heartbeat/connection protocol</a></li>
+      <li><a href="https://mavlink.io/en/services/" rel="noopener">mavlink.io, Microservices</a></li>
+      <li><a href="https://mavlink.io/en/messages/common.html" rel="noopener">mavlink.io, Common message set</a></li>
+      <li><a href="https://docs.px4.io/v1.17/en/mavlink/" rel="noopener">PX4 docs, MAVLink messaging</a></li>
+      <li><a href="https://ardupilot.org/dev/docs/mavlink-basics.html" rel="noopener">ArduPilot dev docs, MAVLink basics</a></li>
+    </ul>
   </div>
-
-  <h3>Verified sources</h3>
-  <ul style="font-size:.92rem;">
-    <li><a href="https://mavlink.io/en/about/overview.html" rel="noopener">mavlink.io, Protocol overview</a></li>
-    <li><a href="https://mavlink.io/en/guide/serialization.html" rel="noopener">mavlink.io, Serialization (packet formats, CRC)</a></li>
-    <li><a href="https://mavlink.io/en/guide/mavlink_2.html" rel="noopener">mavlink.io, MAVLink 2 (IDs, truncation, extensions, signing)</a></li>
-    <li><a href="https://mavlink.io/en/services/heartbeat.html" rel="noopener">mavlink.io, Heartbeat/connection protocol</a></li>
-    <li><a href="https://mavlink.io/en/services/" rel="noopener">mavlink.io, Microservices</a></li>
-    <li><a href="https://mavlink.io/en/messages/common.html" rel="noopener">mavlink.io, Common message set</a></li>
-    <li><a href="https://docs.px4.io/v1.17/en/mavlink/" rel="noopener">PX4 docs, MAVLink messaging</a></li>
-    <li><a href="https://ardupilot.org/dev/docs/mavlink-basics.html" rel="noopener">ArduPilot dev docs, MAVLink basics</a></li>
-  </ul>
 </section>
 
 </main>
 
 <footer class="colophon">
-  <p>Educational field guide. All demo data on this page is synthetic and generated in your browser; the page makes no network connections, controls no hardware, and shows no real commands, missions, or configuration steps. Local HTML/CSS/JS only; no external fonts or runtime services.</p>
-  <p><a href="../../index.html">← All experiments</a></p>
+  <p>Educational field guide. All demo data on this page is synthetic and generated in your browser; the page makes no network connections, controls no hardware, and shows no real commands, missions, or configuration steps. Local HTML/CSS/JS only; no external fonts or runtime services, no tracking.</p>
+  <p><a href="../../index.html">&larr; All experiments</a></p>
 </footer>
-
-</div>
-
+</div><!-- /.wrap -->
 <script>
 (function () {
   "use strict";
 
-  /* ============================ §2 simulator ============================ */
-  var HB_PERIOD = 1.0;      // s, illustrative "typical radio link" rate
-  var ATT_PERIOD = 0.5;     // s
-  var BAT_PERIOD = 2.0;     // s
-  var QUIET_AFTER = 5.0;    // s, ILLUSTRATIVE timeout, labeled in the UI
-  var TICK = 0.1;           // s per internal tick
-  var MAX_LOG = 40;
+  var NS = "http://www.w3.org/2000/svg";
+  function $(id) { return document.getElementById(id); }
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function clampIdx(i, len) { return Math.max(0, Math.min(len - 1, i)); }
 
-  var sim = null;
-  var timer = null;
+  /* ================= generic scrolly engine =================
+     Prose steps carry data-step; an IntersectionObserver band at the
+     viewport middle activates a step (Vega/MLU pattern). Prev/Next and
+     the scene picker call the same apply() without any scrolling. */
+  var CHAPTERS = {
+    s1: { set: setS1, captions: [
+      "The cast: a vehicle computer (left) and a ground-station app (right), not yet talking.",
+      "The vehicle computer composes one message: BATTERY_STATUS, with fields both sides defined.",
+      "The message is wrapped in a frame — an envelope with sender IDs and a checksum.",
+      "The frame's bytes cross the link. The radio (or cable, or network) is not MAVLink.",
+      "The receiving app checks the frame, decodes BATTERY_STATUS, and updates the gauge.",
+      "Both ends share definitions — that shared protocol is MAVLink. Everything else is separate."
+    ]},
+    s2: { set: setS2, captions: [
+      "Three labeled tracks share one clock — and one sequence counter.",
+      "Heartbeats arrive about once a second here. The verdict: recently heard ●.",
+      "Your turn: tick “Drop heartbeats”, then Step forward. Predict first!",
+      "Heartbeats quiet (5 s rule, illustrative) — yet telemetry is still fresh.",
+      "One shared sequence: numbering even counts the dropped heartbeats."
+    ]},
+    s3: { set: setS3, captions: [
+      "A frame is a small envelope around a message. v1 overhead: 8 bytes unsigned.",
+      "Tap any byte: STX, IDs, message ID, payload, and CRC each do one job.",
+      "v2 keeps the same payload but spends 12 bytes overhead — and buys far more message IDs.",
+      "Signing is optional: +13 bytes for authenticity. It is not encryption.",
+      "CRC catches accidents, not attackers. SEQ spots gaps; nothing repairs them."
+    ]},
+    s4: { set: setS4, captions: [
+      "Two shapes of traffic: periodic reports, and request → reply.",
+      "Reports repeat, so a lost one is replaced by the next. Self-healing.",
+      "A request waits for its reply: “accepted” is about the request, not the outcome.",
+      "Lose the reply and the workflow stalls — until a timeout and retry.",
+      "Parameters and missions use the same conversation shape, at larger scale."
+    ]},
+    s5: { set: setS5, captions: [
+      "Habit 1: measure freshness, loss, and bandwidth — not a single connected flag.",
+      "Rank traffic, and treat a timeout (silence) differently from a refusal (NACK).",
+      "Safety and authorization live above the packet layer, not inside the bytes.",
+      "Skim card complete. Try the prediction questions beside the figure."
+    ]}
+  };
 
-  function freshSim() {
-    return {
-      t: 0,
-      seq: 0,
-      lastHb: -1,          // sim time of last *received* heartbeat
-      lastAtt: -1,
-      lastBat: -1,
-      battery: 93.0,
-      log: []
-    };
+  function initChapter(key) {
+    var cfg = CHAPTERS[key];
+    var root = document.querySelector('.scrolly[data-chapter="' + key + '"]');
+    if (!root || !cfg) return;
+    var stepEls = Array.prototype.slice.call(root.querySelectorAll("[data-step]"));
+    var prevBtn = $(key + "prev"), nextBtn = $(key + "next"), picker = $(key + "picker");
+    var countEl = $(key + "count"), capEl = $(key + "stepcap");
+    var state = { idx: 0, lastBlock: null };
+
+    function apply(i) {
+      var idx = clampIdx(i, cfg.captions.length);
+      state.idx = idx;
+      try { cfg.set(idx); } catch (err) { if (window.console) console.error(err); }
+      if (capEl) capEl.textContent = cfg.captions[idx];
+      if (countEl) countEl.textContent = "Step " + (idx + 1) + " of " + cfg.captions.length;
+      if (picker) picker.value = String(idx);
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (nextBtn) nextBtn.disabled = idx === cfg.captions.length - 1;
+      stepEls.forEach(function (el) {
+        el.classList.toggle("is-active", Number(el.getAttribute("data-step")) === idx);
+      });
+    }
+    if (prevBtn) prevBtn.addEventListener("click", function () { apply(state.idx - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { apply(state.idx + 1); });
+    if (picker) picker.addEventListener("change", function () { apply(Number(picker.value)); });
+
+    if ("IntersectionObserver" in window) {
+      var obs = new IntersectionObserver(function (entries) {
+        var hits = entries.filter(function (e) { return e.isIntersecting; })
+          .map(function (e) { return e.target; });
+        if (!hits.length) return;
+        hits.sort(function (a, b) {
+          return stepEls.indexOf(b) - stepEls.indexOf(a);
+        });
+        var hit = hits[0];
+        if (hit === state.lastBlock) return;
+        state.lastBlock = hit;
+        apply(Number(hit.getAttribute("data-step")));
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      stepEls.forEach(function (el) { obs.observe(el); });
+    }
+    apply(0);
+    state.lastBlock = stepEls[0] || null;
   }
 
-  function fmt(n, d) { return n.toFixed(d === undefined ? 1 : d); }
+  /* ==================== Chapter 1: message journey ==================== */
+  var S1_POS = [
+    { x: 99,  y: 150, o: 0,    frame: 0, veh: 1,    link: 0.45, gcs: 1,    book: 0.55, batt: 18, pct: "—" },
+    { x: 158, y: 145, o: 1,    frame: 0, veh: 1,    link: 0.35, gcs: 0.72, book: 0.55, batt: 18, pct: "—" },
+    { x: 212, y: 145, o: 1,    frame: 1, veh: 1,    link: 0.85, gcs: 0.72, book: 0.55, batt: 18, pct: "—" },
+    { x: 280, y: 145, o: 1,    frame: 1, veh: 0.65, link: 1,    gcs: 0.85, book: 0.55, batt: 18, pct: "—" },
+    { x: 408, y: 145, o: 1,    frame: 1, veh: 0.65, link: 0.8,  gcs: 1,    book: 0.7,  batt: 84, pct: "74%" },
+    { x: 280, y: 222, o: 1,    frame: 1, veh: 0.8,  link: 0.6,  gcs: 0.9,  book: 1,    batt: 84, pct: "74%" }
+  ];
+  function setS1(i) {
+    var s = S1_POS[clampIdx(i, S1_POS.length)];
+    var packet = $("s1packet"); if (!packet) return;
+    packet.style.transform = "translate(" + s.x + "px," + s.y + "px)";
+    packet.style.opacity = String(s.o);
+    var frame = $("s1frame"); if (frame) frame.setAttribute("opacity", String(s.frame));
+    var veh = $("s1veh"); if (veh) veh.style.opacity = String(s.veh);
+    var link = $("s1link"); if (link) link.style.opacity = String(s.link);
+    var gcs = $("s1gcs"); if (gcs) gcs.style.opacity = String(s.gcs);
+    var book = $("s1book"); if (book) book.style.opacity = String(s.book);
+    var bar = $("s1battbar"); if (bar) bar.setAttribute("width", String(s.batt));
+    var pct = $("s1battpct"); if (pct) pct.textContent = s.pct;
+  }
 
+  /* ==================== Chapter 2: heartbeat + telemetry sim ====================
+     Deterministic simulation preserved from the original page: 1 Hz heartbeat,
+     0.5 s attitude, 2 s battery, illustrative 5 s quiet rule, one shared
+     sequence across all three packet types (dropped emissions consume a
+     number), wrapping 255→0. A three-track timeline visualizes the same events. */
+  var HB_PERIOD = 1.0, ATT_PERIOD = 0.5, BAT_PERIOD = 2.0;
+  var QUIET_AFTER = 5.0, TICK = 0.1, MAX_LOG = 40, TL_WINDOW = 12;
+  var sim = null, timer = null;
+
+  function freshSim() {
+    return { t: 0, seq: 0, lastHb: -1, lastAtt: -1, lastBat: -1, battery: 93.0, log: [], events: [] };
+  }
+  function fmt(n, d) { return n.toFixed(d === undefined ? 1 : d); }
   function attitudeAt(t) {
     return {
       roll: 3.5 * Math.sin(t * 0.9),
@@ -522,260 +1167,408 @@
       yaw: (48 + 6 * Math.sin(t * 0.15)) % 360
     };
   }
-
   function pushLog(cls, text) {
     sim.log.unshift({ cls: cls, text: text });
     if (sim.log.length > MAX_LOG) sim.log.pop();
   }
-
   function atBoundary(period) {
-    // true if a multiple of `period` falls in (t-TICK, t]
     var k = Math.round(sim.t / period);
     var mark = k * period;
     return mark > sim.t - TICK + 1e-9 && mark <= sim.t + 1e-9 && mark > 1e-9;
   }
-
   function nextSeq() {
     var seq = sim.seq;
     sim.seq = (sim.seq + 1) % 256;
     return seq;
   }
-
   function tick() {
     sim.t = Math.round((sim.t + TICK) * 10) / 10;
-    var drop = document.getElementById("chkDrop").checked;
-
+    var drop = $("chkDrop").checked;
     if (atBoundary(HB_PERIOD)) {
-      var hbSeq = nextSeq();
+      var hbSeq = nextSeq(); /* dropped emissions still consume a sequence number */
       if (!drop) {
         sim.lastHb = sim.t;
-        pushLog("hb", "t=" + fmt(sim.t) + "s  HEARTBEAT  seq=" + hbSeq +
-          "  type=QUADROTOR  state=ACTIVE");
+        sim.events.push({ t: sim.t, type: "hb", seq: hbSeq, dropped: false });
+        pushLog("hb", "t=" + fmt(sim.t) + "s  HEARTBEAT  seq=" + hbSeq + "  type=QUADROTOR  state=ACTIVE");
+      } else {
+        sim.events.push({ t: sim.t, type: "hb", seq: hbSeq, dropped: true });
       }
     }
     if (atBoundary(ATT_PERIOD)) {
       var attSeq = nextSeq();
       sim.lastAtt = sim.t;
+      sim.events.push({ t: sim.t, type: "att", seq: attSeq, dropped: false });
       var a = attitudeAt(sim.t);
       pushLog("", "t=" + fmt(sim.t) + "s  ATTITUDE  seq=" + attSeq + "  roll=" + fmt(a.roll) +
-        "\u00b0 pitch=" + fmt(a.pitch) + "\u00b0 yaw=" + fmt(a.yaw) + "\u00b0");
+        "° pitch=" + fmt(a.pitch) + "° yaw=" + fmt(a.yaw) + "°");
     }
     if (atBoundary(BAT_PERIOD)) {
       var batSeq = nextSeq();
       sim.lastBat = sim.t;
       sim.battery = Math.max(5, sim.battery - 0.05);
-      pushLog("", "t=" + fmt(sim.t) + "s  BATTERY_STATUS  seq=" + batSeq + "  " + fmt(15.9 - (93 - sim.battery) * 0.02, 2) +
-        "V  remaining=" + fmt(sim.battery, 0) + "%");
+      sim.events.push({ t: sim.t, type: "bat", seq: batSeq, dropped: false });
+      pushLog("", "t=" + fmt(sim.t) + "s  BATTERY_STATUS  seq=" + batSeq + "  " +
+        fmt(15.9 - (93 - sim.battery) * 0.02, 2) + "V  remaining=" + fmt(sim.battery, 0) + "%");
     }
-    render();
+    while (sim.events.length && sim.events[0].t < sim.t - TL_WINDOW - 0.5) sim.events.shift();
+    renderSim();
   }
-
-  function render() {
-    document.getElementById("stClock").textContent = fmt(sim.t) + " s";
-
-    var hbEl = document.getElementById("stHb");
-    var verdictText = document.getElementById("stVerdictText");
-    var dot = document.getElementById("rxdot");
+  function renderTimeline() {
+    var marks = $("tlMarks"), grid = $("tlGrid");
+    if (!marks || !grid) return;
+    while (marks.firstChild) marks.removeChild(marks.firstChild);
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    var X0 = 108, X1 = 532, W = X1 - X0;
+    var CENTER = { hb: 32, att: 84, bat: 136 };
+    for (var ago = 0; ago <= TL_WINDOW; ago += 2) {
+      var gx = X1 - (ago / TL_WINDOW) * W;
+      grid.appendChild(svgEl("line", { x1: gx, y1: 18, x2: gx, y2: 170, stroke: "#e7dcc4", "stroke-width": 1, "stroke-dasharray": "3 4" }));
+      if (ago > 0) {
+        var lab = svgEl("text", { x: gx, y: 194, "text-anchor": "middle", "font-family": "ui-monospace,monospace", "font-size": 11, fill: "#5f574a" });
+        lab.textContent = "−" + ago + "s";
+        grid.appendChild(lab);
+      }
+    }
+    sim.events.forEach(function (ev) {
+      var x = X1 - ((sim.t - ev.t) / TL_WINDOW) * W;
+      if (x < X0 - 4 || x > X1 + 4) return;
+      var cy = CENTER[ev.type];
+      if (ev.type === "hb" && ev.dropped) {
+        marks.appendChild(svgEl("polygon", { points: x + "," + (cy - 8) + " " + (x + 8) + "," + cy + " " + x + "," + (cy + 8) + " " + (x - 8) + "," + cy, fill: "none", stroke: "#9a3d12", "stroke-width": 2 }));
+        marks.appendChild(svgEl("line", { x1: x - 4, y1: cy - 4, x2: x + 4, y2: cy + 4, stroke: "#9a3d12", "stroke-width": 2 }));
+        marks.appendChild(svgEl("line", { x1: x + 4, y1: cy - 4, x2: x - 4, y2: cy + 4, stroke: "#9a3d12", "stroke-width": 2 }));
+      } else if (ev.type === "hb") {
+        marks.appendChild(svgEl("polygon", { points: x + "," + (cy - 8) + " " + (x + 8) + "," + cy + " " + x + "," + (cy + 8) + " " + (x - 8) + "," + cy, fill: "#0f766e", stroke: "#0a5a54", "stroke-width": 1 }));
+      } else if (ev.type === "att") {
+        marks.appendChild(svgEl("circle", { cx: x, cy: cy, r: 6, fill: "#211a13" }));
+      } else {
+        marks.appendChild(svgEl("rect", { x: x - 5.5, y: cy - 5.5, width: 11, height: 11, fill: "#8a6a2a" }));
+      }
+    });
+  }
+  function renderSim() {
+    $("stClock").textContent = fmt(sim.t) + " s";
+    var hbEl = $("stHb"), verdictText = $("stVerdictText"), shape = $("rxshape");
     if (sim.lastHb < 0) {
       hbEl.textContent = "never";
-      hbEl.className = "val";
-      verdictText.textContent = "no data yet";
-      dot.className = "rxdot off";
+      verdictText.textContent = "Not yet heard — unknown";
+      if (shape) shape.textContent = "○";
     } else {
       var age = sim.t - sim.lastHb;
       hbEl.textContent = fmt(age) + " s ago";
-      var quiet = age > QUIET_AFTER;
-      hbEl.className = quiet ? "val warn" : "val ok";
-      verdictText.textContent = quiet ? "QUIET: " + fmt(age, 0) + " s silent" : "hearing heartbeats";
-      dot.className = "rxdot " + (quiet ? "off" : (timer ? "live" : ""));
+      if (age > QUIET_AFTER) {
+        verdictText.textContent = "Quiet — " + fmt(age, 1) + " s silent";
+        if (shape) shape.textContent = "■";
+      } else {
+        verdictText.textContent = "Recently heard";
+        if (shape) shape.textContent = "●";
+      }
     }
-
-    document.getElementById("stAtt").textContent =
-      sim.lastAtt < 0 ? "\u2014" : fmt(sim.t - sim.lastAtt) + " s old";
-    document.getElementById("stBat").textContent =
-      sim.lastBat < 0 ? "\u2014" : fmt(sim.t - sim.lastBat) + " s old";
-
-    var logEl = document.getElementById("log");
+    $("stAtt").textContent = sim.lastAtt < 0 ? "—" : fmt(sim.t - sim.lastAtt) + " s old";
+    $("stBat").textContent = sim.lastBat < 0 ? "—" : fmt(sim.t - sim.lastBat) + " s old";
+    var logEl = $("log");
     logEl.textContent = "";
     if (sim.log.length === 0) {
       var empty = document.createElement("div");
       empty.className = "t";
-      empty.textContent = "\u2014 press Play or Step to start the synthetic feed \u2014";
+      empty.textContent = "— press Play or Step to start the synthetic feed —";
       logEl.appendChild(empty);
     }
-    for (var i = 0; i < sim.log.length; i++) {
+    sim.log.forEach(function (row0) {
       var row = document.createElement("div");
-      row.className = sim.log[i].cls;
-      row.textContent = sim.log[i].text;
+      row.className = row0.cls;
+      row.textContent = row0.text;
       logEl.appendChild(row);
-    }
+    });
+    renderTimeline();
   }
-
   function setPlaying(on) {
-    var btn = document.getElementById("btnPlay");
+    var btn = $("btnPlay");
     if (on && !timer) {
       timer = setInterval(tick, 100);
       btn.setAttribute("aria-pressed", "true");
-      btn.textContent = "\u275A\u275A Pause";
+      btn.textContent = "❚❚ Pause";
     } else if (!on && timer) {
       clearInterval(timer);
       timer = null;
       btn.setAttribute("aria-pressed", "false");
-      btn.textContent = "\u25B6 Play";
+      btn.textContent = "▶ Play";
     }
-    render();
+    renderSim();
   }
-
   function initSim() {
     sim = freshSim();
-    document.getElementById("btnPlay").addEventListener("click", function () {
-      setPlaying(!timer);
-    });
-    document.getElementById("btnStep").addEventListener("click", function () {
+    $("btnPlay").addEventListener("click", function () { setPlaying(!timer); });
+    $("btnStep").addEventListener("click", function () {
       setPlaying(false);
-      for (var i = 0; i < 5; i++) tick(); // 5 × 0.1 s = 0.5 s
+      for (var i = 0; i < 5; i++) tick(); /* 5 × 0.1 s = 0.5 s */
     });
-    document.getElementById("btnReset").addEventListener("click", function () {
+    $("btnReset").addEventListener("click", function () {
       setPlaying(false);
       sim = freshSim();
-      render();
+      renderSim();
     });
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) setPlaying(false);
     });
-    render();
+    renderSim();
   }
-
-  /* ========================= §3 frame inspector ========================= */
-  // Field groups. Each: key, name, meta, desc, bytes per version.
+  var S2_CALLOUTS = [
+    "Three labeled tracks share one clock — and, as Step 5 shows, one sequence counter. Press <strong>Step +0.5 s</strong> to begin.",
+    "Diamonds (heartbeats) land about once a second. The verdict reads <strong>● Recently heard</strong> — press Step if it still says not yet heard.",
+    "Your turn: tick <strong>“Drop heartbeats”</strong> (highlighted), then Step about twelve times (≈6 s). Predict the verdict <em>and</em> the battery age first.",
+    "After 5 s the verdict reads <strong>■ Quiet</strong> (illustrative rule) — yet the ATTITUDE and BATTERY tracks keep landing fresh. Untick the box and Step: instant recovery.",
+    "One shared <code>seq</code>: the numbering even counts dropped heartbeats — hollow crossed diamonds on the timeline, gaps in the log."
+  ];
+  function setS2(i) {
+    var idx = clampIdx(i, S2_CALLOUTS.length);
+    var callout = $("s2callout");
+    if (callout) callout.innerHTML = S2_CALLOUTS[idx];
+    var dropWrap = $("dropWrap");
+    if (dropWrap) dropWrap.classList.toggle("hl-ring", idx === 2);
+    var log = $("log");
+    if (log) log.classList.toggle("hl-ring", idx === 4);
+  }
+  /* ==================== Chapter 3: frame inspector ==================== */
   var FIELDS = {
-    stx: {
-      name: "Start marker (STX)",
-      meta: "1 byte \u00b7 v1: 0xFE \u00b7 v2: 0xFD",
-      desc: "The first byte of every frame. A parser scans for it to find where a frame begins, and its value says which framing to expect: 0xFE means MAVLink 1, 0xFD means MAVLink 2. This is also why a v1-only parser simply cannot read v2 traffic: it never recognizes 0xFD as a frame start."
-    },
-    len: {
-      name: "Payload length (LEN)",
-      meta: "1 byte \u00b7 0\u2013255",
-      desc: "How many payload bytes follow the header. In MAVLink 2 this can be smaller than the message definition's full size, because trailing zero-valued payload bytes may be trimmed before sending; the receiver zero-fills the rest."
-    },
-    incompat: {
-      name: "Incompatibility flags (v2 only)",
-      meta: "1 byte",
-      desc: "Flags a receiver MUST understand to handle the frame. If any unknown bit is set, the frame must be dropped. Currently bit 0 means \u201cthis frame carries a signature trailer.\u201d"
-    },
-    compat: {
-      name: "Compatibility flags (v2 only)",
-      meta: "1 byte",
-      desc: "Flags a receiver may safely ignore if it doesn't understand them; they don't change how the frame is parsed."
-    },
-    seq: {
-      name: "Sequence number (SEQ)",
-      meta: "1 byte \u00b7 counts 0\u2013255, then wraps",
-      desc: "Each sender increments this per message. A gap in the sequence seen on one link suggests packets were lost there, useful for measuring link quality. Detection only: nothing is retransmitted because of SEQ by itself."
-    },
-    sysid: {
-      name: "Source system ID (SYSID)",
-      meta: "1 byte",
-      desc: "WHO sent it, part 1: which system (e.g. which vehicle, or a ground station) originated this message. Note the contrast with the message ID, which says WHAT the bytes mean."
-    },
-    compid: {
-      name: "Source component ID (COMPID)",
-      meta: "1 byte",
-      desc: "WHO sent it, part 2: which component within that system (flight controller, camera, gimbal, companion computer). Together SYSID+COMPID identify the sender; they are addressing metadata, not meaning."
-    },
-    msgid: {
-      name: "Message ID (MSGID)",
-      meta: "v1: 1 byte \u00b7 v2: 3 bytes",
-      desc: "WHAT the payload means, which message definition to decode it with (0 = HEARTBEAT in the common set). v1's single byte allows up to 256 ID values; v2's 3 bytes allow about 16.7 million, which is one big reason v2 exists."
-    },
-    payload: {
-      name: "Payload",
-      meta: "0\u2013255 bytes \u00b7 here: 9 bytes of HEARTBEAT",
-      desc: "The message fields, packed in a defined wire order (fields are sorted by size to avoid alignment padding). These 9 illustrative bytes carry HEARTBEAT: a 4-byte custom mode, then vehicle type, autopilot stack, mode flags, system status, and protocol version."
-    },
-    crc: {
-      name: "Checksum (CRC)",
-      meta: "2 bytes \u00b7 CRC-16, seeded per message",
-      desc: "Detects ACCIDENTAL corruption on the wire. It is seeded with a per-message constant (CRC_EXTRA) derived from the message definition, so it also catches two ends disagreeing about a message's shape. It is not authentication; anyone can compute a valid CRC."
-    },
-    sig: {
-      name: "Signature (v2, optional)",
-      meta: "13 bytes \u00b7 link ID + timestamp + MAC",
-      desc: "Optional trailer providing authentication and integrity: a receiver with the shared key can check the frame came from a key-holder and is timely. It does NOT encrypt (no secrecy) and it is not a fleet authorization policy. Deciding who may do what remains the applications' job. Internals are out of scope here."
-    }
+    stx: { name: "Start marker (STX)", meta: "1 byte · v1: 0xFE · v2: 0xFD",
+      desc: "The first byte of every frame. A parser scans for it to find where a frame begins, and its value says which framing to expect: 0xFE means MAVLink 1, 0xFD means MAVLink 2. This is also why a v1-only parser simply cannot read v2 traffic: it never recognizes 0xFD as a frame start." },
+    len: { name: "Payload length (LEN)", meta: "1 byte · 0–255",
+      desc: "How many payload bytes follow the header. In MAVLink 2 this can be smaller than the message definition's full size, because trailing zero-valued payload bytes may be trimmed before sending; the receiver zero-fills the rest." },
+    incompat: { name: "Incompatibility flags (v2 only)", meta: "1 byte",
+      desc: "Flags a receiver MUST understand to handle the frame. If any unknown bit is set, the frame must be dropped. Currently bit 0 means “this frame carries a signature trailer.”" },
+    compat: { name: "Compatibility flags (v2 only)", meta: "1 byte",
+      desc: "Flags a receiver may safely ignore if it doesn't understand them; they don't change how the frame is parsed." },
+    seq: { name: "Sequence number (SEQ)", meta: "1 byte · counts 0–255, then wraps",
+      desc: "Each sender increments this per message. A gap in the sequence seen on one link suggests packets were lost there, useful for measuring link quality. Detection only: nothing is retransmitted because of SEQ by itself." },
+    sysid: { name: "Source system ID (SYSID)", meta: "1 byte",
+      desc: "WHO sent it, part 1: which system (e.g. which vehicle, or a ground station) originated this message. Note the contrast with the message ID, which says WHAT the bytes mean." },
+    compid: { name: "Source component ID (COMPID)", meta: "1 byte",
+      desc: "WHO sent it, part 2: which component within that system (flight controller, camera, gimbal, companion computer). Together SYSID+COMPID identify the sender; they are addressing metadata, not meaning." },
+    msgid: { name: "Message ID (MSGID)", meta: "v1: 1 byte · v2: 3 bytes",
+      desc: "WHAT the payload means, which message definition to decode it with (0 = HEARTBEAT in the common set). v1's single byte allows up to 256 ID values; v2's 3 bytes allow about 16.7 million, which is one big reason v2 exists." },
+    payload: { name: "Payload", meta: "0–255 bytes · here: 9 bytes of HEARTBEAT",
+      desc: "The message fields, packed in a defined wire order (fields are sorted by size to avoid alignment padding). These 9 illustrative bytes carry HEARTBEAT: a 4-byte custom mode, then vehicle type, autopilot stack, mode flags, system status, and protocol version." },
+    crc: { name: "Checksum (CRC)", meta: "2 bytes · CRC-16, seeded per message",
+      desc: "Detects ACCIDENTAL corruption on the wire. It is seeded with a per-message constant (CRC_EXTRA) derived from the message definition, so it also catches two ends disagreeing about a message's shape. It is not authentication; anyone can compute a valid CRC." },
+    sig: { name: "Signature (v2, optional)", meta: "13 bytes · link ID + timestamp + MAC",
+      desc: "Optional trailer providing authentication and integrity: a receiver with the shared key can check the frame came from a key-holder and is timely. It does NOT encrypt (no secrecy) and it is not a fleet authorization policy. Deciding who may do what remains the applications' job. Internals are out of scope here." }
   };
-
-  var PAYLOAD_HEX = ["00", "00", "00", "00", "02", "0C", "51", "04", "03"];
-
-  function frameBytes(version) {
-    var b = [];
-    function push(key, hexes) {
-      for (var i = 0; i < hexes.length; i++) b.push({ key: key, hex: hexes[i] });
-    }
-    if (version === 1) {
-      push("stx", ["FE"]); push("len", ["09"]); push("seq", ["2A"]);
-      push("sysid", ["01"]); push("compid", ["01"]); push("msgid", ["00"]);
-      push("payload", PAYLOAD_HEX); push("crc", ["9F", "2C"]);
-    } else {
-      push("stx", ["FD"]); push("len", ["09"]); push("incompat", ["00"]);
-      push("compat", ["00"]); push("seq", ["2A"]); push("sysid", ["01"]);
-      push("compid", ["01"]); push("msgid", ["00", "00", "00"]);
-      push("payload", PAYLOAD_HEX); push("crc", ["6B", "D1"]);
-      push("sig", ["\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7", "\u00b7\u00b7"]);
-    }
-    return b;
-  }
+  var V1_FIELDS = ["stx", "len", "seq", "sysid", "compid", "msgid", "payload", "crc"];
+  var frameState = { version: 1, field: "stx" };
 
   function selectField(key) {
+    if (!FIELDS[key]) return;
+    frameState.field = key;
     var info = FIELDS[key];
-    var panel = document.getElementById("fieldInfo");
-    panel.innerHTML = "";
-    var h = document.createElement("h4");
-    h.textContent = info.name;
-    var meta = document.createElement("span");
-    meta.className = "fmeta";
-    meta.textContent = info.meta;
-    var p = document.createElement("p");
-    p.textContent = info.desc;
-    panel.appendChild(h); panel.appendChild(meta); panel.appendChild(p);
-
-    var all = document.querySelectorAll(".byte");
-    for (var i = 0; i < all.length; i++) {
-      all[i].setAttribute("aria-pressed", all[i].getAttribute("data-key") === key ? "true" : "false");
+    var panel = $("fieldInfo");
+    if (panel) {
+      panel.innerHTML = "";
+      var h = document.createElement("h4"); h.textContent = info.name;
+      var meta = document.createElement("span"); meta.className = "fmeta"; meta.textContent = info.meta;
+      var p = document.createElement("p"); p.textContent = info.desc;
+      panel.appendChild(h); panel.appendChild(meta); panel.appendChild(p);
     }
+    Array.prototype.forEach.call(document.querySelectorAll(".byte"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-key") === key ? "true" : "false");
+    });
   }
-
-  function buildStrip(containerId, version) {
-    var el = document.getElementById(containerId);
-    var bytes = frameBytes(version);
-    bytes.forEach(function (bt, idx) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "byte" + (bt.key === "sig" ? " optional" : "");
-      btn.textContent = bt.hex;
-      btn.setAttribute("data-key", bt.key);
-      btn.setAttribute("aria-pressed", "false");
-      btn.setAttribute("aria-label",
-        "Byte " + idx + ", value " + (bt.key === "sig" ? "optional" : "0x" + bt.hex) + ", field: " + FIELDS[bt.key].name);
-      btn.addEventListener("click", function () { selectField(bt.key); });
+  function setVersion(v) {
+    frameState.version = v;
+    var w1 = $("stripV1wrap"), w2 = $("stripV2wrap");
+    if (w1) w1.hidden = v !== 1;
+    if (w2) w2.hidden = v !== 2;
+    var b1 = $("v1btn"), b2 = $("v2btn");
+    if (b1) b1.setAttribute("aria-pressed", v === 1 ? "true" : "false");
+    if (b2) b2.setAttribute("aria-pressed", v === 2 ? "true" : "false");
+    var oh = $("overhead");
+    if (oh) {
+      oh.innerHTML = v === 1
+        ? "Fixed overhead: <strong>8 bytes</strong> unsigned (6-byte header + 2-byte CRC), plus the 9-byte payload = 17 bytes on the wire."
+        : "Fixed overhead: <strong>12 bytes</strong> unsigned (10-byte header + 2-byte CRC), plus the 9-byte payload = 21 bytes on the wire. Optional signing adds 13 more.";
+    }
+    if (v === 1 && V1_FIELDS.indexOf(frameState.field) < 0) selectField("stx");
+  }
+  var S3_SCENES = [
+    { v: 1, f: "stx" }, { v: 1, f: "msgid" }, { v: 2, f: "incompat" }, { v: 2, f: "sig" }, { v: 2, f: "crc" }
+  ];
+  function setS3(i) {
+    var s = S3_SCENES[clampIdx(i, S3_SCENES.length)];
+    setVersion(s.v);
+    selectField(s.f);
+  }
+  function initFrame() {
+    $("v1btn").addEventListener("click", function () { setVersion(1); });
+    $("v2btn").addEventListener("click", function () { setVersion(2); });
+    Array.prototype.forEach.call(document.querySelectorAll(".byte"), function (btn) {
+      btn.addEventListener("click", function () { selectField(btn.getAttribute("data-key")); });
       btn.addEventListener("keydown", function (e) {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
-        var sibs = el.querySelectorAll(".byte");
-        var pos = Array.prototype.indexOf.call(sibs, e.target);
-        var next = e.key === "ArrowRight" ? pos + 1 : pos - 1;
-        if (next >= 0 && next < sibs.length) sibs[next].focus();
+        var strip = btn.closest(".bytestrip");
+        var sibs = Array.prototype.slice.call(strip.querySelectorAll(".byte"));
+        var pos = sibs.indexOf(btn);
+        var nx = e.key === "ArrowRight" ? pos + 1 : pos - 1;
+        if (nx >= 0 && nx < sibs.length) {
+          sibs[nx].focus();
+          selectField(sibs[nx].getAttribute("data-key"));
+        }
       });
-      el.appendChild(btn);
+    });
+    setVersion(1);
+    selectField("stx");
+  }
+
+  /* ==================== Chapter 4: generic conversation model ==================== */
+  var model = { mode: "periodic", tick: 0, dropped: false, replied: false, retried: false };
+  var REPORT_X = [168, 244, 320, 396];
+  function setMode(mode) {
+    model.mode = mode;
+    model.tick = 0; model.dropped = false; model.replied = false; model.retried = false;
+    $("modePeriodic").setAttribute("aria-pressed", mode === "periodic" ? "true" : "false");
+    $("modeRequest").setAttribute("aria-pressed", mode === "request" ? "true" : "false");
+    $("chkDropReply").disabled = mode !== "request";
+    $("lanePeriodic").style.opacity = mode === "periodic" ? "1" : "0.35";
+    $("laneRequest").style.opacity = mode === "request" ? "1" : "0.35";
+    $("s4statuslabel").textContent = mode === "periodic" ? "Model status · Periodic reports" : "Model status · Request / reply";
+    renderModel();
+  }
+  function advanceModel() {
+    var cap = model.mode === "periodic" ? 8 : 7;
+    if (model.tick >= cap) { renderModel(); return; }
+    model.tick += 1;
+    if (model.mode === "request") {
+      if (model.tick === 2) {
+        if ($("chkDropReply").checked) {
+          model.dropped = true; model.replied = false;
+          $("chkDropReply").checked = false; /* the switch drops only the next reply */
+        } else { model.replied = true; }
+      }
+      if (model.tick === 5) { model.retried = true; model.dropped = false; model.replied = false; }
+      if (model.tick === 6) { model.replied = true; }
+    }
+    renderModel();
+  }
+  function renderModel() {
+    var status = $("s4status");
+    if (model.mode === "periodic") {
+      var g = $("s4reports");
+      while (g.firstChild) g.removeChild(g.firstChild);
+      var latest = "—";
+      var ats = [1, 3, 5, 7];
+      ats.forEach(function (at, idx) {
+        if (model.tick < at) return;
+        var x = REPORT_X[idx], n = idx + 1, lost = (idx === 2); /* r3 is lost in this preset */
+        if (!lost) latest = "r" + n;
+        g.appendChild(svgEl("circle", { cx: x, cy: 67, r: 14, fill: lost ? "none" : "#e3efe9", stroke: lost ? "#9a3d12" : "#0a5a54", "stroke-width": 2, "stroke-dasharray": lost ? "4 3" : "none" }));
+        var t = svgEl("text", { x: x, y: 71, "text-anchor": "middle", "font-family": "ui-monospace,monospace", "font-size": 12, "font-weight": 700, fill: lost ? "#9a3d12" : "#0a5a54" });
+        t.textContent = lost ? "r3×" : "r" + n;
+        g.appendChild(t);
+        if (lost) {
+          var cap = svgEl("text", { x: x, y: 100, "text-anchor": "middle", "font-family": "system-ui", "font-size": 11, fill: "#9a3d12" });
+          cap.textContent = "lost";
+          g.appendChild(cap);
+        }
+      });
+      $("s4latest").textContent = "latest: " + latest;
+      var msgs = {
+        0: "Idle. Press Step to emit reports; the receiver always shows the newest one.",
+        1: "r1 received — receiver shows r1.",
+        2: "Waiting for the next report… (nothing to do — that is the point of a stream.)",
+        3: "r2 received — it simply replaces r1.",
+        4: "Waiting… each report supersedes the last.",
+        5: "r3 was lost. The receiver still shows r2 — slightly stale, not broken.",
+        6: "Waiting for r4…",
+        7: "r4 received — lost r3 is superseded. Self-healing by repetition."
+      };
+      status.textContent = model.tick >= 8 ? msgs[7] : msgs[Math.min(model.tick, 7)];
+    } else {
+      $("s4req").style.opacity = model.tick >= 1 ? "1" : "0";
+      $("s4rep").style.opacity = (model.replied && model.tick >= 2) ? "1" : "0";
+      $("s4repLost").style.opacity = (model.dropped && model.tick >= 2 && model.tick < 5) ? "1" : "0";
+      $("s4replabel").textContent = model.retried && model.tick >= 6 ? "REPLY: accepted (retry)" : "REPLY: accepted";
+      var comp = $("s4compstate");
+      var msg;
+      if (model.tick === 0) { comp.textContent = "idle"; msg = "Idle. Press Step to send a generic request."; }
+      else if (model.tick === 1) { comp.textContent = "request received"; msg = "Request sent. The app now waits — it cannot guess the outcome."; }
+      else if (model.dropped && model.tick < 5) {
+        comp.textContent = "replied (lost)"; 
+        msg = model.tick >= 4 ? "Timed out: silence means unknown, not “rejected”. Press Step to retry."
+                              : "The reply was lost in transit. The app heard nothing — state: unknown.";
+      }
+      else if (model.tick === 5) { comp.textContent = "request received"; msg = "Retrying the request…"; }
+      else if (model.replied) {
+        comp.textContent = "replied";
+        msg = "Reply received: “accepted” — an answer about the request, not a guarantee of any physical outcome. Verify by watching state telemetry.";
+      } else { comp.textContent = "idle"; msg = "Idle."; }
+      status.textContent = msg;
+    }
+  }
+  function applyModelPreset(mode, ticks, drop) {
+    setMode(mode);
+    $("chkDropReply").checked = !!drop;
+    for (var k = 0; k < ticks; k++) advanceModel();
+    renderModel();
+  }
+  var S4_SCENES = [
+    { mode: "periodic", ticks: 3, drop: false },
+    { mode: "periodic", ticks: 7, drop: false },
+    { mode: "request", ticks: 2, drop: false },
+    { mode: "request", ticks: 4, drop: true },
+    { mode: "request", ticks: 2, drop: false }
+  ];
+  function setS4(i) {
+    var s = S4_SCENES[clampIdx(i, S4_SCENES.length)];
+    applyModelPreset(s.mode, s.ticks, s.drop);
+  }
+  function initModel() {
+    $("modePeriodic").addEventListener("click", function () { setMode("periodic"); });
+    $("modeRequest").addEventListener("click", function () { setMode("request"); });
+    $("s4step").addEventListener("click", function () { advanceModel(); });
+    $("s4reset").addEventListener("click", function () { setMode(model.mode); });
+    setMode("periodic");
+  }
+
+  /* ==================== Chapter 5: habits + quiz ==================== */
+  var S5_ROWS = [[1], [2, 3], [4, 5], [1, 2, 3, 4, 5]];
+  function setS5(i) {
+    var rows = S5_ROWS[clampIdx(i, S5_ROWS.length)];
+    Array.prototype.forEach.call(document.querySelectorAll("#skim li"), function (li) {
+      li.classList.toggle("is-hot", rows.indexOf(Number(li.getAttribute("data-row"))) >= 0);
+    });
+  }
+  var QUIZ_FEEDBACK = {
+    "1": { right: "Correct — B. Two different facts, tracked separately (Chapter 2): the verdict watches heartbeats; sample ages watch the data.",
+           wrong: "Not quite — revisit the two clocks in Chapter 2. The best option is highlighted; the explanation below the buttons says why." },
+    "2": { right: "Correct — B. 10-byte header + 2-byte CRC = 12 bytes unsigned (plus payload). v1 is 8; signing is optional.",
+           wrong: "Not quite — flip the toggle in Figure 3.1: v1 overhead is 8, v2 unsigned is 12, signing is optional. The best option is highlighted." }
+  };
+  function initQuiz() {
+    Array.prototype.forEach.call(document.querySelectorAll(".quiz .opt"), function (btn) {
+      btn.addEventListener("click", function () {
+        var q = btn.getAttribute("data-q");
+        var wrap = $("quiz" + q);
+        if (!wrap) return;
+        var right = btn.getAttribute("data-right") === "true";
+        Array.prototype.forEach.call(wrap.querySelectorAll(".opt"), function (o) {
+          var isRightOpt = o.getAttribute("data-right") === "true";
+          o.classList.remove("is-right", "is-wrong");
+          if (o === btn) o.classList.add(right ? "is-right" : "is-wrong");
+          else if (isRightOpt) o.classList.add("is-right");
+        });
+        var fb = $("quiz" + q + "fb");
+        if (fb) fb.textContent = right ? QUIZ_FEEDBACK[q].right : QUIZ_FEEDBACK[q].wrong;
+      });
     });
   }
 
   /* ============================== boot ============================== */
   function boot() {
     initSim();
-    buildStrip("stripV1", 1);
-    buildStrip("stripV2", 2);
+    initFrame();
+    initModel();
+    initQuiz();
+    ["s1", "s2", "s3", "s4", "s5"].forEach(initChapter);
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
