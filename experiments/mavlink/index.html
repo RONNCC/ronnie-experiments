@@ -143,14 +143,15 @@
     border: 1px solid var(--rule); border-left: 4px solid var(--teal); border-radius: 0 6px 6px 0;
     background: var(--paper); padding: .5rem .75rem; font-size: .88rem; margin: .6rem 0;
   }
-  .scene-bar { flex: none; border-top: 1px solid var(--rule); padding-top: 10px; display: grid; gap: 6px; }
-  .scene-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .scene-row select.scene-picker { flex: 1 1 170px; min-width: 0; }
+  .scene-bar { flex: none; border-top: 1px solid var(--rule); padding-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; max-width: 100%; }
+  .scene-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+  .scene-row select.scene-picker { flex: 1 1 170px; min-width: 0; max-width: 100%; }
   .step-count { font-family: var(--mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
   .fig-stepcap { font-size: .92rem; font-weight: 600; line-height: 1.45; margin: 0; }
   select.scene-picker {
     font: 600 .88rem var(--sans); color: var(--ink); background: var(--paper-2);
     border: 1px solid var(--rule-strong); border-radius: 4px; padding: .45rem .5rem; min-height: 44px;
+    min-width: 0; max-width: 100%;
   }
   button.ctl {
     font: 600 .88rem var(--sans); color: var(--ink); background: var(--paper-2);
@@ -293,6 +294,8 @@
     section.chapter { margin-top: 3.2rem; }
   }
   @media (max-width: 480px) {
+    /* picker gets its own full row, visually last; DOM/keyboard order unchanged */
+    .scene-row select.scene-picker { flex: 1 1 100%; order: 3; min-width: 0; max-width: 100%; }
     .byte { width: 2rem; font-size: .74rem; }
     .log { font-size: .68rem; }
     .statgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -404,7 +407,7 @@
             <text id="s1packetlabel" x="0" y="4" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#211a13">BATTERY_STATUS</text>
           </g>
         </svg>
-        <p class="fig-cap" id="s1cap"><strong>Fig. 1.1, step 1:</strong> The cast &mdash; a vehicle computer (left) and a ground station app (right). Orange dashed lines in the original field guide meant &ldquo;MAVLink messages here&rdquo;; this diagram instead follows <em>one</em> message across. Conceptual picture, not a wiring guide.</p>
+        <p class="fig-cap" id="s1cap"><strong>Fig. 1.1:</strong> The cast &mdash; a vehicle computer (left) and a ground station app (right). This diagram follows <em>one</em> message across. Conceptual picture, not a wiring guide.</p>
       </div>
       <div class="scene-bar">
         <div class="scene-row">
@@ -531,7 +534,6 @@
           <text x="8" y="156" font-family="system-ui" font-size="10" fill="#5f574a">2 s</text>
           <line x1="532" y1="164" x2="532" y2="176" stroke="#211a13" stroke-width="2"/>
           <text x="532" y="194" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#211a13">now</text>
-          <text x="108" y="194" font-family="ui-monospace,monospace" font-size="11" fill="#5f574a">&minus;12 s</text>
         </svg>
         <div class="verdict" role="status">
           <span class="vshape" id="rxshape" aria-hidden="true">&#9711;</span>
@@ -1255,7 +1257,7 @@
       var age = sim.t - sim.lastHb;
       hbEl.textContent = fmt(age) + " s ago";
       if (age > QUIET_AFTER) {
-        verdictText.textContent = "Quiet — " + fmt(age, 0) + " s silent";
+        verdictText.textContent = "Quiet — " + fmt(age, 1) + " s silent";
         if (shape) shape.textContent = "■";
       } else {
         verdictText.textContent = "Recently heard";
