@@ -30,7 +30,7 @@ Assumption: start with the pharmacy-benefit drug case from the prompt, because t
 <details>
 <summary>4. What non-functional requirements would you propose?</summary>
 
-Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
+Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers, non-drug requests only [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
 
 </details>
 

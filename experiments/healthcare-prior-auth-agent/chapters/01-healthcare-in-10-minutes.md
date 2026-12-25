@@ -156,7 +156,7 @@ State these out loud, in this form: "I'll assume ...; tell me if that's wrong." 
 
 1. **Provider-side and human-signed.** The system works for the health system's pharmacy team; a pharmacist approves what is submitted. [inference; Latent's stated posture]
 2. **Volume is thousands of PAs per month per health system.** One Latent customer reports about 6,700 PAs per month at St. Luke's (vendor-reported, after centralizing PA work). A platform with a few dozen systems at roughly 1,000 to 7,000 a month each is on the order of 1M PAs a year, the assumption Chapter 5 uses. Latent's 5.8M "journeys" figure is a different unit (it includes compliance reviews and work queues). [vendor-reported; inference arithmetic]
-3. **Latency is hours to days for a case, seconds to minutes for interactive steps.** Payers decide in minutes to days (72 hours or 7 calendar days for covered payers); a chart question should return in seconds. [primary CMS; inference]
+3. **Latency is hours to days for a case, seconds to minutes for interactive steps.** Payers decide in minutes to days (72 hours or 7 calendar days for covered payers, non-drug requests only); a chart question should return in seconds. [primary CMS; inference]
 4. **A case is a long-running, human-and-payer-paced workflow.** So it needs durable orchestration, not a request/response chat. [inference]
 5. **Channels are mixed.** Portal, fax and phone dominate today; FHIR PA APIs arrive for covered payers from 2027, but not for drugs. [primary; inference]
 6. **Charts are tens to hundreds of pages, partly scanned or faxed.** [primary: Anterior/AWS case study says packets "can be hundreds of pages long and arrive as faxes, scanned PDFs, and merged multi-document files"]
