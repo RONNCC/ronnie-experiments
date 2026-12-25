@@ -934,7 +934,7 @@ Twelve topics an interviewer may push you into. Each has the same shape: **probl
 
 **Design** (Temporal-style, which Latent's postings say it uses [primary]):
 
-- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events).
+- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events). Engines such as Temporal let a closed workflow ID be used again by default, so set the reuse policy to Reject Duplicate, which holds only within the retention period.
 - **Activities** for every side effect and every LLM call; activity results are recorded in the workflow history, so replay is deterministic and the LLM output you audited is the output the workflow used.
 - **Signals** for external events: payer response, human decision, new document arrived, policy version changed. **Queries** for the status page.
 - **Durable timers** for follow-ups ("poll at day 3 and day 6") and deadlines; escalate at 50% and 80% of the window. CMS clocks run in calendar time, so do not tie them to business hours. [primary for clocks]
@@ -1394,7 +1394,7 @@ Per-payer canary logins and step-level success metrics catch it within hours; th
 <details>
 <summary>24. How do you avoid duplicate submissions?</summary>
 
-Workflow id equals case id, which dedupes duplicate order events. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
+Workflow id equals case id, which dedupes duplicate order events while the case is open. Set the reuse policy to Reject Duplicate so a closed case cannot start again within the retention period. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
 
 </details>
 

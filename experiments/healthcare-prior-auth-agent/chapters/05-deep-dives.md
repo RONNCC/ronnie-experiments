@@ -119,7 +119,7 @@ Twelve topics an interviewer may push you into. Each has the same shape: **probl
 
 **Design** (Temporal-style, which Latent's postings say it uses [primary]):
 
-- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events).
+- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events). Engines such as Temporal let a closed workflow ID be used again by default, so set the reuse policy to Reject Duplicate, which holds only within the retention period.
 - **Activities** for every side effect and every LLM call; activity results are recorded in the workflow history, so replay is deterministic and the LLM output you audited is the output the workflow used.
 - **Signals** for external events: payer response, human decision, new document arrived, policy version changed. **Queries** for the status page.
 - **Durable timers** for follow-ups ("poll at day 3 and day 6") and deadlines; escalate at 50% and 80% of the window. CMS clocks run in calendar time, so do not tie them to business hours. [primary for clocks]

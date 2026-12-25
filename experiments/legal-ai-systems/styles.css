@@ -290,8 +290,8 @@ h1 em { color: var(--aqua); font-style: italic; white-space: nowrap; }
   .hero { padding: 65px 0 58px; grid-template-columns: 1fr; gap: 2rem; min-height: 0; }.truth-card { max-width: 570px; } h1 { font-size: clamp(2.85rem, 14vw, 4.7rem); }.hero-lede { font-size: .98rem; }
   .field-note { grid-template-columns: 32px 1fr; gap: .8rem; }.field-note .text-link { grid-column: 2; }.note-index { font-size: 1.35rem; }
   .section-heading.split { display: block; }.matrix-legend { justify-content: flex-start; margin-top: 1rem; }
-  .vendor-hero, .vendor-layout, .interview-grid { grid-template-columns: 1fr; gap: 1.2rem; }.vendor-kpis { grid-template-columns: repeat(3,1fr); }.right-stack { grid-template-columns: 1fr; }
-  .flow-body, .interview-card { grid-template-columns: 1fr; }.reconstruction-grid { grid-template-columns: 1fr; }.pipeline-grid { grid-template-columns: 1fr; }.pipeline-step { min-height: auto; }.pipeline-step:not(:last-child)::after { right: auto; left: 45%; top: auto; bottom: -.49rem; transform: rotate(135deg); }.reference-stack { grid-template-columns: repeat(2,1fr); }.lens-card { grid-template-columns: 1fr; gap: .55rem; }
+  .vendor-hero, .vendor-layout, .interview-grid { grid-template-columns: minmax(0,1fr); gap: 1.2rem; }.vendor-kpis { grid-template-columns: repeat(3,1fr); }.right-stack { grid-template-columns: 1fr; }
+  .flow-body, .interview-card { grid-template-columns: minmax(0,1fr); }.reconstruction-grid { grid-template-columns: 1fr; }.pipeline-grid { grid-template-columns: 1fr; }.pipeline-step { min-height: auto; }.pipeline-step:not(:last-child)::after { right: auto; left: 45%; top: auto; bottom: -.49rem; transform: rotate(135deg); }.reference-stack { grid-template-columns: repeat(2,1fr); }.lens-card { grid-template-columns: 1fr; gap: .55rem; }
   .source-item { grid-template-columns: 82px minmax(0,1fr); gap: .7rem; }.source-date { grid-column: 2; }.source-main p { white-space: normal; }.sources-section, .patterns-section, .comparison-section { padding-block: 66px; }
 }
 @media (max-width: 500px) {
