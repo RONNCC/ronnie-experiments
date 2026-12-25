@@ -333,7 +333,7 @@ State these out loud, in this form: "I'll assume ...; tell me if that's wrong." 
 
 1. **Provider-side and human-signed.** The system works for the health system's pharmacy team; a pharmacist approves what is submitted. [inference; Latent's stated posture]
 2. **Volume is thousands of PAs per month per health system.** One Latent customer reports about 6,700 PAs per month at St. Luke's (vendor-reported, after centralizing PA work). A platform with a few dozen systems at roughly 1,000 to 7,000 a month each is on the order of 1M PAs a year, the assumption Chapter 5 uses. Latent's 5.8M "journeys" figure is a different unit (it includes compliance reviews and work queues). [vendor-reported; inference arithmetic]
-3. **Latency is hours to days for a case, seconds to minutes for interactive steps.** Payers decide in minutes to days (72 hours or 7 calendar days for covered payers); a chart question should return in seconds. [primary CMS; inference]
+3. **Latency is hours to days for a case, seconds to minutes for interactive steps.** Payers decide in minutes to days (72 hours or 7 calendar days for covered payers, non-drug requests only); a chart question should return in seconds. [primary CMS; inference]
 4. **A case is a long-running, human-and-payer-paced workflow.** So it needs durable orchestration, not a request/response chat. [inference]
 5. **Channels are mixed.** Portal, fax and phone dominate today; FHIR PA APIs arrive for covered payers from 2027, but not for drugs. [primary; inference]
 6. **Charts are tens to hundreds of pages, partly scanned or faxed.** [primary: Anterior/AWS case study says packets "can be hundreds of pages long and arrive as faxes, scanned PDFs, and merged multi-document files"]
@@ -934,7 +934,7 @@ Twelve topics an interviewer may push you into. Each has the same shape: **probl
 
 **Design** (Temporal-style, which Latent's postings say it uses [primary]):
 
-- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events).
+- **One workflow per case**, workflow id = case id (natural dedupe of duplicate order events). Engines such as Temporal let a closed workflow ID be used again by default, so set the reuse policy to Reject Duplicate, which holds only within the retention period.
 - **Activities** for every side effect and every LLM call; activity results are recorded in the workflow history, so replay is deterministic and the LLM output you audited is the output the workflow used.
 - **Signals** for external events: payer response, human decision, new document arrived, policy version changed. **Queries** for the status page.
 - **Durable timers** for follow-ups ("poll at day 3 and day 6") and deadlines; escalate at 50% and 80% of the window. CMS clocks run in calendar time, so do not tie them to business hours. [primary for clocks]
@@ -945,7 +945,7 @@ Twelve topics an interviewer may push you into. Each has the same shape: **probl
 - **Versioning.** In-flight cases outlive deployments, so changes to workflow code need versioning (patch markers) and long-lived cases need continue-as-new to cap history size. [inference/background]
 - **Compensation.** You cannot un-submit; the compensating action is a cancel or withdraw through the channel (FHIR PAS supports update and cancel [docs]) plus a human task.
 
-**A pend, step by step.** (1) Payer answers "need more information, due in N days". (2) Adapter signals the workflow. (3) The workflow runs an LLM step to extract the specific ask. (4) It maps the ask to evidence gathering; anything unfindable becomes a task for the prescriber. (5) Timers fire reminders. (6) The reviewer approves a supplemental packet. (7) Submission uses a new attempt generation, same case. For covered payers, CMS says the decision clock does not stop or restart when the payer asks for documentation it did not disclose up front, so the timers track the original deadline. [primary: CMS FAQ]
+**A pend, step by step.** (1) Payer answers "need more information, due in N days". (2) Adapter signals the workflow. (3) The workflow runs an LLM step to extract the specific ask. (4) It maps the ask to evidence gathering; anything unfindable becomes a task for the prescriber. (5) Timers fire reminders. (6) The reviewer approves a supplemental packet. (7) Submission uses a new attempt generation, same case. For covered payers and non-drug requests, CMS says the decision clock does not stop or restart when the payer asks for documentation it did not disclose up front, so the timers track the original deadline. [primary: CMS FAQ]
 
 **Tradeoffs.** Temporal (or similar) adds an operational dependency and determinism rules, but buys replay, timers and signals. Queue plus state table is simpler for a prototype but you will rebuild timers and retries by hand. Step Functions work but are heavier for human tasks and long histories [inference]. At stage 1 a queue plus Postgres is fine; move to a workflow engine at stage 5 when timers and human waits arrive.
 
@@ -953,7 +953,7 @@ Twelve topics an interviewer may push you into. Each has the same shape: **probl
 
 **Failure modes.** Duplicate submissions; missed deadlines; non-deterministic code breaking replay; a deploy orphaning in-flight cases; a stuck human task. Mitigations: idempotency plus query-before-retry, SLA dashboards from receipt time, replay tests in CI, versioning discipline, escalation on stalled tasks.
 
-**Say this in 60 seconds.** "Each case is a long-running workflow, one per case id, so duplicate order events dedupe for free. Side effects and LLM calls are activities, and their results are recorded, so replay is deterministic and auditable. Payer responses and human decisions arrive as signals; timers drive follow-ups and deadline escalations at 50 and 80 percent of the clock. Every submission carries an idempotency key, and on a timeout I query status before retrying because payers don't de-duplicate. I'd keep the first version simple, a queue and Postgres, and adopt a workflow engine when multi-day timers and human waits arrive."
+**Say this in 60 seconds.** "Each case is a long-running workflow, one per case id, so duplicate order events dedupe while the case is open. Side effects and LLM calls are activities, and their results are recorded, so replay is deterministic and auditable. Payer responses and human decisions arrive as signals; timers drive follow-ups and deadline escalations at 50 and 80 percent of the clock. Every submission carries an idempotency key, and on a timeout I query status before retrying because payers don't de-duplicate. I'd keep the first version simple, a queue and Postgres, and adopt a workflow engine when multi-day timers and human waits arrive."
 
 ### 5. Submission channels: FHIR, portals with browser agents, fax and phone
 
@@ -1248,7 +1248,7 @@ Assumption: start with the pharmacy-benefit drug case from the prompt, because t
 <details>
 <summary>4. What non-functional requirements would you propose?</summary>
 
-Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
+Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers, non-drug requests only [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
 
 </details>
 
@@ -1394,7 +1394,7 @@ Per-payer canary logins and step-level success metrics catch it within hours; th
 <details>
 <summary>24. How do you avoid duplicate submissions?</summary>
 
-Workflow id equals case id, which dedupes duplicate order events. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
+Workflow id equals case id, which dedupes duplicate order events while the case is open. Set the reuse policy to Reject Duplicate so a closed case cannot start again within the retention period. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
 
 </details>
 

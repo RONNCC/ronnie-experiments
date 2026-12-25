@@ -30,7 +30,7 @@ Assumption: start with the pharmacy-benefit drug case from the prompt, because t
 <details>
 <summary>4. What non-functional requirements would you propose?</summary>
 
-Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
+Assumptions: a case is hours-to-days end to end, but interactive chart questions should answer in seconds, and "packet ready for review" under about 10 minutes p95 for a typical chart. Availability matters most for not losing or duplicating cases and for meeting payer clocks (72 hours expedited, 7 calendar days standard for covered payers, non-drug requests only [primary]). Safety requirements: every submitted claim cites a source, nothing leaves without a human gate at launch, full audit trail, PHI inside a BAA boundary. Cost target: LLM cost well below staff time. **Tradeoff:** correctness and auditability over raw speed; I'd accept a few extra minutes of preparation for stronger verification.
 
 </details>
 
@@ -176,7 +176,7 @@ Per-payer canary logins and step-level success metrics catch it within hours; th
 <details>
 <summary>24. How do you avoid duplicate submissions?</summary>
 
-Workflow id equals case id, which dedupes duplicate order events. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
+Workflow id equals case id, which dedupes duplicate order events while the case is open. Set the reuse policy to Reject Duplicate so a closed case cannot start again within the retention period. Each submission attempt carries an idempotency key built from tenant, patient, order, payer, service code, policy version and attempt generation. The adapter records the payer's confirmation id before acknowledging. On timeouts, **query status before any retry**, because payers do not de-duplicate gracefully. A new generation is created only for intentional resubmissions (for example after a pend). Assumption: the payer exposes some status lookup, if only by portal or phone. **Tradeoff:** status queries slow retries slightly, and some channels (fax) have no real idempotency, so delivery receipts and human checks substitute.
 
 </details>
 
