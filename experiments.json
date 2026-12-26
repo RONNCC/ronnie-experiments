@@ -1,5 +1,14 @@
 [
   {
+    "id": "composition-lab",
+    "title": "Composition Lab — Make the frame mean something",
+    "description": "A cinematic, beginner-first field guide to ten photography and cinematography composition techniques. Real, credited photographs with animated SVG guides, phone tips, a draggable viewfinder with live thirds/centering/lead-room/negative-space feedback, and a three-photo quiz using separate images.",
+    "path": "experiments/composition-lab/",
+    "category": "Education",
+    "tags": ["Photography", "Cinematography", "Composition", "Visual Learning", "Interactive"],
+    "date": "2026-12-26"
+  },
+  {
     "id": "bear-field-guide",
     "title": "Meet the eight bears: a tiny field guide",
     "description": "All eight living bear species on one warm page: an original illustration and a credited, openly licensed photo for each, sourced fun facts, a \"Which bear are you?\" quiz, IUCN status, and a clearly marked joke bear. No trackers.",
