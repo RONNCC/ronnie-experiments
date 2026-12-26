@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Meet the eight bears: a tiny field guide</title>
-  <meta name="description" content="All eight living bear species in one warm, playful page: where each lives, how big it gets, what it eats, one fact, and its IUCN Red List status, with sources.">
+  <meta name="description" content="All eight living bear species in one warm, playful page: range, size, diet, facts, IUCN Red List status, real photos with credits, a which-bear quiz, and a bonus joke bear.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f1e7">
   <link rel="canonical" href="https://sghose.me/ronnie-experiments/experiments/bear-field-guide/">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Meet the eight bears: a tiny field guide">
-  <meta property="og:description" content="Polar, brown, black, moon, panda, sun, sloth and spectacled bears. Tap one to say hi.">
+  <meta property="og:description" content="Polar, brown, black, moon, panda, sun, sloth and spectacled bears. Tap one to say hi, then find out which bear you are.">
   <meta property="og:url" content="https://sghose.me/ronnie-experiments/experiments/bear-field-guide/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Meet the eight bears">
-  <meta name="twitter:description" content="A tiny field guide to all eight living bear species, with IUCN status and sources.">
+  <meta name="twitter:description" content="A tiny field guide to all eight living bear species, with IUCN status, real photos and a quiz.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -31,9 +31,10 @@
         All experiments
       </a>
       <nav class="section-nav" aria-label="On this page">
-        <a href="#size">Size</a>
         <a href="#meet">Meet them</a>
-        <a href="#status">Status</a>
+        <a href="#quiz">Which bear are you?</a>
+        <a href="#size">Size</a>
+        <a href="#bonus">Bonus</a>
         <a href="#sources">Sources</a>
       </nav>
     </div>
@@ -43,8 +44,32 @@
     <section class="hero shell">
       <p class="eyebrow">A tiny field guide</p>
       <h1>Meet the eight bears</h1>
-      <p class="lede">There are eight living bear species, from the 25 kg sun bear to the polar bear, which can top 500 kg. Tap any bear to say hi, then scroll down for where each one lives, what it eats and how it is doing.</p>
+      <p class="lede">There are eight living bear species, from the sun bear, at about 27 to 65 kg, to the polar bear, which can top 500 kg. Tap a bear to say hi. Each one has a real photo, a few sourced facts, and a "You're this bear if…" line to explain your pick to a friend.</p>
       <ul class="hero-row" id="heroRow" aria-label="The eight bears"></ul>
+    </section>
+
+    <section class="block shell" id="meet" aria-labelledby="meet-title">
+      <div class="block-head">
+        <h2 id="meet-title">Tap a bear to meet it</h2>
+        <p>The illustration is ours. The photo is a real animal, with its photographer and licence credited under it.</p>
+      </div>
+      <div class="bear-grid" id="bearGrid"></div>
+    </section>
+
+    <section class="block shell" id="quiz" aria-labelledby="quiz-title">
+      <div class="block-head">
+        <h2 id="quiz-title">Which bear are you?</h2>
+        <p>Five quick questions. Pick one answer each, then see your bear and why it fits. Nothing is saved or sent anywhere.</p>
+      </div>
+      <form class="quiz" id="quizForm" aria-describedby="quizHelp">
+        <p class="fine" id="quizHelp">Each answer is a single choice. Use Tab to move between options and the arrow keys to change a choice.</p>
+        <div id="quizQuestions"></div>
+        <div class="quiz-actions">
+          <button class="btn" type="submit">Show my bear</button>
+          <button class="btn btn-ghost" type="reset" id="quizReset">Start again</button>
+        </div>
+      </form>
+      <div class="quiz-result" id="quizResult" aria-live="polite" tabindex="-1" hidden></div>
     </section>
 
     <section class="block shell" id="size" aria-labelledby="size-title">
@@ -56,12 +81,49 @@
       <p class="fine">Ranges vary by sex, region and food supply. Each figure comes from the sources listed on its card.</p>
     </section>
 
-    <section class="block shell" id="meet" aria-labelledby="meet-title">
+    <section class="block shell bonus" id="bonus" aria-labelledby="bonus-title">
       <div class="block-head">
-        <h2 id="meet-title">Tap a bear to meet it</h2>
-        <p>Each card has the common and scientific name, range, size, diet, one fact and the IUCN Red List status.</p>
+        <p class="tag">Bonus · a joke, not a species</p>
+        <h2 id="bonus-title">Cal Bear</h2>
+        <p>Everyone in California knows the bear on the state flag. It has been extinct in the state since 1924, so here is a joke mascot to fill the gap. Please do not cite him to the IUCN.</p>
       </div>
-      <div class="bear-grid" id="bearGrid"></div>
+      <article class="cal-card">
+        <figure class="cal-art">
+          <svg viewBox="0 0 200 200" role="img" aria-labelledby="calTitle calDesc">
+            <title id="calTitle">Cal Bear, an original cartoon grizzly in sunglasses holding a tiny flag</title>
+            <desc id="calDesc">A cartoon brown bear wearing sunglasses, sitting up and holding a small flag with a single star, next to a sign that reads not a species.</desc>
+            <ellipse cx="100" cy="176" rx="62" ry="10" fill="#e6dccb"/>
+            <ellipse cx="100" cy="122" rx="52" ry="46" fill="#9a6440" stroke="#2b2118" stroke-width="3"/>
+            <circle cx="62" cy="54" r="16" fill="#9a6440" stroke="#2b2118" stroke-width="3"/>
+            <circle cx="138" cy="54" r="16" fill="#9a6440" stroke="#2b2118" stroke-width="3"/>
+            <circle cx="100" cy="80" r="40" fill="#a86f49" stroke="#2b2118" stroke-width="3"/>
+            <ellipse cx="100" cy="96" rx="20" ry="15" fill="#e0b98a" stroke="#2b2118" stroke-width="2"/>
+            <ellipse cx="100" cy="90" rx="6" ry="4.5" fill="#2b2118"/>
+            <path d="M92 102 Q100 109 108 102" fill="none" stroke="#2b2118" stroke-width="2.4" stroke-linecap="round"/>
+            <g>
+              <rect x="66" y="66" width="30" height="16" rx="6" fill="#2b2118"/>
+              <rect x="104" y="66" width="30" height="16" rx="6" fill="#2b2118"/>
+              <path d="M96 72 H104" stroke="#2b2118" stroke-width="3"/>
+              <path d="M70 72 L58 68 M134 72 L146 68" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <path d="M150 112 V60" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+            <path d="M150 62 H176 V76 H150 Z" fill="#c2552b" stroke="#2b2118" stroke-width="2.4"/>
+            <circle cx="163" cy="69" r="3.6" fill="#f6ecd6"/>
+            <rect x="8" y="150" width="46" height="34" rx="6" fill="#fffdf8" stroke="#2b2118" stroke-width="2.4" transform="rotate(-8 31 167)"/>
+            <text x="31" y="165" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="8" font-weight="600" fill="#2b2118" transform="rotate(-8 31 167)">NOT A</text>
+            <text x="31" y="177" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="8" font-weight="600" fill="#2b2118" transform="rotate(-8 31 167)">SPECIES</text>
+          </svg>
+          <figcaption class="fine">Original cartoon. Not a university mascot or logo.</figcaption>
+        </figure>
+        <div class="cal-body">
+          <h3 class="cal-title">The joke</h3>
+          <p class="cal-disclaimer">An original joke character. Not made, endorsed or affiliated with UC Berkeley or UCLA, and no mascot artwork is used.</p>
+          <ul class="jokes" id="calJokes"></ul>
+          <h3 class="cal-title">Real history behind the joke</h3>
+          <ul class="facts-list" id="calFacts"></ul>
+          <p class="sources-line" id="calSources"></p>
+        </div>
+      </article>
     </section>
 
     <section class="block shell status" id="status" aria-labelledby="status-title">
@@ -78,7 +140,7 @@
           <p>The species is widespread and not currently at high risk. Brown and American black bears are in this group.</p>
         </div>
       </div>
-      <p class="fine">Statuses are as of the latest IUCN assessments reported by the sources below. The IUCN updates each assessment every few years. Check <a href="https://www.iucnredlist.org/">iucnredlist.org</a> for the newest.</p>
+      <p class="fine">Statuses are as of the latest IUCN assessments. The IUCN reassesses species every few years, so check <a href="https://www.iucnredlist.org/">iucnredlist.org</a> for the newest.</p>
     </section>
 
     <section class="block shell" id="sources" aria-labelledby="sources-title">
@@ -86,25 +148,14 @@
         <h2 id="sources-title">Sources</h2>
         <p>Facts and statuses were checked against these pages. Each card links the ones it used.</p>
       </div>
-      <ul class="source-list">
-        <li><a href="https://www.iucnredlist.org/species/41688/121229971">IUCN Red List: brown bear</a></li>
-        <li><a href="https://www.iucnredlist.org/species/41687/114251609">IUCN Red List: American black bear</a></li>
-        <li><a href="https://www.iucnredlist.org/species/712/121745669">IUCN Red List: giant panda</a></li>
-        <li><a href="https://iucn.org/sites/default/files/2025-04/2024-2025-iucn-ssc-polar-bear-sg-report_publication_r2.pdf">IUCN SSC Polar Bear Specialist Group report, 2024 to 2025</a></li>
-        <li><a href="https://nationalzoo.si.edu/animals/giant-panda">Smithsonian National Zoo: giant panda</a></li>
-        <li><a href="https://nationalzoo.si.edu/animals/sloth-bear">Smithsonian National Zoo: sloth bear</a></li>
-        <li><a href="https://nationalzoo.si.edu/animals/andean-bear">Smithsonian National Zoo: Andean bear</a></li>
-        <li><a href="https://www.nationalgeographic.com/animals/mammals/facts/bears-grizzly-polar-panda">National Geographic: bears</a></li>
-        <li><a href="https://www.wildlifedb.com/families/ursidae">WildlifeDB: Ursidae</a></li>
-        <li><a href="http://www.bearconservation.org.uk/asiatic-black-bear/">Bear Conservation: Asiatic black bear</a></li>
-      </ul>
+      <ul class="source-list" id="sourceList"></ul>
     </section>
   </main>
 
   <footer class="shell footer">
-    <p>Made for curious people. No trackers, no cookies, no accounts, and nothing personal is stored.</p>
+    <p>Made for curious people. No trackers, no cookies, no accounts, and nothing personal is stored. Photos are openly licensed and credited on each card.</p>
   </footer>
 
-  <noscript><p class="shell fine">This field guide needs JavaScript to draw the bears and the size chart.</p></noscript>
+  <noscript><p class="shell fine">This field guide needs JavaScript for the quiz and the interactive bears. The facts and sources are still listed in the page source.</p></noscript>
 </body>
 </html>
