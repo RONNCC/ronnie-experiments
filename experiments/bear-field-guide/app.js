@@ -214,20 +214,61 @@
     });
   }
 
+  // Content is hidden only after this script has armed the reveal. If JS fails, reduced motion
+  // is set, or IntersectionObserver is missing, everything stays visible.
+  // Two independent triggers reveal a section: the observer (threshold 0, so any sliver of a tall
+  // section counts) and a plain rectangle check on load, scroll and resize, which does not depend
+  // on the observer firing at all.
   function revealOnScroll() {
-    var targets = document.querySelectorAll(".block, .hero");
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || !("IntersectionObserver" in window)) return;
-    targets.forEach(function (t) { t.classList.add("reveal"); });
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          e.target.classList.add("is-in");
-          io.unobserve(e.target);
+    var targets = Array.prototype.slice.call(document.querySelectorAll(".block, .hero"));
+    if (!targets.length) return;
+
+    function show(t) {
+      t.classList.add("is-in");
+    }
+
+    var io;
+    try {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting || e.intersectionRatio > 0) {
+            show(e.target);
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0 });
+    } catch (err) {
+      return;
+    }
+
+    function sweep() {
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      targets.forEach(function (t) {
+        if (t.classList.contains("is-in")) return;
+        var r = t.getBoundingClientRect();
+        // Reveal once the section's top has reached the viewport, including sections already passed.
+        if (r.top < vh) {
+          show(t);
+          io.unobserve(t);
         }
       });
-    }, { threshold: 0.12 });
-    targets.forEach(function (t) { io.observe(t); });
+    }
+
+    var queued = false;
+    function onScroll() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; sweep(); });
+    }
+
+    targets.forEach(function (t) { t.classList.add("reveal"); io.observe(t); });
+    document.documentElement.classList.add("js-reveal");
+    sweep();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("load", sweep);
   }
 
   renderHero();
