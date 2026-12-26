@@ -1,5 +1,21 @@
 [
   {
+    "id": "bear-field-guide",
+    "title": "Meet the eight bears: a tiny field guide",
+    "description": "All eight living bear species on one playful page: range, typical size, diet, one fact, and IUCN Red List status for the polar, brown, American black, Asian black (moon), giant panda, sun, sloth and spectacled bears. Tap a bear to say hi; a shared size chart; every fact linked to its source. No trackers.",
+    "path": "experiments/bear-field-guide/",
+    "category": "Education",
+    "tags": [
+      "Animals",
+      "Bears",
+      "Conservation",
+      "IUCN",
+      "Field guide",
+      "Interactive"
+    ],
+    "date": "2026-12-26"
+  },
+  {
     "id": "mavlink",
     "title": "MAVLink, from wire to screen",
     "description": "A light technical field guide to the MAVLink vehicle protocol for software engineers new to aviation: what MAVLink is and is not, a simulated heartbeat/telemetry link for an imaginary environmental-survey quadrotor (play, step, drop-heartbeat toggle, freshness vs health), a clickable byte-level MAVLink 1 vs 2 frame inspector, broadcast streams vs addressed workflows with feedback (command/ack, parameters, missions), dialects, and general engineering tradeoffs. All data synthetic and in-browser only; linked to official mavlink.io, PX4, and ArduPilot docs.",
