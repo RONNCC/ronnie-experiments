@@ -101,6 +101,7 @@ h1 { font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -0.02
 .hero-name { font-size: 12px; line-height: 1.2; text-align: center; color: var(--muted); }
 
 /* Blocks */
+section[id], .bear-card { scroll-margin-top: 80px; }
 .block { padding-top: 48px; padding-bottom: 48px; border-top: 1px solid var(--line); }
 .block-head { display: grid; gap: 8px; margin-bottom: 32px; }
 h2 { font-size: 30px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
