@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>age vs GPG, explained from zero</title>
+<meta name="description" content="Two tools for locking files. Pictures, small demos, a real speed test, and a row-by-row check of a comparison table.">
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#17202a;--mute:#566270;--line:#dcd8cf;--acc:#1f5fbf;--soft:#e8f0fc;--warn:#8a5300;--warnbg:#fdf0d8;--good:#17633a;--goodbg:#e2f2e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+main{max-width:760px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.4rem;line-height:1.3;margin:2.6em 0 .5em}
+h4{margin:.4em 0 .1em;font-size:.85rem;color:var(--mute)}
+a{color:var(--acc)}
+.lead{font-size:1.1rem;color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;margin:0 6px 8px 0}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,summary:focus-visible{outline:3px solid #8db4f0;outline-offset:2px}
+.out{background:var(--soft);border-radius:8px;padding:12px;margin-top:6px}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+pre{background:#17202a;color:#eef2f7;border-radius:10px;padding:14px;overflow-x:auto}
+details.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer}
+.rn{font-weight:700;margin-right:10px}
+.tag{display:inline-block;font-size:.8rem;border-radius:99px;padding:1px 10px}
+.ok{background:var(--goodbg);color:var(--good)}.up{background:var(--warnbg);color:var(--warn)}
+dl div{border-top:1px solid var(--line);padding:8px 0}dt{font-weight:700}dd{margin:0;color:var(--mute)}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;text-align:center;font-size:.9rem;line-height:1.35}.flow div{background:var(--soft);border:2px solid var(--acc);border-radius:10px;padding:10px 4px;height:100%}.flow i{font-style:normal}
+@media(max-width:560px){.flow{grid-template-columns:1fr}}
+.bar{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}
+.track{display:flex;align-items:center;gap:8px}
+.fill{height:18px;background:var(--acc);border-radius:4px;min-width:3px;transition:width .3s ease}
+.num{white-space:nowrap}
+.file{display:flex;flex-direction:column;gap:6px}
+.part{border:2px solid var(--line);border-radius:8px;padding:8px 10px}
+.part.hi{border-color:var(--acc);background:var(--soft)}
+.chunks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.chunks span{background:var(--line);border-radius:4px;text-align:center;font-size:.8rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="lead">An experiment for first-timers</p>
+<h1>age vs GPG: what that table is saying</h1>
+<p>Both are tools that <b>lock files</b> so only the right person can open them. <b>age</b> (lowercase, pronounced with a hard g) is small and new and does only that. <b>GPG</b> is older and does a lot more.</p>
+<div class="box"><b>Short answer:</b> to lock your own backups, or a file for someone whose key you have, use age. If you must <b>prove who made a file</b>, or someone asks you for "PGP", use GPG. The table is mostly right, but it is behind on quantum-resistant keys.</div>
+
+<h2>1. The one idea you need: two keys</h2>
+<p>You get a pair. The <b>public key</b> works like an open padlock you hand to anyone. The <b>private key</b> is the only thing that opens it.</p>
+<div class="box">
+<div class="flow" role="img" aria-label="A friend locks a file with your public key, sends it, and you open it with your private key"><div><b>Friend</b><br>locks with your PUBLIC key</div><i>&#8594;</i><div><b>Locked file</b><br>safe to email</div><i>&#8594;</i><div><b>You</b><br>open with your PRIVATE key</div></div>
+<p>Who is trying to open it?</p>
+<button type="button" data-k="0" aria-pressed="false">A thief with the file</button><button type="button" data-k="1" aria-pressed="false">A thief with your public key too</button><button type="button" data-k="2" aria-pressed="false">You, with your private key</button>
+<div class="out" id="kout" aria-live="polite">Pick one.</div>
+</div>
+
+<h2>2. What happens inside an age file</h2>
+<p>age does not scramble your big file with your public key. It makes a fresh random <b>file key</b>, scrambles the file with that, then locks the small file key once for each person. Step through it.</p>
+<div class="box">
+<div id="steps"><button type="button" data-s="0" aria-pressed="true">1. Make a file key</button><button type="button" data-s="1" aria-pressed="false">2. Scramble the file</button><button type="button" data-s="2" aria-pressed="false">3. Lock the file key</button><button type="button" data-s="3" aria-pressed="false">4. Tamper check</button></div>
+<div class="out" id="sout" aria-live="polite"></div>
+<p style="margin-bottom:4px">The finished file:</p>
+<div class="file">
+<div class="part" id="p-head"><b>Header</b><br><span id="slots"></span></div>
+<div class="part" id="p-body"><b>Body</b>: your file in 64 KiB pieces, each sealed<div class="chunks"><span>piece 1</span><span>piece 2</span><span>piece 3</span><span id="last">last</span></div></div>
+</div>
+<p style="margin:12px 0 4px">Who should be able to open it?</p>
+<button type="button" data-r="You" aria-pressed="true">You</button><button type="button" data-r="Alex" aria-pressed="false">Alex</button><button type="button" data-r="Backup key" aria-pressed="false">A spare backup key</button>
+</div>
+
+<h2>3. Locking is not signing</h2>
+<p>This is the biggest difference in the table. Imagine you receive a locked file that says "Alex here, send the money to this new account."</p>
+<div class="box">
+<button type="button" data-g="0" aria-pressed="false">age file</button><button type="button" data-g="1" aria-pressed="false">GPG file, signed by Alex</button><button type="button" data-g="2" aria-pressed="false">GPG file, not signed</button>
+<div class="out" id="gout" aria-live="polite">Pick one. Can you tell it came from Alex?</div>
+</div>
+<p>A signature is only as good as your confidence that the key is really Alex's. That is what GPG's trust tools, including the web of trust, are for. age users who need signatures add a separate signing tool.</p>
+
+<h2>4. Why "post-quantum" keeps coming up</h2>
+<div class="box">
+<p><b>Today:</b> someone copies your locked file and cannot open it.<br><b>They keep the copy.</b><br><b>Some later year:</b> if a large enough quantum computer exists, old-style keys (RSA, X25519, other elliptic curves) can be broken, and the saved copy opens.</p>
+<p>Nobody knows when or whether that happens. A <b>hybrid</b> key protects against it by using old math and new math together. The price is size:</p>
+<div class="bar"><span>Classic age</span><span class="track"><span class="fill" style="width:3%"></span><span class="num">62 characters</span></span></div>
+<div class="bar"><span>New default</span><span class="track"><span class="fill" style="width:70%"></span><span class="num">1,959</span></span></div>
+<p>age's authors now say old age keys are not good enough for long-term secrets: make new ones and re-encrypt. This applies to anything you locked with a key starting <code>age1</code> but not <code>age1pq</code>. (Hardware-key types differ.)</p>
+</div>
+
+<h2>5. Speed: measured</h2>
+<p>Each tool locked a 300 MB file three times. These are the middle times.</p>
+<div class="box">
+<button type="button" data-f="text" aria-pressed="true">Text (shrinks well)</button><button type="button" data-f="rand" aria-pressed="false">Random data (cannot shrink)</button>
+<h4>Time to lock (shorter is better)</h4><div id="tbars"></div>
+<h4>Size of the locked file (shorter is better)</h4><div id="sbars"></div>
+<div class="out" id="fout" aria-live="polite"></div>
+<p style="font-size:.85rem;color:var(--mute);margin-bottom:0">27 Dec 2026, 2-core Linux machine. age 1.4.0 with a post-quantum key. GnuPG 2.2.27, an old version with a classic key (current is 2.5). Text was random made-up words. Your numbers will differ.</p>
+</div>
+
+<h2>6. The table, row by row</h2>
+<p>Tap a row.</p>
+<details class="row"><summary><span class="rn">Scope</span><span class="tag ok">Holds up</span></summary>
+<div class="two"><div><h4>age (table says)</h4><p>Encryption and decryption only (no signing)</p></div><div><h4>GPG (table says)</h4><p>Encryption, signing, key management, web-of-trust</p></div></div>
+<p><b>In plain words:</b> age does one job: lock and unlock files. GPG also proves who made a file and keeps track of people&#x27;s keys.</p><p><b>Check:</b> One thing to know: because anyone with your public key can make an age file for you, a file that opens correctly does not tell you who sent it.</p></details><details class="row"><summary><span class="rn">Cryptography</span><span class="tag up">Needs an update</span></summary>
+<div class="two"><div><h4>age (table says)</h4><p>ChaCha20-Poly1305, X25519, scrypt, HKDF-SHA-256, and hybrid post-quantum keys (X25519/ML-KEM-768)</p></div><div><h4>GPG (table says)</h4><p>OpenPGP algorithms: legacy + modern (RSA, DSA/ElGamal, ECDSA/ECDH, etc.)</p></div></div>
+<p><b>In plain words:</b> These are the math building blocks. age has a short fixed list with nothing to choose. GPG supports many, old and new.</p><p><b>Check:</b> The age list is right, but since age 1.4.0 (1 Dec 2026) the quantum-resistant key is the default and the old X25519 key triggers a warning. The GPG cell leaves out that GnuPG 2.5 also has post-quantum encryption (Kyber with elliptic curves).</p></details><details class="row"><summary><span class="rn">Key UX</span><span class="tag up">Partly outdated</span></summary>
+<div class="two"><div><h4>age (table says)</h4><p>Small explicit keys (age1...), SSH key support, no global keyring</p></div><div><h4>GPG (table says)</h4><p>Global keyring, trust models, subkeys, heavier CLI</p></div></div>
+<p><b>In plain words:</b> UX means how it feels to use. With age you pass the key around as a line of text. With GPG you import keys into a database and manage them.</p><p><b>Check:</b> &quot;Small&quot; is true only of old keys. A new default age public key is 1,959 characters (from a test run). The classic one is 62. SSH keys work, but they are not quantum-resistant and ssh-agent is not supported.</p></details><details class="row"><summary><span class="rn">Speed</span><span class="tag ok">Holds up, with a catch</span></summary>
+<div class="two"><div><h4>age (table says)</h4><p>Typically faster for file encryption (avoids GPG&#x27;s default compression overhead)</p></div><div><h4>GPG (table says)</h4><p>Can be slower out of the box due to compression/legacy options</p></div></div>
+<p><b>In plain words:</b> GPG tries to shrink your file before locking it. age never does.</p><p><b>Check:</b> In the test above the gap came almost entirely from compression. With compression off, GPG was close. With it on, GPG was much slower but made a much smaller file from text.</p></details><details class="row"><summary><span class="rn">Hardware &amp; Agents</span><span class="tag ok">Mostly holds up</span></summary>
+<div class="two"><div><h4>age (table says)</h4><p>Plugins (e.g., YubiKey plugins); less native agent/passphrase-caching ergonomics</p></div><div><h4>GPG (table says)</h4><p>Deep OS/rescue-image availability, smartcards, gpg-agent caching</p></div></div>
+<p><b>In plain words:</b> &quot;Ergonomics&quot; just means convenience. GPG is already installed in many places and can remember your passphrase for a while. age needs an add-on for hardware keys and has no helper of its own that remembers passphrases.</p><p><b>Check:</b> The YubiKey plugin exists. Which rescue images ship GPG was not checked, so treat &quot;deep availability&quot; as a general tendency.</p></details>
+
+<h2>7. So which one?</h2>
+<div class="box">
+<button type="button" data-u="0" aria-pressed="false">Back up my own files</button><button type="button" data-u="1" aria-pressed="false">Send a friend a secret</button><button type="button" data-u="2" aria-pressed="false">Prove I released this software</button><button type="button" data-u="3" aria-pressed="false">A company asks for PGP</button><button type="button" data-u="4" aria-pressed="false">Sign my git commits</button>
+<div class="out" id="uout" aria-live="polite">Pick a job.</div>
+</div>
+
+<h2>8. Try age in four commands</h2>
+<pre># make your key pair
+age-keygen -o key.txt
+# save the public half
+age-keygen -y -o me.pub key.txt
+# lock
+age -R me.pub -o notes.age notes.txt
+# open
+age -d -i key.txt notes.age</pre>
+<p>Keep <code>key.txt</code> private and backed up. If you lose it, nobody can open your files. In a test, one bit of a locked file was flipped and age 1.4.0 refused it: <code>failed to decrypt and authenticate payload chunk</code>.</p>
+
+<h2>Words used here</h2>
+<dl class="box"><div><dt>Encryption</dt><dd>Scrambling a file so only someone with the right secret can read it. Decryption is unscrambling it.</dd></div><div><dt>Public key</dt><dd>The part you hand out. People use it to lock files for you. It cannot open them.</dd></div><div><dt>Private key</dt><dd>The part you keep. It opens files locked with your public key. age calls it an identity.</dd></div><div><dt>Signing</dt><dd>Stamping a file with your private key so others can check it came from you and was not changed.</dd></div><div><dt>Key management</dt><dd>Creating, storing, expiring, replacing and revoking (cancelling) keys.</dd></div><div><dt>Web of trust</dt><dd>PGP&#x27;s way of deciding whose key is real: people sign each other&#x27;s keys to vouch for them.</dd></div><div><dt>Trust model</dt><dd>The rule GPG uses to decide whether to believe a key really belongs to a name.</dd></div><div><dt>Keyring</dt><dd>GPG&#x27;s local database of all the keys it knows. age has none: you point at the key each time.</dd></div><div><dt>Subkey</dt><dd>A secondary key under your main one, so daily keys can be replaced without changing your identity.</dd></div><div><dt>CLI</dt><dd>Command-line interface: the typed commands you run in a terminal.</dd></div><div><dt>ChaCha20-Poly1305</dt><dd>The method that scrambles the file contents. ChaCha20 scrambles, Poly1305 detects any change.</dd></div><div><dt>X25519</dt><dd>A way for two keys to agree on a shared secret, using elliptic-curve math. Small and fast, but a large quantum computer could break it.</dd></div><div><dt>ML-KEM-768</dt><dd>A newer way to share a secret, designed to resist quantum computers. Kyber is its earlier name.</dd></div><div><dt>Post-quantum</dt><dd>Designed to stay safe even if large quantum computers get built.</dd></div><div><dt>Hybrid key</dt><dd>Old method and new method together. An attacker has to break both.</dd></div><div><dt>scrypt</dt><dd>Turns a passphrase into a key, slowly and with lots of memory, so guessing passwords is expensive.</dd></div><div><dt>HKDF-SHA-256</dt><dd>A recipe for deriving several separate keys from one secret. SHA-256 is the fingerprinting function inside it.</dd></div><div><dt>OpenPGP</dt><dd>The public standard for message and key formats. GPG (GnuPG) is one program that follows most of it.</dd></div><div><dt>RSA</dt><dd>An older public-key method based on multiplying large primes. Can encrypt or sign.</dd></div><div><dt>DSA and ElGamal</dt><dd>Old methods (DSA signs, ElGamal encrypts). The current OpenPGP standard says not to make new ones.</dd></div><div><dt>ECDSA and ECDH</dt><dd>Elliptic-curve versions: ECDSA signs, ECDH agrees on a secret for encryption.</dd></div><div><dt>SSH key</dt><dd>The key pair developers already use to log in to servers and GitHub.</dd></div><div><dt>Compression</dt><dd>Shrinking a file before encrypting it. Saves space, costs time.</dd></div><div><dt>Plugin</dt><dd>A small add-on program that teaches age a new kind of key.</dd></div><div><dt>YubiKey and smartcard</dt><dd>Physical devices that hold the private key so it never sits on your disk.</dd></div><div><dt>Agent and gpg-agent</dt><dd>A background helper that remembers your unlocked key for a while, so you do not retype the passphrase.</dd></div><div><dt>Rescue image</dt><dd>A bootable USB or disc used to repair a broken computer.</dd></div></dl>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://github.com/FiloSottile/age/blob/main/README.md">age README</a> and <a href="https://age-encryption.org/v1">file format spec</a></li>
+<li><a href="https://github.com/FiloSottile/age/releases/tag/v1.4.0">age 1.4.0 release notes</a> and <a href="https://age-encryption.org/pq-warning">age on quantum risk</a></li>
+<li><a href="https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000518.html">GnuPG 2.5.25 announcement</a></li>
+<li><a href="https://gnupg.org/documentation/manuals/gnupg/GPG-Configuration-Options.html">GnuPG manual on compression</a></li>
+<li><a href="https://www.rfc-editor.org/info/rfc9580/">RFC 9580, the OpenPGP standard</a> (GnuPG follows a <a href="https://www.openpgp.org/about/gnupg/">partly different format</a> for newer features)</li>
+</ul>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+function group(attr,fn){var b=[].slice.call(document.querySelectorAll('button[data-'+attr+']'));b.forEach(function(x){x.addEventListener('click',function(){b.forEach(function(y){y.setAttribute('aria-pressed',y===x)});fn(x.getAttribute('data-'+attr))})})}
+var K=["No. The file looks like random noise.","Still no. The public key only locks. That is why you can post it anywhere.","Yes. Only the private key opens it. Lose it and the file stays shut for good."];
+group('k',function(v){$('kout').textContent=K[v]});
+var S=["age invents a random secret used for this one file only.","The file key scrambles your file, piece by piece. Big files stay fast.","The file key is locked separately with each chosen public key. Add people below and watch the header grow. The file itself is stored once.","Each piece carries a seal. Change even one bit and opening fails. The header has its own seal. This catches damage and edits, but does not say who made the file."];
+var step=0,who=["You"];
+function draw(){$('sout').textContent=S[step];$('p-head').classList.toggle('hi',step===2||step===0);$('p-body').classList.toggle('hi',step===1||step===3);
+$('slots').textContent=step<2?"(the file key gets locked in here at step 3)":who.length?who.map(function(w){return"File key locked for "+w}).join(" | "):"Nobody chosen. age needs at least one."}
+group('s',function(v){step=+v;draw()});
+[].forEach.call(document.querySelectorAll('button[data-r]'),function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-r'),i=who.indexOf(n);if(i<0)who.push(n);else who.splice(i,1);b.setAttribute('aria-pressed',i<0);step=2;[].forEach.call(document.querySelectorAll('button[data-s]'),function(y){y.setAttribute('aria-pressed',y.getAttribute('data-s')==='2')});draw()})});
+draw();
+var G=["No. Anyone who has your public key could have made it. It opens fine either way. Confirm through another channel.","Yes, if the signature checks out AND you already trust that this key is Alex's. A stolen private key would still fool you.","No. Same problem as the age file. GPG only proves the sender when the file is signed."];
+group('g',function(v){$('gout').textContent=G[v]});
+var D={text:{t:[0.34,6.73,0.64],s:[300.1,123.3,300.0],n:"GPG's default took about 20 times longer, and its file came out less than half the size."},rand:{t:[0.78,7.38,0.63],s:[300.1,300.1,300.0],n:"Nothing to shrink, so GPG's default spent the extra time for no gain. With compression off it was as fast as age or a bit faster."}};
+var L=["age","GPG default","GPG, no zip"];
+function bars(el,v,max,unit){el.textContent="";v.forEach(function(x,i){var r=document.createElement('div');r.className='bar';r.innerHTML='<span></span><span class="track"><span class="fill"></span><span class="num"></span></span>';r.firstChild.textContent=L[i];r.querySelector('.fill').style.width=(x/max*70)+'%';r.querySelector('.num').textContent=x+unit;el.appendChild(r)})}
+function f(k){var d=D[k];bars($('tbars'),d.t,7.38,' s');bars($('sbars'),d.s,300.1,' MB');$('fout').textContent=d.n}
+group('f',f);f('text');
+var U=["age. Simple: one key file, no keyring. Make a post-quantum key (the default in 1.4.0) and keep a second copy of it somewhere safe.","age, if they can run it and send you their public key through a channel you trust. If they need to know it was really you, sign it too (GPG).","GPG, or a dedicated signing tool. age cannot sign.","GPG. age files are not PGP and PGP software cannot open them.","Not age, it cannot sign. Git can sign with GPG or with an SSH key."];
+group('u',function(v){$('uout').textContent=U[v]});
+})();
+</script>
+</body>
+</html>
