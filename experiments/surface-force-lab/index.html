@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Surface Force Lab — what can sit on still water, and how hard can it push back?</title>
+<meta name="description" content="An interactive model of the forces holding objects on the surface of still water: surface tension, buoyancy, and how many leaves (or how much ice) it takes to hold a monk, a cat, or a spaceship." />
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2230; --border:#30363d;
+    --text:#f0f6fc; --muted:#8b949e; --accent:#58a6ff; --accent2:#7ee787;
+    --warn:#f0883e; --bad:#ff7b72; --good:#7ee787;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55; padding:2rem 1rem 4rem;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  h1{font-size:1.7rem;margin:0 0 .3rem;letter-spacing:-.02em;}
+  h2{font-size:1.15rem;margin:2rem 0 .6rem;border-bottom:1px solid var(--border);padding-bottom:.35rem;}
+  h3{font-size:.95rem;margin:1.1rem 0 .4rem;color:var(--accent);}
+  p{color:#c9d1d9;}
+  .sub{color:var(--muted);margin:0 0 1.2rem;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.2rem;margin:1rem 0;}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:1.2rem;align-items:start;}
+  @media (max-width:820px){.grid{grid-template-columns:1fr;}}
+  label{display:block;font-size:.8rem;color:var(--muted);margin:.7rem 0 .2rem;}
+  select,input[type=number]{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.5rem .6rem;font-size:.9rem;}
+  input[type=range]{width:100%;accent-color:var(--accent);}
+  .row{display:flex;gap:.6rem;align-items:center;}
+  .row .val{font-variant-numeric:tabular-nums;color:var(--accent2);min-width:84px;text-align:right;font-size:.85rem;}
+  .pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:.15rem .6rem;font-size:.72rem;color:var(--muted);margin-right:.3rem;}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.4rem;}
+  th,td{text-align:right;padding:.4rem .5rem;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted);font-weight:600;}
+  .big{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;}
+  .unit{font-size:.8rem;color:var(--muted);font-weight:400;}
+  .verdict{font-weight:700;}
+  .ok{color:var(--good);} .no{color:var(--bad);} .meh{color:var(--warn);}
+  .note{font-size:.82rem;color:var(--muted);margin-top:.5rem;}
+  .chart{width:100%;height:auto;display:block;background:var(--card2);border-radius:8px;}
+  .legend{font-size:.78rem;color:var(--muted);margin:.4rem 0 0;}
+  .legend b{color:var(--text);}
+  code{background:var(--card2);padding:.1rem .35rem;border-radius:5px;font-size:.82em;color:var(--accent2);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+  @media (max-width:820px){.two{grid-template-columns:1fr;}}
+  a{color:var(--accent);}
+  .small{font-size:.78rem;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Surface Force Lab</h1>
+  <p class="sub">How much force can something resting on still water push back with? Surface tension, buoyancy, and how many leaves (or how much ice) it takes to hold a monk, a cat, or a spaceship.</p>
+
+  <div class="grid">
+    <!-- CONTROLS -->
+    <div class="card">
+      <h3>Platform (what's on the water)</h3>
+      <label for="platform">Type</label>
+      <select id="platform">
+        <option value="maple-leaf">Maple leaf</option>
+        <option value="lily-pad">Lily pad</option>
+        <option value="thin-ice">Thin ice (2 mm)</option>
+        <option value="deep-ice">Deep ice (0.2 m)</option>
+        <option value="custom-leaf">Custom leaf</option>
+      </select>
+
+      <div id="leafControls">
+        <div id="lilyNote" class="note" style="display:none">Lily pad uses fixed dimensions (semi-axes 15 cm × 12 cm, 0.2 mm thick, effective density 250 kg/m³).</div>
+        <label>Leaf length (semi-axis a) <span class="pill">cm</span></label>
+        <div class="row"><input type="range" id="leafA" min="1" max="20" step="0.5" value="3.5"><span class="val" id="leafAval">3.5</span></div>
+        <label>Leaf width (semi-axis b) <span class="pill">cm</span></label>
+        <div class="row"><input type="range" id="leafB" min="1" max="20" step="0.5" value="2.5"><span class="val" id="leafBval">2.5</span></div>
+        <label>Leaf thickness <span class="pill">mm</span></label>
+        <div class="row"><input type="range" id="leafT" min="0.02" max="2" step="0.02" value="0.1"><span class="val" id="leafTval">0.10</span></div>
+        <label>Floatiness / trapped air (effective density) <span class="pill">kg/m³</span></label>
+        <div class="row"><input type="range" id="leafD" min="50" max="900" step="10" value="300"><span class="val" id="leafDval">300</span></div>
+      </div>
+
+      <div id="iceControls" style="display:none">
+        <label>Ice thickness <span class="pill">mm</span></label>
+        <div class="row"><input type="range" id="iceT" min="0.5" max="300" step="0.5" value="2"><span class="val" id="iceTval">2.0</span></div>
+        <label>Ice footprint area <span class="pill">m²</span></label>
+        <div class="row"><input type="range" id="iceA" min="0.1" max="20" step="0.1" value="1"><span class="val" id="iceAval">1.0</span></div>
+        <label>Ice shape</label>
+        <select id="iceShape"><option value="square">Square</option><option value="circle">Circle</option></select>
+      </div>
+
+      <h3 style="margin-top:1.3rem">Payload (what sits on it)</h3>
+      <label for="payload">Preset</label>
+      <select id="payload">
+        <option value="water-strider">Water strider (15 mg)</option>
+        <option value="housefly">Housefly (12 mg)</option>
+        <option value="maple-seed">Maple seed (0.1 g)</option>
+        <option value="frog">Frog (20 g)</option>
+        <option value="duck">Mallard duck (1.1 kg)</option>
+        <option value="cat">Cat (4.5 kg)</option>
+        <option value="monk" selected>Monk / human (70 kg)</option>
+        <option value="horse">Horse (500 kg)</option>
+        <option value="car">Car (1500 kg)</option>
+        <option value="lander">Space lander (1000 kg)</option>
+        <option value="starship">Starship (120 t)</option>
+      </select>
+      <label for="customMass">…or custom mass <span class="pill">kg</span></label>
+      <input type="number" id="customMass" min="0" step="any" placeholder="e.g. 70">
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="card" id="headline"></div>
+
+      <div class="card">
+        <h3>Force breakdown for one platform unit</h3>
+        <div id="breakdown"></div>
+        <p class="note" id="breakdownNote"></p>
+      </div>
+
+      <div class="card">
+        <h3>How many does the payload need?</h3>
+        <div id="counts"></div>
+      </div>
+
+      <div class="card">
+        <h3>Jump-off analysis (Newton's 3rd law)</h3>
+        <div id="jump"></div>
+        <p class="note" id="jumpNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Compare platforms at a glance</h2>
+  <div class="card">
+    <table id="cmpTable"></table>
+    <p class="legend">Cargo reserve = extra load the platform can hold before it sinks. A monk weighs <b id="monkW"></b> N. Green = holds it; red = sinks.</p>
+  </div>
+
+  <h2>Chart 1 — Can one unit hold a monk?</h2>
+  <div class="card">
+    <svg id="chartSupport" class="chart" viewBox="0 0 720 320" preserveAspectRatio="xMidYMid meet"></svg>
+    <p class="legend">Log scale of <b>cargo reserve</b> (extra newtons each platform can carry). The dashed line is a monk's weight. A single maple leaf is about <b>4 orders of magnitude</b> short — it needs a raft.</p>
+  </div>
+
+  <h2>Chart 2 — Leaves / ice needed vs payload mass</h2>
+  <div class="card">
+    <svg id="chartCounts" class="chart" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid meet"></svg>
+    <p class="legend">Log scale. For the leaf platforms we plot <b>number of leaves</b> (independent vs raft). For ice we plot <b>area in m²</b> (thin 2 mm vs deep 0.2 m). Note how clustering leaves into a raft needs more leaves than the same leaves spread out.</p>
+  </div>
+
+  <h2>The physics, briefly</h2>
+  <div class="card" style="font-size:.9rem">
+    <p>An object on still water is held up by two independent effects:</p>
+    <p><b>1. Surface tension.</b> A thin object that doesn't pierce the surface is partly suspended by the water film along its contact line: <code>F = σ·P</code>, where σ ≈ 0.0728 N/m (water, 20 °C) and P is the wetted perimeter. This scales with <i>perimeter</i>, not area — it's why a water strider walks on water and why a dry maple leaf "sits" instead of slicing through. It is the headline mechanism for thin leaves.</p>
+    <p><b>2. Buoyancy.</b> Once submerged, the spare upward force before sinking is <code>F = (ρ_water/ρ_eff − 1)·W</code>. ρ_eff is the object's <i>effective</i> density. A real maple leaf floats not because cellulose is light but because it traps air, so its effective density is well below water — we expose that as the "floatiness" slider.</p>
+    <p><b>Jumping off.</b> By Newton's third law the water can only push back with the force it holds the platform with. If that's less than the jumper's weight, the platform yields instantly and the reaction collapses to ~0 — the jumper just sinks. If it's more, the spare force accelerates the jumper.</p>
+    <p class="small"><b>What this model leaves out (on purpose):</b> contact-angle and meniscus details of surface tension; the <i>flexural strength</i> of ice (thin ice can crack under a point load long before buoyancy says it should); wind, waves and capillary waves; and that a real leaf raft traps air pockets that boost its buoyancy. The numbers are first-order estimates for still, clean water at ~20 °C — great for intuition, not for engineering.</p>
+  </div>
+</div>
+
+<script type="module">
+import {
+  G, RHO_WATER, RHO_ICE, SIGMA_WATER,
+  mapleLeaf, lilyPad, iceSlab, platformSupport,
+  leavesForPayload, iceAreaForPayload, jumpAnalysis, PAYLOADS,
+} from "./logic.mjs";
+
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => {
+  if (!Number.isFinite(x)) return "∞";
+  if (x === 0) return "0";
+  const a = Math.abs(x);
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return x.toLocaleString(undefined, { maximumFractionDigits: d });
+};
+const kgToN = (m) => m * G;
+
+/* ---- read current state ---- */
+function currentPlatform() {
+  const type = $("platform").value;
+  if (type === "maple-leaf" || type === "custom-leaf") {
+    return mapleLeaf({
+      a: parseFloat($("leafA").value) / 100,
+      b: parseFloat($("leafB").value) / 100,
+      thickness: parseFloat($("leafT").value) / 1000,
+      densityEff: parseFloat($("leafD").value),
+    });
+  }
+  if (type === "lily-pad") {
+    return lilyPad();
+  }
+  // ice
+  const t = (type === "deep-ice" ? 200 : parseFloat($("iceT").value)) / 1000;
+  return iceSlab({
+    area: parseFloat($("iceA").value),
+    thickness: t,
+    shape: $("iceShape").value,
+  });
+}
+
+function currentPayloadMass() {
+  const custom = parseFloat($("customMass").value);
+  if (Number.isFinite(custom) && custom > 0) return custom;
+  return PAYLOADS[$("payload").value].mass;
+}
+
+/* ---- show/hide control groups ---- */
+function syncControls() {
+  const type = $("platform").value;
+  const isMaple = type === "maple-leaf" || type === "custom-leaf";
+  const isLily = type === "lily-pad";
+  const isIce = type === "thin-ice" || type === "deep-ice";
+  $("leafControls").style.display = isMaple ? "block" : "none";
+  $("lilyNote").style.display = isLily ? "block" : "none";
+  $("iceControls").style.display = isIce ? "block" : "none";
+  // deep ice fixes its thickness; disable the slider so it can't mislead
+  $("iceT").disabled = isIce && type === "deep-ice";
+  if (type === "deep-ice") { $("iceT").value = 200; $("iceTval").textContent = "200"; }
+}
+
+/* ---- render ---- */
+function render() {
+  syncControls();
+  const plat = currentPlatform();
+  const mass = currentPayloadMass();
+  const pw = kgToN(mass);
+  const sup = platformSupport(plat);
+  const isLeaf = plat.kind === "maple-leaf" || plat.kind === "lily-pad";
+
+  const presetKey = $("payload").value;
+  const usingCustom = Number.isFinite(parseFloat($("customMass").value)) && parseFloat($("customMass").value) > 0;
+  const payloadLabel = usingCustom ? "Custom mass" : (PAYLOADS[presetKey]?.label || "Custom");
+
+  // headline
+  const leafIndep = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "independent" }) : null;
+  const leafRaft = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "raft" }) : null;
+  const iceArea = !isLeaf ? iceAreaForPayload(mass, { thickness: plat.thickness, shape: plat.shape }) : null;
+
+  let headline = `<div style="font-size:.85rem;color:var(--muted)">A <b style="color:var(--text)">${payloadLabel}</b> (${fmt(mass)} kg, ${fmt(pw,1)} N) on one <b style="color:var(--text)">${plat.label}</b>:</div>`;
+  if (isLeaf) {
+    headline += `<div class="big">${fmt(leafRaft.count)} leaves <span class="unit">as a raft</span></div>`;
+    headline += `<div class="note">${fmt(leafIndep.count)} if the leaves are spread out independently (each keeps its own surface-tension rim). Clustering costs you surface tension on the inner leaves.</div>`;
+  } else {
+    headline += `<div class="big">${fmt(iceArea.area, 1)} m² <span class="unit">of ${plat.thickness*1000} mm ice</span></div>`;
+    headline += `<div class="note">Footprint area of ice needed to hold the payload by buoyancy reserve.</div>`;
+  }
+  $("headline").innerHTML = headline;
+
+  // breakdown
+  $("breakdown").innerHTML = `
+    <table>
+      <tr><th>Surface tension (σ·P)</th><td>${fmt(sup.surfaceTension,4)} N</td></tr>
+      <tr><th>Buoyancy reserve ((ρ_w/ρ_eff−1)·W)</th><td>${fmt(sup.buoyReserve,4)} N</td></tr>
+      <tr><th>Own weight</th><td>${fmt(sup.ownWeight,4)} N</td></tr>
+      <tr><th>Cargo reserve (extra it can hold)</th><td><b>${fmt(sup.cargoReserve,4)} N</b></td></tr>
+      <tr><th>Total support (max push-back)</th><td><b>${fmt(sup.totalSupport,4)} N</b></td></tr>
+    </table>`;
+  $("breakdownNote").textContent = isLeaf
+    ? `Leaf perimeter P ≈ ${fmt(plat.perimeter,3)} m → surface tension ≈ ${fmt(sup.surfaceTension,4)} N. Effective density ${fmt(plat.densityEff,0)} kg/m³.`
+    : `Ice density 917 kg/m³, so buoyancy reserve is only ~9% of its own weight. Footprint ${fmt(plat.area,1)} m², thickness ${plat.thickness*1000} mm.`;
+
+  // counts
+  let c = `<table><tr><th>Mode</th><th>Count needed</th><th>Feasible?</th></tr>`;
+  if (isLeaf) {
+    c += `<tr><td>Independent leaves (spread out)</td><td>${fmt(leafIndep.count)}</td><td class="${leafIndep.feasible?'ok':'no'}">${leafIndep.feasible?'yes':'no'}</td></tr>`;
+    c += `<tr><td>Raft (packed patch)</td><td>${fmt(leafRaft.count)}</td><td class="${leafRaft.feasible?'ok':'no'}">${leafRaft.feasible?'yes':'no'}</td></tr>`;
+  } else {
+    c += `<tr><td>Ice area (${plat.thickness*1000} mm, ${plat.shape})</td><td>${fmt(iceArea.area,1)} m²</td><td class="${iceArea.feasible?'ok':'no'}">${iceArea.feasible?'yes':'no'}</td></tr>`;
+    const deep = iceAreaForPayload(mass, { thickness: 0.2, shape: plat.shape });
+    c += `<tr><td>Ice area (200 mm, ${plat.shape})</td><td>${fmt(deep.area,1)} m²</td><td class="${deep.feasible?'ok':'no'}">${deep.feasible?'yes':'no'}</td></tr>`;
+  }
+  c += `</table>`;
+  $("counts").innerHTML = c;
+
+  // jump
+  const j = jumpAnalysis(mass, sup.totalSupport);
+  const verdict = j.canStand
+    ? `<span class="verdict ok">can stand & push off</span>`
+    : `<span class="verdict no">sinks — no launch</span>`;
+  $("jump").innerHTML = `
+    <table>
+      <tr><th>Support / weight ratio</th><td>${fmt(j.ratio,2)}×</td></tr>
+      <tr><th>Verdict</th><td>${verdict}</td></tr>
+      <tr><th>Max reaction force (water via platform)</th><td>${fmt(j.maxReaction,3)} N</td></tr>
+      <tr><th>Spare upward force during push</th><td>${fmt(j.margin,3)} N</td></tr>
+      <tr><th>Illustrative jump height</th><td>${j.canStand ? fmt(j.jumpHeight,2)+' m'+(j.capped?' (capped)':'') : '0 m'}</td></tr>
+    </table>`;
+  $("jumpNote").textContent = j.note;
+
+  renderCompare(mass);
+  renderSupportChart();
+  renderCountsChart(mass);
+}
+
+/* ---- comparison table ---- */
+function renderCompare(mass) {
+  $("monkW").textContent = fmt(kgToN(70), 0);
+  const pw = kgToN(mass);
+  const rows = [
+    ["Maple leaf", mapleLeaf()],
+    ["Lily pad", lilyPad()],
+    ["Thin ice (2 mm, 1 m²)", iceSlab({ area: 1, thickness: 0.002 })],
+    ["Deep ice (0.2 m, 1 m²)", iceSlab({ area: 1, thickness: 0.2 })],
+  ];
+  let h = `<tr><th>Platform</th><th>Cargo reserve</th><th>Holds this payload?</th></tr>`;
+  for (const [name, p] of rows) {
+    const r = platformSupport(p).cargoReserve;
+    const holds = r >= pw;
+    const ratio = r / pw;
+    h += `<tr><td>${name}</td><td>${fmt(r, holds?1:3)} N</td><td class="${holds?'ok':'no'}">${holds?'yes':'no'} (${fmt(ratio, ratio<1?2:1)}×)</td></tr>`;
+  }
+  $("cmpTable").innerHTML = h;
+}
+
+/* ---- SVG log bar chart: cargo reserve of fixed platforms ---- */
+function renderSupportChart() {
+  const W = 720, H = 320, padL = 60, padB = 50, padT = 20, padR = 20;
+  const bars = [
+    ["Maple leaf", platformSupport(mapleLeaf()).cargoReserve],
+    ["Lily pad", platformSupport(lilyPad()).cargoReserve],
+    ["Thin ice\n2mm/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.002 })).cargoReserve],
+    ["Deep ice\n0.2m/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.2 })).cargoReserve],
+  ];
+  const monkW = kgToN(70);
+  const allVals = bars.map(b => b[1]).concat([monkW]);
+  const minV = Math.min(...allVals) * 0.5;
+  const maxV = Math.max(...allVals) * 2;
+  const logMin = Math.log10(minV), logMax = Math.log10(maxV);
+  const y = (v) => padT + (1 - (Math.log10(v) - logMin) / (logMax - logMin)) * (H - padT - padB);
+  const bw = (W - padL - padR) / bars.length;
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#1c2230"/>`;
+  // gridlines
+  for (let e = Math.ceil(logMin); e <= Math.floor(logMax); e++) {
+    const gy = y(Math.pow(10, e));
+    s += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#30363d"/>`;
+    s += `<text x="${padL-6}" y="${gy+4}" fill="#8b949e" font-size="11" text-anchor="end">1e${e}</text>`;
+  }
+  bars.forEach((b, i) => {
+    const x = padL + i * bw + bw * 0.15;
+    const w = bw * 0.7;
+    const top = y(b[1]);
+    const col = i === 0 ? "#f0883e" : i === 1 ? "#58a6ff" : "#7ee787";
+    s += `<rect x="${x}" y="${top}" width="${w}" height="${(H-padB)-top}" fill="${col}" rx="3"/>`;
+    s += `<text x="${x+w/2}" y="${top-6}" fill="#f0f6fc" font-size="11" text-anchor="middle">${b[1].toExponential(1)} N</text>`;
+    const [n1, n2] = b[0].split("\n");
+    s += `<text x="${x+w/2}" y="${H-padB+18}" fill="#c9d1d9" font-size="12" text-anchor="middle">${n1}</text>`;
+    if (n2) s += `<text x="${x+w/2}" y="${H-padB+34}" fill="#8b949e" font-size="11" text-anchor="middle">${n2}</text>`;
+  });
+  // monk line
+  const my = y(monkW);
+  s += `<line x1="${padL}" y1="${my}" x2="${W-padR}" y2="${my}" stroke="#ff7b72" stroke-dasharray="6 4" stroke-width="2"/>`;
+  s += `<text x="${W-padR}" y="${my-6}" fill="#ff7b72" font-size="11" text-anchor="end">monk = ${monkW.toFixed(0)} N</text>`;
+  s += `<text x="${padL}" y="14" fill="#8b949e" font-size="11">cargo reserve (N, log scale)</text>`;
+  $("chartSupport").innerHTML = s;
+}
+
+/* ---- SVG chart: leaves / area needed for each payload ---- */
+function renderCountsChart(mass) {
+  const W = 720, H = 340, padL = 60, padB = 70, padT = 20, padR = 20;
+  // choose current platform family for the count metric
+  const type = $("platform").value;
+  const isLeaf = type === "maple-leaf" || type === "custom-leaf" || type === "lily-pad";
+  const series = [];
+  const presetKeys = ["housefly","maple-seed","frog","duck","cat","monk","horse","car","lander","starship"];
+  if (isLeaf) {
+    const leaf = currentPlatform();
+    const indep = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "independent" }).count }));
+    const raft = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "raft" }).count }));
+    series.push({ name: "Leaves (independent)", color: "#58a6ff", data: indep });
+    series.push({ name: "Leaves (raft)", color: "#f0883e", data: raft });
+  } else {
+    const t = (type === "deep-ice" ? 0.2 : parseFloat($("iceT").value)/1000);
+    const thin = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: 0.002, shape: plat_shape() }).area }));
+    const deep = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: t, shape: plat_shape() }).area }));
+    series.push({ name: "Ice area (2 mm)", color: "#7ee787", data: thin });
+    series.push({ name: `Ice area (${(t*1000)} mm)`, color: "#f0883e", data: deep });
+  }
+  const allVals = series.flatMap(s => s.data.map(d => d.v)).filter(v => Number.isFinite(v) && v > 0);
+  const minV = Math.min(...allVals) * 0.5;
+  const maxV = Math.max(...allVals) * 2;
+  const logMin = Math.log10(minV), logMax = Math.log10(maxV);
+  const y = (v) => padT + (1 - (Math.log10(v) - logMin) / (logMax - logMin)) * (H - padT - padB);
+  const n = presetKeys.length;
+  const slot = (W - padL - padR) / n;
+  let s = `<rect width="${W}" height="${H}" fill="#1c2230"/>`;
+  for (let e = Math.ceil(logMin); e <= Math.floor(logMax); e++) {
+    const gy = y(Math.pow(10, e));
+    s += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#30363d"/>`;
+    s += `<text x="${padL-6}" y="${gy+4}" fill="#8b949e" font-size="11" text-anchor="end">1e${e}</text>`;
+  }
+  series.forEach(ser => {
+    ser.data.forEach((d, i) => {
+      const cx = padL + i * slot + slot / 2;
+      const top = y(d.v);
+      const w = slot * 0.3;
+      s += `<rect x="${cx - w/2}" y="${top}" width="${w}" height="${(H-padB)-top}" fill="${ser.color}" rx="2"/>`;
+    });
+  });
+  presetKeys.forEach((k, i) => {
+    const cx = padL + i * slot + slot / 2;
+    s += `<text x="${cx}" y="${H-padB+16}" fill="#c9d1d9" font-size="10" text-anchor="end" transform="rotate(-40 ${cx} ${H-padB+16})">${PAYLOADS[k].label}</text>`;
+  });
+  // current payload marker
+  const ci = presetKeys.indexOf($("payload").value);
+  if (ci >= 0) {
+    const cx = padL + ci * slot + slot / 2;
+    s += `<line x1="${cx}" y1="${padT}" x2="${cx}" y2="${H-padB}" stroke="#f0f6fc" stroke-dasharray="2 3" opacity="0.5"/>`;
+  }
+  // legend
+  let ly = padT + 6;
+  series.forEach(ser => {
+    s += `<rect x="${W-padR-150}" y="${ly}" width="12" height="12" fill="${ser.color}"/>`;
+    s += `<text x="${W-padR-132}" y="${ly+10}" fill="#c9d1d9" font-size="11">${ser.name}</text>`;
+    ly += 18;
+  });
+  s += `<text x="${padL}" y="14" fill="#8b949e" font-size="11">count / area needed (log scale)</text>`;
+  $("chartCounts").innerHTML = s;
+}
+function plat_shape(){ return $("iceShape") ? $("iceShape").value : "square"; }
+
+/* ---- wire up ---- */
+["platform","leafA","leafB","leafT","leafD","iceT","iceA","iceShape","payload","customMass"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    // reflect slider values
+    const map = { leafA:"leafAval", leafB:"leafBval", leafT:"leafTval", leafD:"leafDval", iceT:"iceTval", iceA:"iceAval" };
+    if (map[id]) $(map[id]).textContent = (id==="leafT"||id==="iceT") ? parseFloat($(id).value).toFixed(2) : $(id).value;
+    // picking a preset should drop any typed custom mass so the preset takes effect
+    if (id === "payload") $("customMass").value = "";
+    render();
+  });
+});
+render();
+</script>
+</body>
+</html>
