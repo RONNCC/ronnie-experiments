@@ -63,10 +63,13 @@
       <select id="platform">
         <option value="maple-leaf">Maple leaf</option>
         <option value="lily-pad">Lily pad</option>
-        <option value="thin-ice">Thin ice (2 mm)</option>
-        <option value="deep-ice">Deep ice (0.2 m)</option>
-        <option value="custom-leaf">Custom leaf</option>
+        <option value="thin-ice">Ice slab (thin, default 2 mm)</option>
+        <option value="deep-ice">Deep ice (0.2 m, fixed)</option>
       </select>
+
+      <label for="tension">Surface-tension effectiveness <span class="pill">% of σ·P</span></label>
+      <div class="row"><input type="range" id="tension" min="10" max="100" step="5" value="100"><span class="val" id="tensionVal">100%</span></div>
+      <p class="small" style="margin:.3rem 0 0">100% = ideal (contact angle ≈ 0), an upper bound. Real waxy leaves transmit less, so try 30–60% to see how sensitive the result is.</p>
 
       <div id="leafControls">
         <div id="lilyNote" class="note" style="display:none">Lily pad uses fixed dimensions (semi-axes 15 cm × 12 cm, 0.2 mm thick, effective density 250 kg/m³).</div>
@@ -125,6 +128,8 @@
 
       <div class="card">
         <h3>Jump-off analysis (Newton's 3rd law)</h3>
+        <label for="legF">Jumper's peak leg push <span class="pill">× body weight (assumption)</span></label>
+        <div class="row"><input type="range" id="legF" min="1" max="4" step="0.1" value="2.5"><span class="val" id="legFval">2.5×</span></div>
         <div id="jump"></div>
         <p class="note" id="jumpNote"></p>
       </div>
@@ -140,7 +145,7 @@
   <h2>Chart 1 — Can one unit hold a monk?</h2>
   <div class="card">
     <svg id="chartSupport" class="chart" viewBox="0 0 720 320" preserveAspectRatio="xMidYMid meet"></svg>
-    <p class="legend">Log scale of <b>cargo reserve</b> (extra newtons each platform can carry). The dashed line is a monk's weight. A single maple leaf is about <b>4 orders of magnitude</b> short — it needs a raft.</p>
+    <p class="legend">Log scale of <b>cargo reserve</b> (extra newtons each platform can carry). The dashed line is a monk's weight. A single maple leaf is more than <b>4 orders of magnitude</b> short — it needs a raft.</p>
   </div>
 
   <h2>Chart 2 — Leaves / ice needed vs payload mass</h2>
@@ -177,9 +182,10 @@ const fmt = (x, d = 2) => {
 const kgToN = (m) => m * G;
 
 /* ---- read current state ---- */
+const tf = () => parseFloat($("tension").value) / 100;
 function currentPlatform() {
   const type = $("platform").value;
-  if (type === "maple-leaf" || type === "custom-leaf") {
+  if (type === "maple-leaf") {
     return mapleLeaf({
       a: parseFloat($("leafA").value) / 100,
       b: parseFloat($("leafB").value) / 100,
@@ -208,15 +214,22 @@ function currentPayloadMass() {
 /* ---- show/hide control groups ---- */
 function syncControls() {
   const type = $("platform").value;
-  const isMaple = type === "maple-leaf" || type === "custom-leaf";
+  const isMaple = type === "maple-leaf";
   const isLily = type === "lily-pad";
   const isIce = type === "thin-ice" || type === "deep-ice";
   $("leafControls").style.display = isMaple ? "block" : "none";
   $("lilyNote").style.display = isLily ? "block" : "none";
   $("iceControls").style.display = isIce ? "block" : "none";
   // deep ice fixes its thickness; disable the slider so it can't mislead
-  $("iceT").disabled = isIce && type === "deep-ice";
-  if (type === "deep-ice") { $("iceT").value = 200; $("iceTval").textContent = "200"; }
+  $("iceT").disabled = type === "deep-ice";
+}
+
+/* switching ice type resets thickness to that type's default (fixes deep->thin staying at 200 mm) */
+function resetIceForType() {
+  const type = $("platform").value;
+  if (type === "deep-ice") $("iceT").value = 200;
+  if (type === "thin-ice") $("iceT").value = 2;
+  $("iceTval").textContent = parseFloat($("iceT").value).toFixed(1);
 }
 
 /* ---- render ---- */
@@ -225,7 +238,7 @@ function render() {
   const plat = currentPlatform();
   const mass = currentPayloadMass();
   const pw = kgToN(mass);
-  const sup = platformSupport(plat);
+  const sup = platformSupport(plat, tf());
   const isLeaf = plat.kind === "maple-leaf" || plat.kind === "lily-pad";
 
   const presetKey = $("payload").value;
@@ -233,9 +246,9 @@ function render() {
   const payloadLabel = usingCustom ? "Custom mass" : (PAYLOADS[presetKey]?.label || "Custom");
 
   // headline
-  const leafIndep = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "independent" }) : null;
-  const leafRaft = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "raft" }) : null;
-  const iceArea = !isLeaf ? iceAreaForPayload(mass, { thickness: plat.thickness, shape: plat.shape }) : null;
+  const leafIndep = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "independent", tensionFactor: tf() }) : null;
+  const leafRaft = isLeaf ? leavesForPayload(mass, { leaf: plat, mode: "raft", tensionFactor: tf() }) : null;
+  const iceArea = !isLeaf ? iceAreaForPayload(mass, { thickness: plat.thickness, shape: plat.shape, tensionFactor: tf() }) : null;
 
   let headline = `<div style="font-size:.85rem;color:var(--muted)">A <b style="color:var(--text)">${payloadLabel}</b> (${fmt(mass)} kg, ${fmt(pw,1)} N) on one <b style="color:var(--text)">${plat.label}</b>:</div>`;
   if (isLeaf) {
@@ -267,27 +280,30 @@ function render() {
     c += `<tr><td>Raft (packed patch)</td><td>${fmt(leafRaft.count)}</td><td class="${leafRaft.feasible?'ok':'no'}">${leafRaft.feasible?'yes':'no'}</td></tr>`;
   } else {
     c += `<tr><td>Ice area (${plat.thickness*1000} mm, ${plat.shape})</td><td>${fmt(iceArea.area,1)} m²</td><td class="${iceArea.feasible?'ok':'no'}">${iceArea.feasible?'yes':'no'}</td></tr>`;
-    const deep = iceAreaForPayload(mass, { thickness: 0.2, shape: plat.shape });
+    const deep = iceAreaForPayload(mass, { thickness: 0.2, shape: plat.shape, tensionFactor: tf() });
     c += `<tr><td>Ice area (200 mm, ${plat.shape})</td><td>${fmt(deep.area,1)} m²</td><td class="${deep.feasible?'ok':'no'}">${deep.feasible?'yes':'no'}</td></tr>`;
   }
   c += `</table>`;
   $("counts").innerHTML = c;
 
   // jump
-  const j = jumpAnalysis(mass, sup.totalSupport);
+  const j = jumpAnalysis(mass, sup.cargoReserve, { legForceFactor: parseFloat($("legF").value) });
   const verdict = j.canStand
     ? `<span class="verdict ok">can stand & push off</span>`
     : `<span class="verdict no">sinks — no launch</span>`;
   $("jump").innerHTML = `
     <table>
-      <tr><th>Support / weight ratio</th><td>${fmt(j.ratio,2)}×</td></tr>
+      <tr><th>Cargo capacity / jumper weight</th><td>${fmt(j.ratio,4)}×</td></tr>
       <tr><th>Verdict</th><td>${verdict}</td></tr>
-      <tr><th>Max reaction force (water via platform)</th><td>${fmt(j.maxReaction,3)} N</td></tr>
-      <tr><th>Spare upward force during push</th><td>${fmt(j.margin,3)} N</td></tr>
-      <tr><th>Illustrative jump height</th><td>${j.canStand ? fmt(j.jumpHeight,2)+' m'+(j.capped?' (capped)':'') : '0 m'}</td></tr>
+      <tr><th>Most force the monk can put on the water</th><td><b>${fmt(j.peakPush,4)} N</b> <span class="small">(monk weighs ${fmt(mass*G,1)} N)</span></td></tr>
+      <tr><th>Limited by</th><td>${j.limitedBy === 'platform' ? 'platform (water support)' : 'legs'}</td></tr>
+      <tr><th>Net upward force during push</th><td>${fmt(j.netPush,4)} N</td></tr>
+      <tr><th>Height gained (d·F/W, d = 0.35 m)</th><td>${j.canStand ? fmt(j.jumpHeight,2)+' m'+(j.capped?' (capped)':'') : '0 m'}</td></tr>
     </table>`;
   $("jumpNote").textContent = j.note;
 
+  $("legFval").textContent = parseFloat($("legF").value).toFixed(1) + "×";
+  $("tensionVal").textContent = $("tension").value + "%";
   renderCompare(mass);
   renderSupportChart();
   renderCountsChart(mass);
@@ -305,7 +321,7 @@ function renderCompare(mass) {
   ];
   let h = `<tr><th>Platform</th><th>Cargo reserve</th><th>Holds this payload?</th></tr>`;
   for (const [name, p] of rows) {
-    const r = platformSupport(p).cargoReserve;
+    const r = platformSupport(p, tf()).cargoReserve;
     const holds = r >= pw;
     const ratio = r / pw;
     h += `<tr><td>${name}</td><td>${fmt(r, holds?1:3)} N</td><td class="${holds?'ok':'no'}">${holds?'yes':'no'} (${fmt(ratio, ratio<1?2:1)}×)</td></tr>`;
@@ -317,10 +333,10 @@ function renderCompare(mass) {
 function renderSupportChart() {
   const W = 720, H = 320, padL = 60, padB = 50, padT = 20, padR = 20;
   const bars = [
-    ["Maple leaf", platformSupport(mapleLeaf()).cargoReserve],
-    ["Lily pad", platformSupport(lilyPad()).cargoReserve],
-    ["Thin ice\n2mm/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.002 })).cargoReserve],
-    ["Deep ice\n0.2m/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.2 })).cargoReserve],
+    ["Maple leaf", platformSupport(mapleLeaf(), tf()).cargoReserve],
+    ["Lily pad", platformSupport(lilyPad(), tf()).cargoReserve],
+    ["Thin ice\n2mm/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.002 }), tf()).cargoReserve],
+    ["Deep ice\n0.2m/1m²", platformSupport(iceSlab({ area: 1, thickness: 0.2 }), tf()).cargoReserve],
   ];
   const monkW = kgToN(70);
   const allVals = bars.map(b => b[1]).concat([monkW]);
@@ -360,19 +376,19 @@ function renderCountsChart(mass) {
   const W = 720, H = 340, padL = 60, padB = 70, padT = 20, padR = 20;
   // choose current platform family for the count metric
   const type = $("platform").value;
-  const isLeaf = type === "maple-leaf" || type === "custom-leaf" || type === "lily-pad";
+  const isLeaf = type === "maple-leaf" || type === "lily-pad";
   const series = [];
   const presetKeys = ["housefly","maple-seed","frog","duck","cat","monk","horse","car","lander","starship"];
   if (isLeaf) {
     const leaf = currentPlatform();
-    const indep = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "independent" }).count }));
-    const raft = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "raft" }).count }));
+    const indep = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "independent", tensionFactor: tf() }).count }));
+    const raft = presetKeys.map(k => ({ k, v: leavesForPayload(PAYLOADS[k].mass, { leaf, mode: "raft", tensionFactor: tf() }).count }));
     series.push({ name: "Leaves (independent)", color: "#58a6ff", data: indep });
     series.push({ name: "Leaves (raft)", color: "#f0883e", data: raft });
   } else {
     const t = (type === "deep-ice" ? 0.2 : parseFloat($("iceT").value)/1000);
-    const thin = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: 0.002, shape: plat_shape() }).area }));
-    const deep = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: t, shape: plat_shape() }).area }));
+    const thin = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: 0.002, shape: plat_shape(), tensionFactor: tf() }).area }));
+    const deep = presetKeys.map(k => ({ k, v: iceAreaForPayload(PAYLOADS[k].mass, { thickness: t, shape: plat_shape(), tensionFactor: tf() }).area }));
     series.push({ name: "Ice area (2 mm)", color: "#7ee787", data: thin });
     series.push({ name: `Ice area (${(t*1000)} mm)`, color: "#f0883e", data: deep });
   }
@@ -420,16 +436,18 @@ function renderCountsChart(mass) {
 function plat_shape(){ return $("iceShape") ? $("iceShape").value : "square"; }
 
 /* ---- wire up ---- */
-["platform","leafA","leafB","leafT","leafD","iceT","iceA","iceShape","payload","customMass"].forEach(id => {
+["platform","leafA","leafB","leafT","leafD","iceT","iceA","iceShape","payload","customMass","tension","legF"].forEach(id => {
   $(id).addEventListener("input", () => {
     // reflect slider values
     const map = { leafA:"leafAval", leafB:"leafBval", leafT:"leafTval", leafD:"leafDval", iceT:"iceTval", iceA:"iceAval" };
-    if (map[id]) $(map[id]).textContent = (id==="leafT"||id==="iceT") ? parseFloat($(id).value).toFixed(2) : $(id).value;
+    if (map[id]) $(map[id]).textContent = (id==="leafT") ? parseFloat($(id).value).toFixed(2) : (id==="iceT" ? parseFloat($(id).value).toFixed(1) : $(id).value);
+    if (id === "platform") resetIceForType();
     // picking a preset should drop any typed custom mass so the preset takes effect
     if (id === "payload") $("customMass").value = "";
     render();
   });
 });
+resetIceForType();
 render();
 </script>
 </body>
