@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiny Overworld - Ronnie's Experiments</title>
+  <meta name="description" content="A walkable pixel town with chatty villagers, tall grass encounters and ten creatures to catch. Nothing is saved.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+  <style>
+    :root {
+      --bg: #181818;
+      --panel: #1F1F1F;
+      --line: #313131;
+      --text: #FFFFFF;
+      --muted: #9B9B9B;
+      --accent: #FFCB45;
+      --font: "Geist Mono", ui-monospace, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font: 400 14px/20px var(--font);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
+      padding: 8px 12px;
+    }
+    header a { color: var(--muted); text-decoration: none; }
+    header a:hover { color: var(--accent); }
+    h1 { font-size: 16px; line-height: 24px; font-weight: 600; }
+    #count { color: var(--accent); font-weight: 600; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 16px; text-wrap: pretty; }
+    main { position: relative; flex: 1; min-height: 0; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+    #banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      background: var(--accent);
+      color: var(--bg);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+    }
+    ol {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+      padding: 8px 12px;
+    }
+    li {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 2px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 16px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    li b { display: block; font-size: 20px; line-height: 28px; font-weight: 400; }
+    li.got { border-color: var(--accent); color: var(--text); }
+    button {
+      font: 600 14px/20px var(--font);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    dialog {
+      margin: auto;
+      width: min(320px, calc(100vw - 32px));
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+    #foe { font-size: 72px; line-height: 1; }
+    #msg { margin: 12px 0 16px; text-wrap: balance; }
+    .row { display: flex; justify-content: center; gap: 8px; }
+    [hidden] { display: none !important; }
+    #pad {
+      display: none;
+      position: absolute;
+      inset: auto 12px 12px 12px;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    #pad button {
+      width: 48px;
+      height: 48px;
+      opacity: 0.85;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #arrows {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-areas: ". up ." "left . right" ". down .";
+    }
+    #talk { border-radius: 9999px; }
+    @media (pointer: coarse), (max-width: 700px) {
+      #pad { display: flex; }
+      .keys { display: none; }
+    }
+    @media (max-width: 700px) {
+      ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      li b { line-height: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="../../">← All experiments</a>
+    <h1>Tiny Overworld</h1>
+    <span aria-live="polite">Dex <span id="count">0/10</span></span>
+    <span class="hint keys">Move with WASD or arrows. Space or E to chat. Creatures hide in tall grass.</span>
+    <span class="hint">Nothing is saved — refresh resets the world.</span>
+  </header>
+
+  <main>
+    <canvas id="game" aria-label="Top down game world. Walk with the arrow keys or WASD."></canvas>
+    <div id="banner" role="status" hidden>🏆 You caught them all!</div>
+    <div id="pad">
+      <div id="arrows">
+        <button style="grid-area: up" data-key="ArrowUp" aria-label="Move up">▲</button>
+        <button style="grid-area: left" data-key="ArrowLeft" aria-label="Move left">◀</button>
+        <button style="grid-area: right" data-key="ArrowRight" aria-label="Move right">▶</button>
+        <button style="grid-area: down" data-key="ArrowDown" aria-label="Move down">▼</button>
+      </div>
+      <button id="talk" aria-label="Chat">💬</button>
+    </div>
+  </main>
+
+  <ol id="dex" aria-label="Creature Dex"></ol>
+
+  <dialog id="card" aria-labelledby="msg">
+    <div id="foe" aria-hidden="true"></div>
+    <p id="msg"></p>
+    <div class="row" id="choices">
+      <button id="catch">Catch</button>
+      <button id="run">Run</button>
+    </div>
+    <div class="row" id="done" hidden>
+      <button id="ok">Keep walking</button>
+    </div>
+  </dialog>
+
+<script>
+'use strict';
+
+// . grass  = path  ~ water  T tree  f flower  g tall grass  R roof  H wall  D door
+const MAP = `
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+TT.....f....TTT.........f.....TTTTTTTTTT
+T..gggg......T.......................~~T
+T..ggggg..f..........RRRRR....f...~~~~~T
+T..ggggg.............RRRRR......~~~~~~~T
+T...ggg.....RRRR.....HHDHH.....~~~~~~~~T
+T...........RRRR.......=.......~~~~~~~~T
+T.f.........HDHH.......=........~~~~~~~T
+TT...........=.........=.....f...~~~~~.T
+TT...........=.........=...........~~..T
+T....f.......=.........=...............T
+T.============================f........T
+T.=..........=.........=..=............T
+T.=...TT.....=....ff...=..=...ggggggg..T
+T.=...TT.....=....ff...=..=..ggggggggg.T
+T.=..........=.........=..=..ggggggggg.T
+T.=....f.....=.........=..=...ggggggg..T
+T.=..........===========..=....ggggg...T
+T.=.......................=............T
+T.==========..........f...=......TT....T
+T..........=..............=......TTT...T
+T..~~~.....=....ggggg.....=..f.........T
+T.~~~~~....=...ggggggg....=............T
+T.~~~~~~...=..gggggggg....==========...T
+T.~~~~~~...=..ggggggg..............=...T
+T..~~~~....=...ggggg.......TT......=.f.T
+TT...f.....=...............TTT.....=...T
+TT..........f........f.............=..TT
+TTTT....TT.........TTTT.....TT.......TTT
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+`.trim().split('\n');
+
+const T = 16, COLS = MAP[0].length, ROWS = MAP.length;
+const SOLID = '~TRHD';
+const walkable = (tx, ty) => MAP[ty]?.[tx] !== undefined && !SOLID.includes(MAP[ty][tx]);
+
+const CREATURES = [
+  ['🦆', 'Quackers'], ['🐢', 'Shellby'], ['🦉', 'Hootenanny'], ['🦊', 'Foxtrot'], ['🐸', 'Hopscotch'],
+  ['🐌', 'Escargo'], ['🦔', 'Pincushion'], ['🐿️', 'Nutcase'], ['🐍', 'Hisstory'], ['🐝', 'Buzzkill'],
+];
+
+const npcs = [
+  ['Mabel', 15, 11, '#C0486B', ['Tall grass rustles a lot here.', 'I baked nine pies. Ask why.', 'Lovely day for a wander.']],
+  ['Otto', 23, 9, '#4668C5', ['The pond is deeper than me.', 'My door sticks on Tuesdays.', 'Have you seen my other boot?']],
+  ['Juniper', 5, 19, '#2E8B7A', ['I count flowers. Lost count.', 'Shellby once outran me.', 'Running away is fine too.']],
+  ['Pip', 26, 14, '#D9772B', ['Ten creatures live out here!', 'I almost caught a Buzzkill.', 'Grass tickles my ankles.']],
+  ['Bram', 34, 23, '#7A55B5', ['Trees make great listeners.', 'This path goes places. Some.', 'Nothing sticks. Not even me.']],
+].map(([name, x, y, shirt, lines]) => ({
+  name, shirt, lines, line: 0, near: false, dir: 'down', moving: false,
+  x: x * T + 8, y: y * T + 8, tx: x, ty: y, wait: Math.random() * 2,
+}));
+
+// x, y is the centre of the tile the character stands on.
+const player = { x: 13 * T + 8, y: 10 * T + 8, dir: 'down', moving: false, shirt: '#E0413A', tile: '13,10' };
+const caught = new Set();
+const held = new Set();
+
+// Self check: the map is rectangular, everyone starts on open ground, and no open tile is sealed off.
+(function selfCheck() {
+  console.assert(MAP.every(row => row.length === COLS), 'map rows differ in length');
+  for (const c of [player, ...npcs]) console.assert(walkable(c.x / T | 0, c.y / T | 0), 'blocked spawn', c.name);
+  const seen = new Set(), queue = [[13, 10]];
+  while (queue.length) {
+    const [x, y] = queue.pop();
+    if (!walkable(x, y) || seen.has(y * COLS + x)) continue;
+    seen.add(y * COLS + x);
+    queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  const open = [...MAP.join('')].filter(t => !SOLID.includes(t)).length;
+  console.assert(seen.size === open, 'unreachable tiles', open - seen.size);
+})();
+
+// ---------- map art, painted once ----------
+const world = document.createElement('canvas');
+world.width = COLS * T;
+world.height = ROWS * T;
+(function paintMap() {
+  const g = world.getContext('2d');
+  MAP.forEach((row, ty) => [...row].forEach((t, tx) => {
+    const x = tx * T, y = ty * T, n = (tx * 7 + ty * 13) % 11;
+    const box = (color, dx, dy, w, h) => { g.fillStyle = color; g.fillRect(x + dx, y + dy, w, h); };
+    box('#6BAF4B', 0, 0, T, T);
+    box('#7CC25A', n, (n * 5) % 14, 2, 1);
+    box('#5A9A3F', (n * 3) % 13, (n * 7) % 13, 1, 2);
+    if (t === '=') {
+      box('#D8B878', 0, 0, T, T);
+      box('#C4A062', n, (n * 5) % 14, 2, 2);
+      box('#E6CB92', (n * 3) % 13, (n * 7) % 13, 2, 1);
+    } else if (t === '~') {
+      box('#3D7FCB', 0, 0, T, T);
+      box('#7FB4EC', n % 9, 4, 6, 1);
+      box('#7FB4EC', (n * 3) % 9, 11, 5, 1);
+      if (MAP[ty - 1]?.[tx] !== '~') box('#BFE0FF', 0, 0, T, 2);
+    } else if (t === 'T') {
+      box('#6B4423', 6, 11, 4, 5);
+      box('#1F5C34', 2, 3, 12, 9);
+      box('#1F5C34', 4, 1, 8, 13);
+      box('#2E7D46', 4, 3, 7, 6);
+      box('#4A9B5C', 5, 4, 3, 2);
+    } else if (t === 'f') {
+      const petal = ['#FF7FA8', '#FFF3B0', '#FFFFFF'][n % 3];
+      for (const [fx, fy] of [[3, 3], [10, 8], [4, 11]]) {
+        box(petal, fx, fy - 1, 2, 4);
+        box(petal, fx - 1, fy, 4, 2);
+        box('#E8A317', fx, fy, 2, 2);
+      }
+    } else if (t === 'g') {
+      box('#4C8F3A', 0, 0, T, T);
+      for (let i = 0; i < 8; i++) {
+        const gx = (i % 4) * 4 + 1, gy = i < 4 ? 2 : 9;
+        box('#2F6B2A', gx, gy + 1, 1, 5);
+        box('#86C95B', gx + 1, gy, 1, 5);
+        box('#2F6B2A', gx + 2, gy + 2, 1, 4);
+      }
+    } else if (t === 'R') {
+      box('#B5443C', 0, 0, T, T);
+      for (let ry = 3; ry < T; ry += 4) box('#8E302C', 0, ry, T, 1);
+      if (MAP[ty - 1][tx] !== 'R') box('#D9685C', 0, 0, T, 2);
+    } else if (t === 'H' || t === 'D') {
+      box('#EAD9B5', 0, 0, T, T);
+      box('#8E302C', 0, 0, T, 2);
+      box('#B59F78', 0, 15, T, 1);
+      if (t === 'D') {
+        box('#6B4423', 3, 3, 10, 13);
+        box('#FFCB45', 10, 9, 2, 2);
+      } else {
+        box('#6B4423', 3, 4, 10, 8);
+        box('#9FD4F5', 4, 5, 8, 6);
+        box('#6B4423', 7, 5, 2, 6);
+      }
+    }
+  }));
+})();
+
+// ---------- DOM ----------
+const $ = id => document.getElementById(id);
+const canvas = $('game'), ctx = canvas.getContext('2d'), card = $('card');
+
+function renderDex() {
+  $('dex').innerHTML = CREATURES.map(([emoji, name], i) => caught.has(i)
+    ? `<li class="got" title="${name}"><b>${emoji}</b>${name}</li>`
+    : `<li title="Not caught yet"><b>?</b>No. ${i + 1}</li>`).join('');
+  $('count').textContent = `${caught.size}/${CREATURES.length}`;
+  $('banner').hidden = caught.size < CREATURES.length;
+}
+renderDex();
+
+// ---------- encounters ----------
+let foe = 0;
+function encounter() {
+  held.clear();
+  player.moving = false;
+  foe = Math.random() * CREATURES.length | 0;
+  const [emoji, name] = CREATURES[foe];
+  $('foe').textContent = emoji;
+  $('msg').textContent = `A wild ${name} appeared!`;
+  $('choices').hidden = false;
+  $('done').hidden = true;
+  card.showModal();
+}
+
+$('catch').onclick = () => {
+  const name = CREATURES[foe][1];
+  if (Math.random() < 0.7) {
+    $('msg').textContent = caught.has(foe) ? `Caught another ${name}. Already in your Dex.` : `${name} joined your Dex!`;
+    caught.add(foe);
+    renderDex();
+  } else {
+    $('msg').textContent = `Oh no, ${name} fled.`;
+  }
+  $('choices').hidden = true;
+  $('done').hidden = false;
+  $('ok').focus();
+};
+$('run').onclick = $('ok').onclick = () => card.close();
+
+// ---------- input ----------
+const MOVES = {
+  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
+  ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+};
+
+function talk() {
+  const near = npcs.filter(n => n.near).sort((a, b) =>
+    Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+  if (near) near.line = (near.line + 1) % near.lines.length;
+}
+
+addEventListener('keydown', e => {
+  if (card.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (MOVES[e.code]) {
+    e.preventDefault();
+    held.add(e.code);
+  } else if (e.code === 'Space' || e.code === 'KeyE') {
+    e.preventDefault();
+    if (!e.repeat) talk();
+  }
+});
+addEventListener('keyup', e => held.delete(e.code));
+addEventListener('blur', () => held.clear());
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.onpointerdown = () => held.add(button.dataset.key);
+  button.onpointerup = button.onpointercancel = button.onpointerleave = () => held.delete(button.dataset.key);
+}
+$('talk').onclick = talk;
+$('pad').oncontextmenu = e => e.preventDefault();
+
+// ---------- simulation ----------
+// The player's hitbox is a small box around the feet.
+const blocked = (x, y) => [[-5, 0], [4, 0], [-5, 6], [4, 6]].some(([dx, dy]) => !walkable(Math.floor((x + dx) / T), Math.floor((y + dy) / T)));
+
+function movePlayer(dt) {
+  let dx = 0, dy = 0;
+  for (const key of held) { dx += MOVES[key][0]; dy += MOVES[key][1]; }
+  dx = Math.sign(dx);
+  dy = Math.sign(dy);
+  player.moving = !!(dx || dy);
+  if (!player.moving) return;
+  player.dir = dx ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  const step = 80 * dt / Math.hypot(dx, dy);
+  if (!blocked(player.x + dx * step, player.y)) player.x += dx * step;
+  if (!blocked(player.x, player.y + dy * step)) player.y += dy * step;
+
+  const tx = player.x / T | 0, ty = player.y / T | 0, tile = `${tx},${ty}`;
+  if (tile === player.tile) return;
+  player.tile = tile;
+  if (MAP[ty][tx] === 'g' && Math.random() < 0.12) encounter();
+}
+
+// Villagers never collide with the player, so they cannot trap anyone.
+function moveNpc(n, dt) {
+  const near = Math.hypot(n.x - player.x, n.y - player.y) <= 1.5 * T;
+  if (n.near && !near) n.line = (n.line + 1) % n.lines.length;
+  n.near = near;
+
+  const gx = n.tx * T + 8, gy = n.ty * T + 8;
+  const left = Math.hypot(gx - n.x, gy - n.y), step = 32 * dt;
+  n.moving = left > 0;
+  if (left > step) {
+    n.x += (gx - n.x) / left * step;
+    n.y += (gy - n.y) / left * step;
+    return;
+  }
+  n.x = gx;
+  n.y = gy;
+  if (near) {
+    n.dir = Math.abs(player.x - n.x) > Math.abs(player.y - n.y)
+      ? (player.x > n.x ? 'right' : 'left')
+      : (player.y > n.y ? 'down' : 'up');
+    return;
+  }
+  if ((n.wait -= dt) > 0) return;
+  n.wait = 0.4 + Math.random() * 2;
+  const [dir, dx, dy] = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]][Math.random() * 4 | 0];
+  n.dir = dir;
+  if (walkable(n.tx + dx, n.ty + dy) && !npcs.some(o => o.tx === n.tx + dx && o.ty === n.ty + dy)) {
+    n.tx += dx;
+    n.ty += dy;
+  }
+}
+
+// ---------- drawing ----------
+function drawCharacter(c, time) {
+  const x = Math.round(c.x), y = Math.round(c.y);
+  const step = c.moving && Math.floor(time / 150) % 2 ? 1 : 0;
+  const box = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(x + dx, y + dy, w, h); };
+  box('rgba(0,0,0,0.25)', -6, 5, 12, 3);
+  box('#2B2B3A', -4, 3, 3, 4 - step);
+  box('#2B2B3A', 1, 3, 3, 3 + step);
+  box(c.shirt, -5, -2, 10, 6);
+  box('#F2C39B', -5, -11, 10, 9);
+  box('#4A2F1D', -6, -13, 12, 4);
+  if (c.dir === 'up') {
+    box('#4A2F1D', -5, -10, 10, 7);
+  } else if (c.dir === 'down') {
+    box('#222222', -3, -7, 2, 2);
+    box('#222222', 1, -7, 2, 2);
+  } else {
+    const side = c.dir === 'right' ? 1 : -1;
+    box('#4A2F1D', side > 0 ? -6 : 2, -10, 4, 6);
+    box('#222222', side > 0 ? 2 : -4, -7, 2, 2);
+  }
+}
+
+function drawBubble(n, sx, sy, dpr) {
+  const font = weight => `${weight} ${12 * dpr}px "Geist Mono", ui-monospace, Menlo, monospace`;
+  const line = n.lines[n.line];
+  ctx.font = font(400);
+  const w = Math.max(ctx.measureText(line).width, ctx.measureText(n.name).width) + 16 * dpr;
+  const h = 40 * dpr;
+  const x = Math.max(4 * dpr, Math.min(canvas.width - w - 4 * dpr, sx - w / 2));
+  const y = Math.max(4 * dpr, sy - h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8 * dpr);
+  ctx.moveTo(sx - 4 * dpr, y + h);
+  ctx.lineTo(sx, y + h + 5 * dpr);
+  ctx.lineTo(sx + 4 * dpr, y + h);
+  ctx.fill();
+  ctx.fillStyle = '#181818';
+  ctx.textBaseline = 'top';
+  ctx.fillText(line, x + 8 * dpr, y + 21 * dpr);
+  ctx.font = font(600);
+  ctx.fillText(n.name, x + 8 * dpr, y + 5 * dpr);
+}
+
+function draw(time) {
+  const dpr = devicePixelRatio || 1;
+  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  // Integer device pixels per art pixel keeps the edges crisp.
+  const zoom = Math.max(1, Math.round(Math.min(w, h) / (12 * T)));
+  const camera = (pos, view, size) => view >= size ? (size - view) / 2 : Math.max(0, Math.min(size - view, pos - view / 2));
+  const cx = Math.round(camera(player.x, w / zoom, world.width) * zoom);
+  const cy = Math.round(camera(player.y, h / zoom, world.height) * zoom);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(zoom, 0, 0, zoom, -cx, -cy);
+  ctx.drawImage(world, 0, 0);
+  for (const c of [player, ...npcs].sort((a, b) => a.y - b.y)) drawCharacter(c, time);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const n of npcs) {
+    if (n.near) drawBubble(n, n.x * zoom - cx, (n.y - 15) * zoom - cy, dpr);
+  }
+}
+
+let last = 0;
+requestAnimationFrame(function frame(time) {
+  const dt = Math.min((time - last) / 1000, 0.05);
+  last = time;
+  if (!card.open) {
+    movePlayer(dt);
+    for (const n of npcs) moveNpc(n, dt);
+  }
+  draw(time);
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

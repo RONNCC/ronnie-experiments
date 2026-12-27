@@ -1,5 +1,14 @@
 [
   {
+    "id": "gather-world",
+    "title": "Tiny Overworld — A Pokémon/Gather-style Walkable World",
+    "description": "A retro top-down town drawn on canvas: walk around with keys or a touch pad, chat with five wandering villagers, and catch ten pun-named creatures hiding in the tall grass. Nothing is saved; refresh resets the world.",
+    "path": "experiments/gather-world/",
+    "category": "Games",
+    "tags": ["Canvas", "Game", "Interactive", "No Persistence"],
+    "date": "2026-12-26"
+  },
+  {
     "id": "composition-lab",
     "title": "Composition Lab — Make the frame mean something",
     "description": "A cinematic, beginner-first field guide to ten photography and cinematography composition techniques. Real, credited photographs with animated SVG guides, phone tips, a draggable viewfinder with live thirds/centering/lead-room/negative-space feedback, and a three-photo quiz using separate images.",
