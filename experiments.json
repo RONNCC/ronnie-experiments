@@ -20,7 +20,12 @@
     "description": "A retro top-down town drawn on canvas: walk around with keys or a touch pad, chat with five wandering villagers, and catch ten pun-named creatures hiding in the tall grass. Nothing is saved; refresh resets the world.",
     "path": "experiments/gather-world/",
     "category": "Games",
-    "tags": ["Canvas", "Game", "Interactive", "No Persistence"],
+    "tags": [
+      "Canvas",
+      "Game",
+      "Interactive",
+      "No Persistence"
+    ],
     "date": "2026-12-26"
   },
   {
@@ -29,7 +34,13 @@
     "description": "A cinematic, beginner-first field guide to ten photography and cinematography composition techniques. Real, credited photographs with animated SVG guides, phone tips, a draggable viewfinder with live thirds/centering/lead-room/negative-space feedback, and a three-photo quiz using separate images.",
     "path": "experiments/composition-lab/",
     "category": "Education",
-    "tags": ["Photography", "Cinematography", "Composition", "Visual Learning", "Interactive"],
+    "tags": [
+      "Photography",
+      "Cinematography",
+      "Composition",
+      "Visual Learning",
+      "Interactive"
+    ],
     "date": "2026-12-26"
   },
   {
@@ -864,5 +875,20 @@
       "Interactive"
     ],
     "date": "2026-12-08"
+  },
+  {
+    "id": "surface-force-lab",
+    "title": "Surface Force Lab — what can sit on still water, and how hard can it push back?",
+    "description": "An interactive model of the forces holding objects on the surface of still water: surface tension (σ·P), buoyancy reserve ((ρ_water/ρ_eff−1)·W), how many maple leaves or how much ice it takes to hold a monk, a cat, or a spaceship, and whether a monk could jump off a single leaf. Pure, tested physics in logic.mjs.",
+    "path": "experiments/surface-force-lab/",
+    "category": "Physics",
+    "tags": [
+      "Physics",
+      "Surface Tension",
+      "Buoyancy",
+      "Interactive",
+      "Simulation"
+    ],
+    "date": "2026-12-27"
   }
 ]
