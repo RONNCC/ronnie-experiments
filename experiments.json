@@ -1,5 +1,20 @@
 [
   {
+    "id": "age-vs-gpg",
+    "title": "age vs GPG, explained from zero",
+    "description": "Two tools for locking files, for first-timers: public and private keys, what is inside an age file, why signing is different, post-quantum keys, a measured speed test, and a row-by-row check of a comparison table.",
+    "path": "experiments/age-vs-gpg/",
+    "category": "Education",
+    "tags": [
+      "Cryptography",
+      "Security",
+      "age",
+      "GPG",
+      "Interactive"
+    ],
+    "date": "2026-12-27"
+  },
+  {
     "id": "gather-world",
     "title": "Tiny Overworld — A Pokémon/Gather-style Walkable World",
     "description": "A retro top-down town drawn on canvas: walk around with keys or a touch pad, chat with five wandering villagers, and catch ten pun-named creatures hiding in the tall grass. Nothing is saved; refresh resets the world.",
