@@ -76,6 +76,30 @@ footer{border-top:1px solid var(--line);margin-top:48px}
 .sources li{margin:0 0 6px}
 @media(min-width:640px){h1{font-size:36px}.cards{grid-template-columns:1fr 1fr}.card:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}}
+/* 3D structures viewer */
+.hero-cta{margin:0 0 8px;font-size:16px}
+.viewer-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.viewer-tabs button{font:inherit;font-size:14px;font-weight:600;color:var(--ink-soft);background:var(--card);border:1px solid var(--hairline);border-radius:99px;padding:8px 12px;cursor:pointer;transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)}
+.viewer-tabs button:hover{border-color:var(--accent)}
+.viewer-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.viewer-tabs button:active{transform:scale(.98)}
+.viewer-wrap{position:relative;width:100%;height:clamp(260px,55vw,380px);background:var(--well);border:1px solid var(--hairline);border-radius:8px;overflow:hidden}
+.viewer-wrap canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.viewer-wrap canvas:active{cursor:grabbing}
+.viewer-fallback{margin:0;padding:24px 16px;font-size:14px;color:var(--ink-muted)}
+.viewer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0 0}
+.viewer-controls button{font:inherit;font-size:14px;font-weight:600;color:var(--accent-deep);background:var(--accent-wash);border:1px solid var(--accent-line);border-radius:8px;padding:8px 12px;cursor:pointer;transition:background .3s var(--ease)}
+.viewer-controls button:hover{background:#d8e8e2}
+.h-toggle{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink-soft);cursor:pointer}
+.h-toggle input{width:16px;height:16px;max-width:none;padding:0;accent-color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 0;font-size:14px;color:var(--ink-soft)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:99px;border:1px solid var(--hairline)}
+.viewer-info{margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}
+.viewer-info-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 4px}
+.viewer-heading{font-weight:600;margin:0 0 4px}
+.viewer-text{margin:0 0 4px}
+.viewer-src{margin:0}
 </style>
 </head>
 <body>
@@ -93,6 +117,43 @@ footer{border-top:1px solid var(--line);margin-top:48px}
   <div class="box">
     <p><b>Short answer:</b> Magnesium oxide has the most elemental magnesium per capsule, about 60%, but it is often poorly absorbed. Citrate carries less, about 16%, and tends to absorb better. Bisglycinate carries 11 to 14% and is generally gentle, though head to head absorption evidence is limited. Supplement labels usually state the elemental magnesium amount directly, so you rarely need to calculate anything.</p>
   </div>
+  <p class="hero-cta"><a href="#structures">See the 3D structures of each form</a></p>
+
+  <section aria-labelledby="structures-h" id="structures">
+    <h2 id="structures-h">3D structures</h2>
+    <p class="note">Drag to rotate. Pinch or scroll to zoom. The model turns slowly until you touch it.</p>
+    <div class="box viewer-box reveal">
+      <div class="viewer-tabs" id="viewerTabs" role="group" aria-label="Choose a form">
+        <button type="button" data-form="oxide" aria-pressed="true">Oxide</button>
+        <button type="button" data-form="glycinate" aria-pressed="false">Bisglycinate</button>
+        <button type="button" data-form="citrate" aria-pressed="false">Citrate</button>
+        <button type="button" data-form="malate" aria-pressed="false">Malate</button>
+        <button type="button" data-form="stearate" aria-pressed="false">Stearate</button>
+        <button type="button" data-form="sucrosomial" aria-pressed="false">Sucrosomial</button>
+      </div>
+      <div class="viewer-wrap" id="viewerWrap">
+        <canvas id="viewerCanvas" aria-label="Interactive 3D model of the selected magnesium form. Drag to rotate, pinch or scroll to zoom."></canvas>
+        <p class="viewer-fallback" id="viewerFallback" hidden>3D models could not be rendered in this browser, so the interactive viewer is hidden. Everything else on this page still works.</p>
+      </div>
+      <div class="viewer-controls" id="viewerControls">
+        <button type="button" id="resetView">Reset view</button>
+        <label class="h-toggle"><input type="checkbox" id="hideHydrogens"> Hide hydrogens</label>
+      </div>
+      <div class="legend" aria-label="Element colours">
+        <span><i class="dot" style="background:#3f9d6e"></i>Mg</span>
+        <span><i class="dot" style="background:#d64545"></i>O</span>
+        <span><i class="dot" style="background:#3d3d3d"></i>C</span>
+        <span><i class="dot" style="background:#4a6fd4"></i>N</span>
+        <span><i class="dot" style="background:#e9e9e9"></i>H</span>
+      </div>
+      <div class="viewer-info">
+        <p class="viewer-info-label">What you are looking at</p>
+        <p class="viewer-heading" id="viewerHeading" hidden>No single structure</p>
+        <p class="viewer-text" id="viewerText"></p>
+        <p class="note viewer-src" id="viewerSrc"></p>
+      </div>
+    </div>
+  </section>
 
   <section aria-labelledby="chart-h">
     <h2 id="chart-h">Elemental magnesium by form</h2>
@@ -253,5 +314,7 @@ footer{border-top:1px solid var(--line);margin-top:48px}
   }else{document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')})}
 })();
 </script>
+<script src="structures.js"></script>
+<script type="module" src="viewer.js"></script>
 </body>
 </html>
