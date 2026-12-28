@@ -50,6 +50,7 @@ Interactive prototypes, physics simulations, algorithmic visualizers, and learni
 | **Cellular Automata Lab** | Simulations | Conway's Game of Life with interactive cell drawing and preset oscillators (Gosper Gun, Pulsar, Acorn). | [`experiments/cellular-automata/`](experiments/cellular-automata/) |
 | **Lower Leg Circulation & DVT Visualizer** | Simulations | Interactive educational model of calf-muscle pumping, venous return, healthy vs damaged valves, and the ~3-month clot-healing window. | [`experiments/lower-leg-circulation/`](experiments/lower-leg-circulation/) |
 | **Brake Heat Lab: Why Brakes Fade** | Simulations | Interactive lab on brake fade, heat soak, and vapor lock for every vehicle, not only race cars. Five simulations cover kinetic energy per stop, the thermal barrier from disc to fluid, fade over laps with clean versus blocked ducts, altitude and air density, and vapor lock pedal travel. | [`experiments/brake-heat-lab/`](experiments/brake-heat-lab/) |
+| **Magnesium Forms: What's in the Capsule** | Education | A plain, diagram first public reference comparing five magnesium supplement forms by elemental magnesium percent, with the strength of each claim labeled, a small capsule weight to elemental magnesium calculator, a note on magnesium stearate, and linked sources. | [`experiments/magnesium-forms/`](experiments/magnesium-forms/) |
 
 ---
 

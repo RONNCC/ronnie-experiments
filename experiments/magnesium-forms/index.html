@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magnesium Forms: What's in the Capsule</title>
+<meta name="description" content="A plain, diagram first reference comparing five magnesium supplement forms by elemental magnesium percent, with evidence strength labeled, a small calculator, and linked sources.">
+<meta name="theme-color" content="#faf9f5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232e6e62'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='15' font-weight='600' fill='%23faf9f5' text-anchor='middle'%3EMg%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/geist-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/geist-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{
+  color-scheme:light;
+  --paper:#faf9f5; --card:#ffffff; --well:#f1efe8; --line:#e0dcd1; --hairline:#d5d0c4;
+  --ink:#1b1a17; --ink-soft:#45423c; --ink-muted:#6e6a61;
+  --accent:#2e6e62; --accent-deep:#1f4f46; --accent-wash:#e4efeb; --accent-line:#bcd8d1;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;overflow-wrap:break-word}
+.skip{position:absolute;left:8px;top:-48px;background:var(--ink);color:var(--paper);padding:8px 12px;border-radius:8px;z-index:10;transition:top .2s var(--ease)}
+.skip:focus{top:8px}
+a{color:var(--accent-deep)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.topbar{border-bottom:1px solid var(--line);background:var(--paper)}
+.topbar-inner{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px}
+.back{display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-size:14px;font-weight:500;color:var(--ink-soft)}
+.back svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--ink-muted);text-transform:uppercase}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-deep);margin:0 0 8px}
+h1{font-size:30px;line-height:1.2;font-weight:600;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.3;font-weight:600;margin:48px 0 8px;text-wrap:balance}
+h3{font-size:18px;line-height:1.4;font-weight:600;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px;text-wrap:pretty}
+.lead{font-size:18px;line-height:1.55;color:var(--ink-soft);max-width:680px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+.box p:last-child{margin-bottom:0}
+.note{font-size:14px;color:var(--ink-muted)}
+/* chart */
+.chart{display:flex;flex-direction:column;gap:12px;margin:8px 0 4px}
+.bar-row{display:grid;grid-template-columns:1fr;gap:4px}
+.bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.bar-name{font-weight:600}
+.bar-num{white-space:nowrap;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.bar-track{position:relative;height:20px;background:var(--well);border:1px solid var(--hairline);border-radius:6px;overflow:hidden}
+.bar-fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:5px 0 0 5px}
+.bar-ext{position:absolute;top:0;bottom:0;background:var(--accent);opacity:.3}
+/* tags */
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.tag{display:inline-block;font-size:12px;line-height:1.4;font-weight:500;background:var(--accent-wash);color:var(--accent-deep);border:1px solid var(--accent-line);border-radius:99px;padding:2px 10px}
+.tag.warn{background:#f7efe2;color:#7a5310;border-color:#e6d5b8}
+/* cards */
+.cards{display:grid;grid-template-columns:1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .pct{font-size:14px;font-weight:600;color:var(--accent-deep);margin:0 0 8px}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:0 0 6px;text-wrap:pretty}
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:14px;font-weight:600}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--hairline);border-radius:8px;padding:8px 12px;width:100%;max-width:100%}
+.calc-out{background:var(--accent-wash);border:1px solid var(--accent-line);border-radius:8px;padding:12px 16px;font-size:16px}
+.calc-out b{font-weight:600;font-variant-numeric:tabular-nums}
+/* reveal */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+/* footer */
+footer{border-top:1px solid var(--line);margin-top:48px}
+.footer-inner{max-width:760px;margin:0 auto;padding:16px;font-size:14px;color:var(--ink-muted)}
+.sources{font-size:14px}
+.sources li{margin:0 0 6px}
+@media(min-width:640px){h1{font-size:36px}.cards{grid-template-columns:1fr 1fr}.card:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="back" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Experiments</a>
+    <span class="brand">Ronnie's Experiments</span>
+  </div>
+</header>
+<main id="main">
+  <p class="eyebrow">A plain reference page</p>
+  <h1>Magnesium Forms: What's in the Capsule</h1>
+  <p class="lead">Magnesium supplements come in different chemical forms. The capsule weight on the label is not the amount of magnesium itself. This page compares five common forms by the share of real magnesium, called elemental magnesium, that each one contains, and labels how strong the evidence is behind every claim.</p>
+  <div class="box">
+    <p><b>Short answer:</b> magnesium oxide has the most elemental magnesium per capsule, about 60%, but it is often poorly absorbed. Citrate and bisglycinate carry less per capsule, about 11 to 16%, but tend to absorb better. Supplement labels usually state the elemental magnesium amount directly, so you rarely need to calculate anything.</p>
+  </div>
+
+  <section aria-labelledby="chart-h">
+    <h2 id="chart-h">Elemental magnesium by form</h2>
+    <p class="note">Share of the compound weight that is actual magnesium. Bars show the range where salt forms and hydrates differ. Percentages are computed from formula weights or, for sucrosomial magnesium, a supplier figure.</p>
+    <div class="box">
+      <div class="chart" role="img" aria-label="Bar chart of elemental magnesium percent by form: magnesium oxide about 60 percent, sucrosomial magnesium 32 to 38 percent, magnesium citrate about 16 percent, magnesium malate 12 to 16 percent, magnesium bisglycinate 11 to 14 percent.">
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Magnesium oxide</span><span class="bar-num">about 60%</span></div>
+          <div class="bar-track"><span class="bar-fill" style="width:100%"></span></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Sucrosomial magnesium</span><span class="bar-num">32 to 38%</span></div>
+          <div class="bar-track"><span class="bar-fill" style="width:53.3%"></span><span class="bar-ext" style="left:53.3%;width:10%"></span></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Magnesium citrate</span><span class="bar-num">about 16%</span></div>
+          <div class="bar-track"><span class="bar-fill" style="width:26.7%"></span></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Magnesium malate</span><span class="bar-num">12 to 16%</span></div>
+          <div class="bar-track"><span class="bar-fill" style="width:19.3%"></span><span class="bar-ext" style="left:19.3%;width:6.5%"></span></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Magnesium bisglycinate</span><span class="bar-num">11 to 14%</span></div>
+          <div class="bar-track"><span class="bar-fill" style="width:19.5%"></span><span class="bar-ext" style="left:19.5%;width:4%"></span></div>
+        </div>
+      </div>
+      <p class="note" style="margin:12px 0 0">Higher percent means a smaller capsule can carry the same magnesium, not that the form is better absorbed.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="calc-h">
+    <h2 id="calc-h">Capsule weight to elemental magnesium</h2>
+    <p>Enter the compound weight in milligrams for a form, and see the elemental magnesium it corresponds to.</p>
+    <div class="box calc">
+      <div class="field">
+        <label for="form">Form</label>
+        <select id="form">
+          <option value="bisglycinate">Magnesium bisglycinate (11 to 14%)</option>
+          <option value="oxide">Magnesium oxide (about 60%)</option>
+          <option value="sucrosomial">Sucrosomial magnesium (32 to 38%)</option>
+          <option value="citrate">Magnesium citrate (about 16%)</option>
+          <option value="malate">Magnesium malate (12 to 16%)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mg">Compound weight (mg)</label>
+        <input id="mg" type="number" inputmode="decimal" min="0" step="any" placeholder="for example 500" value="500">
+      </div>
+      <div class="calc-out" id="out" aria-live="polite"></div>
+      <p class="note">Supplement labels usually already state the elemental magnesium amount, so you normally do not need to do this math.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="forms-h">
+    <h2 id="forms-h">The five forms, one card each</h2>
+    <div class="cards">
+      <article class="card reveal">
+        <h3>Magnesium bisglycinate (also sold as glycinate)</h3>
+        <p class="pct">About 11 to 14% elemental: 14.1% anhydrous, 11.7% dihydrate.</p>
+        <div class="tags"><span class="tag">Computed from formula weight</span></div>
+        <ul>
+          <li>Fully chelated products are generally gentle, but bulky per capsule, so more capsules are needed for the same magnesium.</li>
+          <li>Some products labeled glycinate are buffered with magnesium oxide.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <h3>Magnesium oxide</h3>
+        <p class="pct">About 60% elemental.</p>
+        <div class="tags"><span class="tag">Computed from formula weight</span><span class="tag warn">Often poorly absorbed, one small study</span><span class="tag warn">One isotope study, 12 patients, 1994</span></div>
+        <ul>
+          <li>A small 2001 study (Firoz and Graber, using urinary excretion) estimated 4% fractional absorption. That is one estimate, not a fixed rate.</li>
+          <li>A 1994 isotope study in 12 patients with ileal resection (Schuette) measured 22.8% for oxide versus 23.5% for a diglycinate chelate.</li>
+          <li>Can upset digestion. Also used as an antacid, a laxative and a buffering filler.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <h3>Sucrosomial magnesium</h3>
+        <p class="pct">About 32% elemental; products list 32 to 38%, and it varies by product.</p>
+        <div class="tags"><span class="tag">Supplier figure, varies by product</span><span class="tag warn">Absorption claim from one maker run study, 2018</span></div>
+        <ul>
+          <li>Magnesium oxide wrapped in a coating of phospholipids and sucrose esters.</li>
+          <li>Claims of higher absorption rest mainly on a 2018 study taken over a single day and run with the maker, PharmaNutra (Brilli et al.). Clinical benefit is not established.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <h3>Magnesium citrate</h3>
+        <p class="pct">About 16% elemental (anhydrous trimagnesium dicitrate; other citrate salts run lower).</p>
+        <div class="tags"><span class="tag">Computed from formula weight</span></div>
+        <ul>
+          <li>Well absorbed relative to oxide; can have a mild laxative effect.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <h3>Magnesium malate</h3>
+        <p class="pct">About 12 to 16% elemental: trihydrate 11.6%, anhydrous 15.5%.</p>
+        <div class="tags"><span class="tag">Computed from formula weight</span><span class="tag warn">Human evidence is thin</span><span class="tag warn">Daytime use is a marketing claim without good evidence</span></div>
+        <ul>
+          <li>Generally considered gentle and well absorbed, but human evidence is thin.</li>
+          <li>The idea that malate suits daytime use is a common marketing claim without good evidence.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="stearate-h">
+    <h2 id="stearate-h">What about magnesium stearate?</h2>
+    <div class="box reveal">
+      <div class="tags"><span class="tag">About 4% magnesium by weight, computed from formula weight</span></div>
+      <p>Magnesium stearate is a lubricant used in tiny amounts when making capsules and tablets, and it is usually listed under other ingredients. It is not a supplemental source of magnesium.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="absorb-h">
+    <h2 id="absorb-h">A general note on absorption</h2>
+    <div class="box reveal">
+      <p>The NIH Office of Dietary Supplements says that citrate, lactate, chloride and aspartate tend to be better absorbed than oxide and sulfate (<a href="https://ods.od.nih.gov/factsheets/magnesium-HealthProfessional/">NIH ODS magnesium fact sheet</a>).</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="sources-h">
+    <h2 id="sources-h">Sources</h2>
+    <ul class="sources">
+      <li><a href="https://ods.od.nih.gov/factsheets/magnesium-HealthProfessional/">NIH Office of Dietary Supplements, magnesium fact sheet for health professionals</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/11794633/">PubMed 11794633, Firoz and Graber 2001 (magnesium absorption, urinary excretion method)</a></li>
+      <li><a href="https://aspenjournals.onlinelibrary.wiley.com/doi/10.1177/0148607194018005430">Schuette et al. 1994, isotope study in 12 ileal resection patients (ASPEN Journals)</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/29630135/">PubMed 29630135, Brilli et al. 2018 (sucrosomial magnesium, study run with the maker)</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/14596323/">PubMed 14596323, additional magnesium absorption record</a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="footer-inner">General information, not medical advice.</div>
+</footer>
+<script>
+(function(){
+  var FORMS={
+    bisglycinate:{lo:11.7,hi:14.1},
+    oxide:{lo:60,hi:60},
+    sucrosomial:{lo:32,hi:38},
+    citrate:{lo:16,hi:16},
+    malate:{lo:11.6,hi:15.5}
+  };
+  var form=document.getElementById('form'),mg=document.getElementById('mg'),out=document.getElementById('out');
+  function fmt(n){return n>=10?String(Math.round(n)):n.toFixed(1)}
+  function calc(){
+    var f=FORMS[form.value],v=parseFloat(mg.value);
+    if(!f||isNaN(v)||v<0){out.textContent='Enter a compound weight in mg to see the elemental magnesium.';return}
+    var lo=v*f.lo/100,hi=v*f.hi/100;
+    if(f.lo===f.hi){out.innerHTML='About <b>'+fmt(lo)+' mg</b> of elemental magnesium in '+fmt(v)+' mg of compound.'}
+    else{out.innerHTML='About <b>'+fmt(lo)+' to '+fmt(hi)+' mg</b> of elemental magnesium in '+fmt(v)+' mg of compound (the form spans '+f.lo+' to '+f.hi+'%).'}
+  }
+  form.addEventListener('change',calc);mg.addEventListener('input',calc);calc();
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+    document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+  }else{document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')})}
+})();
+</script>
+</body>
+</html>

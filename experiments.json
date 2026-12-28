@@ -890,5 +890,20 @@
       "Simulation"
     ],
     "date": "2026-12-27"
+  },
+  {
+    "id": "magnesium-forms",
+    "title": "Magnesium Forms: What's in the Capsule",
+    "description": "A plain, diagram first reference comparing five magnesium supplement forms by elemental magnesium percent, with the strength of each claim labeled, a small capsule weight to elemental magnesium calculator, a note on magnesium stearate, and linked sources.",
+    "path": "experiments/magnesium-forms/",
+    "category": "Education",
+    "tags": [
+      "Health",
+      "Supplements",
+      "Reference",
+      "Diagram",
+      "Interactive"
+    ],
+    "date": "2026-12-28"
   }
 ]
