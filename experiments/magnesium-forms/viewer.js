@@ -123,7 +123,17 @@
 
     var hMeshes = [];   // meshes to hide when hydrogens are hidden
     var homeDistance = 12, homeRadius = 1;
+    var homeDir = new THREE.Vector3(0, 0.35, 1).normalize();
+    var userZoomed = false;
     var spinning = !REDUCED;
+
+    // Fit the camera so the model's bounding sphere, atoms plus their radii,
+    // stays fully inside the view at default zoom in both fov axes, at any rotation.
+    function fitDistance(aspect) {
+      var fovY = camera.fov * Math.PI / 180;
+      var fovX = 2 * Math.atan(Math.tan(fovY / 2) * aspect);
+      return Math.max(homeRadius / Math.sin(fovY / 2), homeRadius / Math.sin(fovX / 2)) * 1.08;
+    }
     var current = FORMS[0];
 
     function clearModel() {
@@ -143,7 +153,9 @@
       pts.forEach(function (p) { center.add(p); });
       center.divideScalar(pts.length);
       var radius = 0;
-      pts.forEach(function (p) { radius = Math.max(radius, p.distanceTo(center)); });
+      data.atoms.forEach(function (a, i) {
+        radius = Math.max(radius, pts[i].distanceTo(center) + ELEMENTS[a[0]].radius);
+      });
 
       var up = new THREE.Vector3(0, 1, 0);
       data.atoms.forEach(function (a, i) {
@@ -167,13 +179,13 @@
       });
 
       homeRadius = radius;
-      homeDistance = Math.min(Math.max(radius * 2.6, 7), 60);
+      homeDistance = fitDistance(camera.aspect || 1);
       resetView();
       applyHydrogenToggle();
     }
 
     function resetView() {
-      camera.position.set(0, homeRadius * 0.7, homeDistance);
+      camera.position.copy(homeDir).multiplyScalar(homeDistance);
       camera.lookAt(0, 0, 0);
       model.rotation.set(0.35, -0.6, 0);
     }
@@ -204,7 +216,7 @@
       } else if (pointers.size === 2) {
         var pts = Array.from(pointers.values());
         var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinch > 0) zoomBy(lastPinch / d);
+        if (lastPinch > 0) { userZoomed = true; zoomBy(lastPinch / d); }
         lastPinch = d;
       }
     });
@@ -217,6 +229,7 @@
     canvas.addEventListener("wheel", function (e) {
       e.preventDefault();
       spinning = false;
+      userZoomed = true;
       zoomBy(1 + Math.sign(e.deltaY) * 0.08);
     }, { passive: false });
 
@@ -226,7 +239,7 @@
       camera.position.setLength(d);
     }
 
-    if (resetBtn) resetBtn.addEventListener("click", function () { resetView(); });
+    if (resetBtn) resetBtn.addEventListener("click", function () { userZoomed = false; resetView(); });
     if (hideH) hideH.addEventListener("change", applyHydrogenToggle);
 
     // ---- tabs ----
@@ -249,6 +262,11 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      homeDistance = fitDistance(camera.aspect);
+      if (!userZoomed) {
+        camera.position.copy(homeDir).multiplyScalar(homeDistance);
+        camera.lookAt(0, 0, 0);
+      }
     }
     if (window.ResizeObserver) {
       new ResizeObserver(resize).observe(wrap);
