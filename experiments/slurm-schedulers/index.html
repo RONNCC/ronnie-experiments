@@ -77,8 +77,8 @@
           </div>
           <dl class="hero-stats">
             <div><dt>sbatch flags</dt><dd>15</dd></div>
-            <div><dt>Interactive labs</dt><dd>12</dd></div>
-            <div><dt>Pages to read</dt><dd>7</dd></div>
+            <div><dt>Interactive labs</dt><dd>11</dd></div>
+            <div><dt>Chapters</dt><dd>7</dd></div>
           </dl>
         </div>
 
@@ -307,11 +307,11 @@
               request could otherwise ask for any node.
             </p>
           </li>
-          <li class="step" data-part="node stepd job" data-caption="slurmd spawns slurmstepd for the job. slurmstepd launches tasks, collects accounting, handles signals, applies cgroup limits, and exits when the step does.">
+          <li class="step" data-part="node stepd job" data-caption="slurmd spawns a slurmstepd when a job step starts. It launches that step's tasks, collects accounting, handles signals, applies cgroup limits, and exits when the step does.">
             <span class="step-kicker">Step 5 of 7</span>
             <h3>The node runs a step</h3>
             <p>
-              <code>slurmd</code> spawns <code>slurmstepd</code> per job. The step daemon launches
+              <code>slurmd</code> spawns a <code>slurmstepd</code> for each job step. The step daemon launches
               tasks, handles standard input and output, collects accounting, applies cgroup limits
               and signal handling, and ends with the step.
             </p>
@@ -755,7 +755,7 @@
         </div>
         <div class="flag-row" data-flag="time">
           <dt id="flag-time">--time</dt>
-          <dd data-col="asks for">A wall clock limit, defaulting to the partition maximum. Resolution is one minute. At the limit, tasks get SIGTERM then SIGKILL.</dd>
+          <dd data-col="asks for">A wall clock limit. If you omit it, the partition's <code>DefaultTime</code> applies, or its <code>MaxTime</code> when <code>DefaultTime</code> is not set. Resolution is one minute. At the limit, tasks get SIGTERM then SIGKILL.</dd>
           <dd data-col="if you get it wrong">Too short means your job dies with state <code>TO</code>. Longer than the partition allows leaves the job pending. Too generous is not a lie the scheduler can see through, but it makes backfill treat your job as a huge block and hurts everyone behind you.</dd>
         </div>
         <div class="flag-row" data-flag="array">
@@ -839,8 +839,9 @@
         <p>
           Four daemons matter. <code>slurmctld</code> is the controller: it holds the queue and
           decides who gets resources. <code>slurmd</code> runs on every compute node and starts,
-          watches and kills work. <code>slurmstepd</code> is spawned per job on a node to supervise
-          that job's steps. <code>slurmdbd</code> writes accounting history to a database.
+          watches and kills work. <code>slurmstepd</code> is spawned by <code>slurmd</code> when a
+          job step launches and exits when that step ends. <code>slurmdbd</code> writes accounting
+          history to a database.
         </p>
         <p>
           MUNGE is not a Slurm daemon. It is the authentication service that proves to each daemon
@@ -860,7 +861,7 @@
                 <div class="life-cell" data-part="submit"><b>1 Submit</b><span>sbatch sends the script and the request</span></div>
                 <div class="life-cell" data-part="queue"><b>2 Queue</b><span>slurmctld holds it as pending</span></div>
                 <div class="life-cell" data-part="alloc"><b>3 Allocate</b><span>nodes chosen, job configuring</span></div>
-                <div class="life-cell" data-part="run"><b>4 Run</b><span>slurmd starts slurmstepd and tasks</span></div>
+                <div class="life-cell" data-part="run"><b>4 Run</b><span>slurmd starts slurmstepd for the step</span></div>
                 <div class="life-cell" data-part="cleanup"><b>5 Clean up</b><span>completing, epilog, state settled</span></div>
                 <div class="life-cell" data-part="record"><b>6 Record</b><span>accounting written, resources freed</span></div>
               </div>
@@ -898,12 +899,13 @@
               Prologs are site supplied setup scripts.
             </p>
           </li>
-          <li class="step" data-part="run" data-caption="slurmd starts slurmstepd on each node, which launches tasks inside the allocation. The job is now running (R) and cgroup limits apply.">
+          <li class="step" data-part="run" data-caption="On each node, slurmd starts a slurmstepd for the step, which launches its tasks inside the allocation. The job is now running (R) and cgroup limits apply.">
             <span class="step-kicker">Step 4 of 6</span>
             <h3>Run</h3>
             <p>
-              <code>slurmd</code> starts <code>slurmstepd</code>, which launches the tasks and
-              supervises them: input, output, signals, accounting samples, cgroup limits. The job is
+              <code>slurmd</code> starts a <code>slurmstepd</code> for the step, which launches the
+              tasks and supervises them: input, output, signals, accounting samples, cgroup limits.
+              That daemon ends with its step, not with the whole job. The job is
               <code>R</code>.
             </p>
           </li>
@@ -1024,10 +1026,10 @@
       </p>
 
       <div class="prose" style="margin-top: var(--sp-400)">
-        <h3>Heartbeats, and what happens when a node dies</h3>
+        <h3>Node health, and what happens when a node dies</h3>
         <p>
-          Every <code>slurmd</code> sends the controller a heartbeat. If the controller hears
-          nothing for <code>SlurmdTimeout</code> seconds, 300 by default, it marks the node
+          The controller polls each <code>slurmd</code>. If a node's <code>slurmd</code> does not
+          answer within <code>SlurmdTimeout</code> seconds, 300 by default, the controller marks the node
           <strong>DOWN</strong> and stops placing work there. A job that was running on it ends as
           <code>NF</code> unless it is allowed to requeue, in which case it can start again from the
           beginning with the same job ID.
@@ -1406,7 +1408,7 @@
               </label>
               <label class="toggle">
                 <input type="checkbox" id="isoTmp">
-                <span><b>Private /tmp</b><span><code>NamespaceType=namespace/tmpfs</code> plus <code>PrologFlags=Contain</code>. A mount namespace per job.</span></span>
+                <span><b>Private /tmp</b><span><code>NamespaceType=namespace/tmpfs</code> plus <code>PrologFlags=Contain</code>. Current releases use that name; older ones configure the same plugin as <code>JobContainerType=job_container/tmpfs</code>. A mount namespace per job.</span></span>
               </label>
               <label class="toggle">
                 <input type="checkbox" id="isoPam" checked>
@@ -1906,7 +1908,7 @@
         <div class="gloss-item"><dt>Scheduler</dt><dd>The component that chooses which pending job runs next and where.</dd></div>
         <div class="gloss-item"><dt>slurmd</dt><dd>The per node daemon that starts, monitors and kills work on that node.</dd></div>
         <div class="gloss-item"><dt>slurmdbd</dt><dd>The accounting daemon that stores job history and associations in a database.</dd></div>
-        <div class="gloss-item"><dt>slurmstepd</dt><dd>The per job daemon on a node that supervises steps, output, signals and limits.</dd></div>
+        <div class="gloss-item"><dt>slurmstepd</dt><dd>The per step daemon on a node, spawned by slurmd when a step starts. It supervises that step's tasks, output, signals and limits, and exits when the step ends.</dd></div>
         <div class="gloss-item"><dt>Time limit</dt><dd>The maximum wall clock time a job may run before Slurm terminates it.</dd></div>
         <div class="gloss-item"><dt>TRES</dt><dd>Trackable resource, such as cpu, memory, a GPU or a license. Slurm accounts for each kind separately.</dd></div>
       </dl>
@@ -1941,7 +1943,7 @@
         <li><a href="https://slurm.schedmd.com/preempt.html">Preemption</a><span>PreemptType, PreemptMode OFF, CANCEL, REQUEUE, SUSPEND, GANG, GraceTime and the requeue requirement.</span></li>
         <li><a href="https://slurm.schedmd.com/cgroups.html">Control Group in Slurm</a><span>proctrack/cgroup, task/cgroup and jobacct_gather/cgroup; what each plugin constrains; cgroup v1 deprecation.</span></li>
         <li><a href="https://slurm.schedmd.com/cgroup.conf.html">cgroup.conf(5)</a><span>ConstrainCores, ConstrainRAMSpace, ConstrainDevices, AllowedRAMSpace and the OOM behavior notes.</span></li>
-        <li><a href="https://slurm.schedmd.com/job_container.conf.html">job_container.conf(5)</a><span>Private mount namespaces for /tmp and /dev/shm, BasePath, and the PrologFlags=Contain requirement.</span></li>
+        <li><a href="https://slurm.schedmd.com/job_container.conf.html">job_container.conf(5)</a><span>Private mount namespaces for /tmp and /dev/shm, BasePath, PrologFlags=Contain, and the current NamespaceType=namespace/tmpfs name (older releases: JobContainerType=job_container/tmpfs).</span></li>
         <li><a href="https://slurm.schedmd.com/pam_slurm_adopt.html">pam_slurm_adopt</a><span>Blocking SSH to nodes without a job, adopting sessions into the external step, and its prerequisites.</span></li>
         <li><a href="https://slurm.schedmd.com/gres.html">Generic Resource (GRES) Scheduling</a><span>GPU requests, MPS management, MIG management, sharding and shared GRES behavior.</span></li>
         <li><a href="https://slurm.schedmd.com/gres.conf.html">gres.conf(5)</a><span>Device files, cores, AutoDetect and shard configuration on nodes.</span></li>

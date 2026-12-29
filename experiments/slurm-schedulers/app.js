@@ -1603,7 +1603,7 @@
       }
       facts.push(
         state.tmp
-          ? "Files: job_container/tmpfs mounts a private /tmp for the job, so two jobs cannot see each other's temporary files. It does not make the rest of the filesystem private."
+          ? "Files: the namespace/tmpfs plugin mounts a private /tmp for the job, so two jobs cannot see each other's temporary files. Current releases configure it with NamespaceType=namespace/tmpfs; older ones use JobContainerType=job_container/tmpfs. It does not make the rest of the filesystem private."
           : "Files: /tmp is shared. One job can read another job's temporary files if the permissions allow it."
       );
       facts.push(
