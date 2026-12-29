@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a Slurm Scheduler: how a cluster decides who runs next</title>
+<meta name="description" content="A picture first, interactive guide to workload scheduling for software engineers who have never run a cluster: the problem, sbatch flags, the daemons, backfill, priority, cgroups and isolation, and where Slurm fits beside Kubernetes and Airflow.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f8f7f2">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Inside a Slurm Scheduler">
+<meta property="og:description" content="How a cluster decides who runs next. A picture first guide to Slurm, with a sbatch builder, a backfill Gantt, priority sliders and an isolation lab.">
+<meta property="og:url" content="https://sghose.me/ronnie-experiments/experiments/slurm-schedulers/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inside a Slurm Scheduler">
+<meta name="twitter:description" content="Many jobs, finite nodes. An interactive guide to how Slurm allocates hardware, for engineers who have never run a cluster.">
+<link rel="canonical" href="https://sghose.me/ronnie-experiments/experiments/slurm-schedulers/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="back-link" href="../../">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      All experiments
+    </a>
+    <span class="brand">Slurm, from zero</span>
+    <nav class="nav-rail" id="navRail" aria-label="Sections of this guide">
+      <a href="#system">System</a>
+      <a href="#problem">Problem</a>
+      <a href="#request">Request</a>
+      <a href="#machinery">Machinery</a>
+      <a href="#decision">Decision</a>
+      <a href="#boundaries">Boundaries</a>
+      <a href="#compare">Compare</a>
+      <a href="#check">Quiz</a>
+      <a href="#glossary">Glossary</a>
+      <a href="#sources">Sources</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navRail" aria-label="Open section menu">
+      <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <path class="line-a" d="M2 6.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path class="line-b" d="M2 11.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================================================ HERO -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">Cluster computing, from zero</p>
+          <h1 class="heading-1" id="hero-title">One thousand jobs. One pile of hardware.</h1>
+          <p class="lede">
+            A workload manager decides which job runs, on which computer, and when. This guide is
+            about Slurm, the scheduler used on many research clusters, written for engineers who
+            can code but have never booked a node.
+          </p>
+          <p class="hero-note">
+            No install, no account, nothing to run. Every example is synthetic and every claim is
+            checked against the official Slurm documentation, linked at the end.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#system">Start with the picture</a>
+            <a class="btn btn-ghost" href="#request">Try the sbatch builder</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>sbatch flags</dt><dd>15</dd></div>
+            <div><dt>Interactive labs</dt><dd>10</dd></div>
+            <div><dt>Pages to read</dt><dd>7</dd></div>
+          </dl>
+        </div>
+
+        <figure class="figure hero-figure" aria-labelledby="hero-fig-title">
+          <div class="figure-head">
+            <span id="hero-fig-title">Figure 0</span>
+            <span class="figure-tag">the whole system</span>
+          </div>
+          <div class="figure-canvas">
+            <div class="sysmap" aria-hidden="false">
+              <div class="sysmap-panel">
+                <p class="sysmap-label">Where you type</p>
+                <div class="sysbox">
+                  <b>Your shell</b>
+                  <span>ssh, git, scp, sbatch</span>
+                </div>
+                <div class="sysbox">
+                  <b>Login node</b>
+                  <span>shared, not scheduled, no heavy work</span>
+                </div>
+                <div class="sysbox">
+                  <b>Shared filesystem</b>
+                  <span>home, scratch, datasets mounted everywhere</span>
+                </div>
+              </div>
+              <div class="sysmap-arrow" aria-hidden="true">&rarr;</div>
+              <div class="sysmap-panel">
+                <p class="sysmap-label">Where the queue lives</p>
+                <div class="sysbox is-key">
+                  <b>slurmctld</b>
+                  <span>the queue, the scheduler, the record of every allocation</span>
+                </div>
+                <div class="sysbox">
+                  <b>State save files</b>
+                  <span>what the controller writes so a crash does not forget</span>
+                </div>
+                <div class="sysbox">
+                  <b>slurmdbd</b>
+                  <span>accounting history in a database</span>
+                </div>
+              </div>
+              <div class="sysmap-arrow" aria-hidden="true">&rarr;</div>
+              <div class="sysmap-panel">
+                <p class="sysmap-label">Where work runs</p>
+                <div class="sysnode">
+                  <span class="node-name">gpu01</span><span class="node-role">slurmd</span>
+                  <span class="node-load"><i style="width:80%"></i></span>
+                </div>
+                <div class="sysnode">
+                  <span class="node-name">gpu02</span><span class="node-role">slurmd</span>
+                  <span class="node-load"><i style="width:45%"></i></span>
+                </div>
+                <div class="sysnode">
+                  <span class="node-name">cpu07</span><span class="node-role">slurmd</span>
+                  <span class="node-load"><i style="width:60%"></i></span>
+                </div>
+                <div class="sysbox">
+                  <b>MUNGE</b>
+                  <span>shared key that proves every message is from a cluster host</span>
+                </div>
+              </div>
+              <div class="sysmap-band">
+                <b>One network. One identity. One time.</b>
+                <span>Every daemon authenticates to every other. Clocks must agree.</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <p>
+              The whole system in one picture. Your commands reach a controller, which holds the
+              queue and the plan. Compute nodes run a daemon that starts and watches your job.
+              Accounting and storage sit beside the controller, not inside it.
+            </p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SYSTEM -->
+  <section class="section" id="system" aria-labelledby="system-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 1</p>
+        <h2 id="system-title">Six moving parts, one picture</h2>
+        <p>
+          Start with the words. A <strong>cluster</strong> is a set of computers, joined by a fast
+          network, managed as one pool. Each computer is a <strong>node</strong>. The computers you
+          log in to are <strong>login nodes</strong>; the ones that run your work are
+          <strong>compute nodes</strong>. A <strong>job</strong> is a program plus a resource
+          request: so many CPUs, so much memory, so many GPUs, for at most so long. A
+          <strong>job step</strong> is a set of tasks launched together inside a job. A
+          <strong>partition</strong>, often called a queue, is a named group of nodes with its own
+          limits. A <strong>daemon</strong> is a background program with no window. The
+          <strong>controller</strong> is the daemon that holds the queue and makes the decisions.
+        </p>
+        <p>
+          Scroll the steps, or use the buttons. The figure stays with you and lights up the part
+          being described.
+        </p>
+      </header>
+
+      <div class="scrolly" data-scrolly="system">
+        <div class="scrolly-figure-col">
+          <figure class="figure figure-sticky" aria-labelledby="sys-fig-title">
+            <div class="figure-head">
+              <span id="sys-fig-title">Figure 1</span>
+              <span class="figure-tag">the whole system</span>
+            </div>
+            <div class="figure-canvas" id="sysCanvas">
+              <div class="sysmap">
+                <div class="sysmap-panel">
+                  <p class="sysmap-label">You, and where you type</p>
+                  <div class="sysbox" data-part="submit">
+                    <b>Your shell</b>
+                    <span>sbatch, squeue, scancel</span>
+                  </div>
+                  <div class="sysbox" data-part="login">
+                    <b>Login node</b>
+                    <span>ssh lands here. Jobs do not run here.</span>
+                  </div>
+                  <div class="sysbox" data-part="fs">
+                    <b>Shared filesystem</b>
+                    <span>home and scratch, mounted on every node</span>
+                  </div>
+                </div>
+                <div class="sysmap-arrow" aria-hidden="true">&rarr;</div>
+                <div class="sysmap-panel">
+                  <p class="sysmap-label">The controller</p>
+                  <div class="sysbox is-key" data-part="ctld">
+                    <b>slurmctld</b>
+                    <span>queue, scheduler, allocation record</span>
+                  </div>
+                  <div class="sysbox" data-part="state">
+                    <b>StateSaveLocation</b>
+                    <span>on disk, rewritten every few seconds</span>
+                  </div>
+                  <div class="sysbox" data-part="backup">
+                    <b>Backup slurmctld</b>
+                    <span>optional second host, same state files</span>
+                  </div>
+                  <div class="sysbox" data-part="dbd">
+                    <b>slurmdbd</b>
+                    <span>accounting database</span>
+                  </div>
+                  <div class="sysbox" data-part="auth">
+                    <b>MUNGE</b>
+                    <span>shared key, authenticated messages</span>
+                  </div>
+                </div>
+                <div class="sysmap-arrow" aria-hidden="true">&rarr;</div>
+                <div class="sysmap-panel">
+                  <p class="sysmap-label">The compute nodes</p>
+                  <div class="sysnode" data-part="node">
+                    <span class="node-name">gpu01</span><span class="node-role">slurmd</span>
+                    <span class="node-load"><i style="width:80%"></i></span>
+                  </div>
+                  <div class="sysnode" data-part="node">
+                    <span class="node-name">gpu02</span><span class="node-role">slurmd</span>
+                    <span class="node-load"><i style="width:45%"></i></span>
+                  </div>
+                  <div class="sysnode" data-part="stepd">
+                    <span class="node-name">cpu07</span><span class="node-role">slurmd + slurmstepd</span>
+                    <span class="node-load"><i style="width:60%"></i></span>
+                  </div>
+                  <div class="sysnode" data-part="job">
+                    <span class="node-name">cpu08</span><span class="node-role">your job runs here</span>
+                    <span class="node-load"><i style="width:100%"></i></span>
+                  </div>
+                </div>
+                <div class="sysmap-band" data-part="net">
+                  <b>Network and identity</b>
+                  <span>every message authenticated, every clock in sync</span>
+                </div>
+              </div>
+            </div>
+            <figcaption id="sysCaption">
+              <p>The system at rest: a shell, a controller, four compute nodes, storage and accounting.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <ol class="scrolly-steps" id="sysSteps">
+          <li class="step is-active" data-part="submit login" data-caption="A command leaves your shell and reaches the controller. The script itself is copied to the controller, not run on the login node.">
+            <span class="step-kicker">Step 1 of 7</span>
+            <h3>You hand over a script, not a command</h3>
+            <p>
+              <code>sbatch train.sh</code> sends the script and your resource request to the
+              controller, prints a job ID, and exits. Your shell is free immediately. The login
+              node is only carrying the conversation.
+            </p>
+            <p>
+              Nothing has run on a compute node yet, and may not for hours.
+            </p>
+          </li>
+          <li class="step" data-part="ctld state" data-caption="The controller is the single source of truth: pending jobs, node states, and who holds which resources. It writes that state to disk so a restart can recover.">
+            <span class="step-kicker">Step 2 of 7</span>
+            <h3>The controller holds the plan</h3>
+            <p>
+              <code>slurmctld</code> knows every pending job, every node state, and every current
+              allocation. It rewrites its state to disk frequently, every few seconds by default,
+              because a crash must not forget a queue.
+            </p>
+          </li>
+          <li class="step" data-part="backup state" data-caption="A backup controller on another host reads the same state on shared storage and takes over if the primary stops responding. Whether you have one is a site decision.">
+            <span class="step-kicker">Step 3 of 7</span>
+            <h3>A second controller can stand in</h3>
+            <p>
+              Many sites configure a backup <code>slurmctld</code> on a different host. Both read
+              the same state on a shared filesystem; the backup takes over when the primary stops
+              answering.
+            </p>
+            <p>
+              Small clusters often run one controller and accept the outage.
+            </p>
+          </li>
+          <li class="step" data-part="ctld node net" data-caption="A scheduling decision becomes an allocation record, then a message to slurmd on each chosen node. MUNGE authenticates the message.">
+            <span class="step-kicker">Step 4 of 7</span>
+            <h3>A decision becomes a dispatch</h3>
+            <p>
+              When resources free up, the scheduler picks a job and the controller records the
+              allocation. <code>slurmd</code> on each chosen node is told to start the work.
+            </p>
+            <p>
+              Every one of those messages is authenticated. On a shared cluster, a forged
+              request could otherwise ask for any node.
+            </p>
+          </li>
+          <li class="step" data-part="node stepd job" data-caption="slurmd spawns slurmstepd for the job. slurmstepd launches tasks, collects accounting, handles signals, applies cgroup limits, and exits when the step does.">
+            <span class="step-kicker">Step 5 of 7</span>
+            <h3>The node runs a step</h3>
+            <p>
+              <code>slurmd</code> spawns <code>slurmstepd</code> per job. The step daemon launches
+              tasks, handles standard input and output, collects accounting, applies cgroup limits
+              and signal handling, and ends with the step.
+            </p>
+          </li>
+          <li class="step" data-part="fs node" data-caption="Slurm sends the script text, not your files. Home, scratch and datasets must already be mounted at the same paths on the node.">
+            <span class="step-kicker">Step 6 of 7</span>
+            <h3>Storage is shared, not copied</h3>
+            <p>
+              Home directories and scratch space usually live on a shared filesystem mounted on
+              every node. Slurm does not move your files. A path that works on the login node must
+              also exist on the compute node.
+            </p>
+          </li>
+          <li class="step" data-part="dbd ctld" data-caption="slurmdbd stores accounting records: who ran what, for how long, charged to which account. Fair share and QOS limits are computed from that history.">
+            <span class="step-kicker">Step 7 of 7</span>
+            <h3>Accounting remembers</h3>
+            <p>
+              <code>slurmdbd</code> writes history to a database: jobs, time, resources, account.
+              Fair share, QOS limits and per association caps are computed from it.
+            </p>
+            <p>
+              If your site does not run it, those features are simply not available.
+            </p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="step-nav" data-scrolly-nav="system">
+        <div class="step-nav-buttons">
+          <button class="btn btn-sm" type="button" data-step-prev>Prev</button>
+          <button class="btn btn-sm btn-primary" type="button" data-step-next>Next</button>
+        </div>
+        <span class="step-count" data-step-count>Step 1 of 7</span>
+      </div>
+
+      <div class="grid-2" style="margin-top: var(--sp-300)">
+        <div class="card">
+          <h3>What the arrows do not mean</h3>
+          <p>
+            Slurm starts your program; it does not run it for you. Once tasks are launched, they
+            talk to each other over the cluster network, read the shared filesystem, and use the
+            hardware directly. The controller is not in the middle of that traffic.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Three things every cluster must agree on</h3>
+          <p>
+            <strong>Who you are:</strong> the same user and group IDs on every host.
+            <strong>Who sent this:</strong> a shared key, usually MUNGE.
+            <strong>What time it is:</strong> clocks in sync, because authentication and limits
+            depend on time.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PROBLEM -->
+  <section class="section" id="problem" aria-labelledby="problem-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 2</p>
+        <h2 id="problem-title">The problem a scheduler solves</h2>
+        <p>
+          Four problems arrive at once: too much work, hardware of uneven shapes, time that has to
+          be reserved in advance, and people who all believe their job matters most. A
+          <strong>scheduler</strong> is the program that turns that mess into an ordered list of
+          decisions.
+        </p>
+        <p>
+          An <strong>allocation</strong> is a claim on specific resources for a window of time. A
+          job is <strong>pending</strong> while it waits for one. The scheduler's job is to hand out
+          allocations without breaking the promises it has already made.
+        </p>
+      </header>
+
+      <div class="scrolly" data-scrolly="problem">
+        <div class="scrolly-figure-col">
+          <figure class="figure figure-sticky" aria-labelledby="problem-fig-title">
+            <div class="figure-head">
+              <span id="problem-fig-title">Figure 2</span>
+              <span class="figure-tag">queue and capacity</span>
+            </div>
+            <div class="figure-canvas" id="problemCanvas">
+              <p class="smallprint">Loading the sketch.</p>
+            </div>
+            <figcaption id="problemCaption">
+              <p>A queue of jobs beside the nodes that must absorb them.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <ol class="scrolly-steps" id="problemSteps">
+          <li class="step is-active" data-caption="Demand is bursty. Twenty six jobs can pile up behind eight nodes, and the pile does not shrink until the running work ends.">
+            <span class="step-kicker">Problem 1 of 5</span>
+            <h3>Demand arrives faster than capacity frees</h3>
+            <p>
+              Jobs are submitted whenever people finish thinking. Capacity only frees when a
+              running job ends or is killed. On a busy cluster the queue is normal, not a sign that
+              something is broken.
+            </p>
+          </li>
+          <li class="step" data-caption="Nodes are not interchangeable. A CPU node cannot satisfy a GPU request, and a node with 64 GiB cannot satisfy a job asking for 512 GiB.">
+            <span class="step-kicker">Problem 2 of 5</span>
+            <h3>Resources are lumpy</h3>
+            <p>
+              Some nodes have GPUs, some have much more memory, some are reserved for a department.
+              A job asking for four GPUs has to find a node that actually has four free GPUs, not
+              four GPUs spread across the cluster.
+            </p>
+          </li>
+          <li class="step" data-caption="An allocation is a lease. The job holds its nodes for its whole run, so the time limit is the scheduler's only guarantee about when the hardware returns.">
+            <span class="step-kicker">Problem 3 of 5</span>
+            <h3>An allocation is a lease</h3>
+            <p>
+              Once a job starts, it keeps its resources until it exits or hits its
+              <strong>time limit</strong>. That is why the declared time matters: it tells the
+              scheduler when the hardware comes back.
+            </p>
+          </li>
+          <li class="step" data-caption="Free space can be unusable. Two free cores on each of four nodes are eight free cores, but no single node can host a job that needs four cores.">
+            <span class="step-kicker">Problem 4 of 5</span>
+            <h3>Fitting is rectangle packing</h3>
+            <p>
+              Jobs are rectangles of resources held for a duration. Free capacity that is
+              <strong>fragmented</strong> across nodes cannot satisfy a job that needs one
+              contiguous block. The cluster can be visibly idle and still refuse to start the next
+              job.
+            </p>
+          </li>
+          <li class="step" data-caption="Fairness is a policy. First come first served, shortest job first, and fair share all produce different orders from the same queue.">
+            <span class="step-kicker">Problem 5 of 5</span>
+            <h3>Fairness is a policy, not a formula</h3>
+            <p>
+              Someone has to choose between the oldest job, the largest job, the user who has used
+              the least, and the group paying for the hardware. Slurm exposes those choices as
+              weights, which is why two clusters can run the same workload and behave differently.
+            </p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="step-nav" data-scrolly-nav="problem">
+        <div class="step-nav-buttons">
+          <button class="btn btn-sm" type="button" data-step-prev>Prev</button>
+          <button class="btn btn-sm btn-primary" type="button" data-step-next>Next</button>
+        </div>
+        <span class="step-count" data-step-count>Step 1 of 5</span>
+      </div>
+
+      <div class="lab" aria-labelledby="load-lab-title">
+        <div class="lab-head">
+          <h3 id="load-lab-title">Lab: what load does to the queue</h3>
+          <span class="lab-badge">rough model</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-split">
+            <div class="controls">
+              <div class="control">
+                <label class="control-label" for="arrivals">Jobs arriving per hour <span class="hint" id="arrivalsOut">20</span></label>
+                <input id="arrivals" type="range" min="4" max="40" step="1" value="20">
+              </div>
+              <div class="control">
+                <label class="control-label" for="jobHours">Average run time <span class="hint" id="jobHoursOut">2 h</span></label>
+                <input id="jobHours" type="range" min="1" max="8" step="1" value="2">
+              </div>
+              <div class="control">
+                <span class="control-label" id="mixLabel">Job sizes <span class="hint">cores each</span></span>
+                <div class="seg" role="group" aria-labelledby="mixLabel" data-seg="mix">
+                  <button type="button" data-mix="small" aria-pressed="false">1 core</button>
+                  <button type="button" data-mix="mixed" aria-pressed="true">4 cores</button>
+                  <button type="button" data-mix="large" aria-pressed="false">16 cores</button>
+                </div>
+              </div>
+              <p class="smallprint">
+                A toy model: 64 cores in total, no queue discipline, no priority, no backfill.
+                It is here to show why utilization matters, not to predict your cluster.
+              </p>
+            </div>
+            <div class="readout" aria-live="polite">
+              <h4>What the numbers say</h4>
+              <dl>
+                <dt>Offered work</dt><dd id="loadOffered">40 core-hours per hour</dd>
+                <dt>Capacity</dt><dd>64 core-hours per hour</dd>
+                <dt>Load</dt><dd id="loadRatio">0.63</dd>
+                <dt>Verdict</dt><dd id="loadVerdict">Capacity to spare</dd>
+              </dl>
+              <p class="demand-readout" id="loadWhy"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3 reveal" style="margin-top: var(--sp-300)">
+        <div class="card">
+          <h3>Utilization</h3>
+          <p>
+            The fraction of available core-hours that jobs actually use. Queues can look busy
+            while hardware sits idle, because free space is the wrong shape.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Fair share</h3>
+          <p>
+            A way to order the queue by how much each account has already consumed relative to its
+            promised share. It changes the order, not a hard cap. The scheduler docs call it a
+            factor in job priority.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Starvation</h3>
+          <p>
+            A big job that never starts because small jobs keep filling the holes. Backfill,
+            reservations and age priority exist largely to prevent it.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ REQUEST -->
+  <section class="section" id="request" aria-labelledby="request-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 3</p>
+        <h2 id="request-title">The request: what you ask for, and what you get</h2>
+        <p>
+          A batch script is a shell script with <code>#SBATCH</code> lines at the top. Slurm reads
+          those lines literally, as text, before any shell sees them, and stops reading at the first
+          line that is not a comment. The flags are the same ones you can pass on the command line.
+        </p>
+        <p>
+          Getting the request right is most of the job. A scheduler cannot be fair to a job that
+          asks for the wrong shape of hardware, and it cannot schedule around a time limit that is
+          ten times too generous.
+        </p>
+      </header>
+
+      <div class="lab" aria-labelledby="builder-title">
+        <div class="lab-head">
+          <h3 id="builder-title">Lab: build an sbatch request</h3>
+          <span class="lab-badge">synthetic cluster</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-split">
+            <div class="controls">
+              <div class="control">
+                <label class="control-label" for="optName">Job name <span class="hint">--job-name</span></label>
+                <input type="text" id="optName" value="train-bert" maxlength="40" autocomplete="off" spellcheck="false">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optPartition">Partition <span class="hint">--partition</span></label>
+                <select id="optPartition">
+                  <option value="batch">batch (CPU nodes, 48 h max)</option>
+                  <option value="gpu" selected>gpu (A100 nodes, 24 h max)</option>
+                  <option value="debug">debug (2 nodes, 30 min max)</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control" style="flex:1 1 130px">
+                  <label class="control-label" for="optAccount">Account</label>
+                  <select id="optAccount">
+                    <option value="nlp-lab">nlp-lab</option>
+                    <option value="vision-lab">vision-lab</option>
+                    <option value="teaching">teaching</option>
+                  </select>
+                </div>
+                <div class="control" style="flex:1 1 130px">
+                  <label class="control-label" for="optQos">QOS</label>
+                  <select id="optQos">
+                    <option value="normal">normal</option>
+                    <option value="high">high</option>
+                    <option value="debug">debug</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optNodes">Nodes <span class="hint">--nodes</span><span class="hint" id="nodesOut">2</span></label>
+                <input id="optNodes" type="range" min="1" max="4" step="1" value="2">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optNtasks">Tasks <span class="hint">--ntasks</span><span class="hint" id="ntasksOut">8</span></label>
+                <input id="optNtasks" type="range" min="1" max="32" step="1" value="8">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optCpus">CPUs per task <span class="hint">--cpus-per-task</span><span class="hint" id="cpusOut">4</span></label>
+                <input id="optCpus" type="range" min="1" max="8" step="1" value="4">
+              </div>
+
+              <div class="control">
+                <span class="control-label" id="memModeLabel">Memory <span class="hint">mutually exclusive kinds</span></span>
+                <div class="seg" role="group" aria-labelledby="memModeLabel" data-seg="mem">
+                  <button type="button" data-mem="none" aria-pressed="false">site default</button>
+                  <button type="button" data-mem="node" aria-pressed="true">--mem</button>
+                  <button type="button" data-mem="cpu" aria-pressed="false">--mem-per-cpu</button>
+                </div>
+                <label class="control-label" for="optMem" style="margin-top: var(--sp-50)">
+                  <span id="memLabel">Per node</span>
+                  <span class="hint" id="memOut">64 GB</span>
+                </label>
+                <input id="optMem" type="range" min="1" max="384" step="1" value="64">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optGres">GPUs per node <span class="hint">--gres=gpu:a100:N</span><span class="hint" id="gresOut">2</span></label>
+                <input id="optGres" type="range" min="0" max="4" step="1" value="2">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optMinutes">Time limit <span class="hint">--time</span><span class="hint" id="timeOut">4:00:00</span></label>
+                <input id="optMinutes" type="range" min="30" max="4320" step="30" value="240">
+              </div>
+
+              <div class="control">
+                <label class="check" for="optArray">
+                  <input type="checkbox" id="optArray">
+                  Submit as a job array <span class="hint">--array</span>
+                </label>
+                <div class="range-row" id="arrayRow" hidden>
+                  <label class="sr-only" for="optArrayCount">Array task count</label>
+                  <input id="optArrayCount" type="range" min="2" max="16" step="1" value="8">
+                  <output class="range-out" id="arrayOut">0-7</output>
+                </div>
+                <div class="range-row" id="throttleRow" hidden>
+                  <label class="sr-only" for="optThrottle">Array tasks at once</label>
+                  <input id="optThrottle" type="range" min="1" max="8" step="1" value="4">
+                  <output class="range-out" id="throttleOut">4 at once</output>
+                </div>
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optDep">Dependency <span class="hint">--dependency</span></label>
+                <select id="optDep">
+                  <option value="none">none</option>
+                  <option value="afterok:481203">afterok:481203</option>
+                  <option value="afterany:481199">afterany:481199</option>
+                  <option value="singleton">singleton</option>
+                </select>
+              </div>
+
+              <div class="control">
+                <label class="check" for="optExclusive">
+                  <input type="checkbox" id="optExclusive">
+                  Whole nodes, no sharing <span class="hint">--exclusive</span>
+                </label>
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="optOutput">Output pattern <span class="hint">--output</span></label>
+                <input type="text" id="optOutput" value="logs/%x-%j.out" maxlength="60" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="code-panel">
+                <div class="code-head">
+                  <span>train.sbatch</span>
+                  <button class="copy-btn" type="button" id="copyScript">Copy</button>
+                </div>
+                <pre><code id="scriptOut"></code></pre>
+              </div>
+              <p class="smallprint" id="submitLine">Submitted batch job 512884</p>
+
+              <div class="readout">
+                <h4>What this asks for</h4>
+                <dl id="askOut"></dl>
+              </div>
+
+              <div>
+                <h4 style="font-size: var(--text-sm); margin-bottom: var(--sp-50)">What could go wrong</h4>
+                <ul class="warn-list" id="warnOut" aria-live="polite"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>Every flag in the builder</h3>
+        <p>
+          Fifteen flags cover most first submissions. Each row says what the flag asks for and what
+          tends to go wrong. The builder highlights a row when you touch the matching control.
+        </p>
+      </div>
+
+      <dl class="flag-table" id="flagTable">
+        <div class="flag-row" data-flag="job-name">
+          <dt id="flag-job-name">--job-name</dt>
+          <dd data-col="asks for">A label for the job. The default is the script file name, or <code>sbatch</code> when the script comes from standard input.</dd>
+          <dd data-col="if you get it wrong">Nothing breaks, but a queue full of <code>train.sh</code> entries is hard to read. A <code>singleton</code> dependency matches on job name plus user, so careless names can hold back unrelated work.</dd>
+        </div>
+        <div class="flag-row" data-flag="partition">
+          <dt id="flag-partition">--partition</dt>
+          <dd data-col="asks for">A named group of nodes with its own limits, like a queue. Without it you get the site's default partition.</dd>
+          <dd data-col="if you get it wrong">A GPU job sent to a CPU partition will never fit. A job longer than the partition maximum stays pending. A debug partition may allow only a couple of nodes.</dd>
+        </div>
+        <div class="flag-row" data-flag="account">
+          <dt id="flag-account">--account</dt>
+          <dd data-col="asks for">Which account, meaning budget or project association, is charged for the resources.</dd>
+          <dd data-col="if you get it wrong">With association enforcement, an account you do not belong to is rejected at submission. Otherwise the usage lands on the wrong budget and skews fair share.</dd>
+        </div>
+        <div class="flag-row" data-flag="qos">
+          <dt id="flag-qos">--qos</dt>
+          <dd data-col="asks for">A quality of service, which is a bundle of site defined limits and a priority value.</dd>
+          <dd data-col="if you get it wrong">Exceeding a QOS limit keeps the job pending with a reason such as <code>QOSMaxJobsPerUserLimit</code>. A QOS your association does not have can be refused. The names and limits are entirely local to the site.</dd>
+        </div>
+        <div class="flag-row" data-flag="nodes">
+          <dt id="flag-nodes">--nodes</dt>
+          <dd data-col="asks for">A number of whole nodes, or a minimum and maximum.</dd>
+          <dd data-col="if you get it wrong">Reserving four nodes for two tasks buys hardware you cannot use. Asking for more nodes than any partition allows keeps the job pending, possibly forever.</dd>
+        </div>
+        <div class="flag-row" data-flag="ntasks">
+          <dt id="flag-ntasks">--ntasks</dt>
+          <dd data-col="asks for">How many tasks, usually MPI ranks, Slurm should launch. One task can have several CPUs.</dd>
+          <dd data-col="if you get it wrong">Too few tasks leaves allocated CPUs idle. Too many tasks for the available cores and memory keeps the job pending, or produces a slow, overloaded node.</dd>
+        </div>
+        <div class="flag-row" data-flag="cpus-per-task">
+          <dt id="flag-cpus-per-task">--cpus-per-task</dt>
+          <dd data-col="asks for">CPUs per task, which is how you request room for threads. Pair it with the matching thread count in your program.</dd>
+          <dd data-col="if you get it wrong">Asking for one CPU while spawning eight threads oversubscribes a core and slows everyone on it. Asking for eight CPUs per task multiplies your request and can leave it pending.</dd>
+        </div>
+        <div class="flag-row" data-flag="mem">
+          <dt id="flag-mem">--mem</dt>
+          <dd data-col="asks for">Real memory per node, in MiB unless you add a K, M, G or T suffix. It is mutually exclusive with the per CPU and per GPU forms.</dd>
+          <dd data-col="if you get it wrong">Ask for too little and the job is killed when it crosses the limit. Ask for more than any node has and the job is rejected at submission. Ask for memory the site does not enforce and you may get away with it, until you do not.</dd>
+        </div>
+        <div class="flag-row" data-flag="mem-per-cpu">
+          <dt id="flag-mem-per-cpu">--mem-per-cpu</dt>
+          <dd data-col="asks for">Minimum memory per usable allocated CPU. Slurm multiplies it by the CPUs you get, which may be more than your task count.</dd>
+          <dd data-col="if you get it wrong">The total can be far larger than you pictured. With <code>--exclusive</code>, CPUs on the whole node count, so per CPU memory times node CPUs can exceed node memory and the job is rejected.</dd>
+        </div>
+        <div class="flag-row" data-flag="gres">
+          <dt id="flag-gres">--gres</dt>
+          <dd data-col="asks for">Generic resources per node, most often GPUs: <code>--gres=gpu:2</code> or <code>--gres=gpu:a100:2</code>.</dd>
+          <dd data-col="if you get it wrong">GPUs must be configured in <code>gres.conf</code> on the node. A typed request that no node matches never fits. Shared forms like MPS and shards change what "one GPU" means, and only some sites configure them.</dd>
+        </div>
+        <div class="flag-row" data-flag="time">
+          <dt id="flag-time">--time</dt>
+          <dd data-col="asks for">A wall clock limit, defaulting to the partition maximum. Resolution is one minute. At the limit, tasks get SIGTERM then SIGKILL.</dd>
+          <dd data-col="if you get it wrong">Too short means your job dies with state <code>TO</code>. Longer than the partition allows leaves the job pending. Too generous is not a lie the scheduler can see through, but it makes backfill treat your job as a huge block and hurts everyone behind you.</dd>
+        </div>
+        <div class="flag-row" data-flag="array">
+          <dt id="flag-array">--array</dt>
+          <dd data-col="asks for">Many tasks from one script, each with its own index in <code>SLURM_ARRAY_TASK_ID</code>, optionally throttled with <code>%N</code>.</dd>
+          <dd data-col="if you get it wrong">A large unthrottled array floods the queue and starves everyone. An output pattern without <code>%A</code> or <code>%a</code> lets tasks overwrite each other. Arrays count as many jobs for every limit you have.</dd>
+        </div>
+        <div class="flag-row" data-flag="dependency">
+          <dt id="flag-dependency">--dependency</dt>
+          <dd data-col="asks for">A hold until another job reaches a state: <code>afterok</code>, <code>afterany</code>, <code>afternotok</code>, <code>aftercorr</code> or <code>singleton</code>.</dd>
+          <dd data-col="if you get it wrong">An <code>afterok</code> on a job that fails leaves the dependent job pending with reason <code>Dependency</code>, often forever. A target job ID that does not exist causes the submission to be rejected.</dd>
+        </div>
+        <div class="flag-row" data-flag="exclusive">
+          <dt id="flag-exclusive">--exclusive</dt>
+          <dd data-col="asks for">Nodes no other job may share. You get all CPUs and GPUs on them, but only the memory you requested.</dd>
+          <dd data-col="if you get it wrong">People assume exclusivity means all the memory; it does not. Ask for <code>--mem=0</code> if you want all of it. A partition's oversubscribe setting can override your request.</dd>
+        </div>
+        <div class="flag-row" data-flag="output">
+          <dt id="flag-output">--output</dt>
+          <dd data-col="asks for">Where standard output and standard error go. Defaults are <code>slurm-%j.out</code>, or <code>slurm-%A_%a.out</code> for arrays.</dd>
+          <dd data-col="if you get it wrong">The directory must already exist; Slurm does not create it for you. A fixed name lets array tasks overwrite one another. If the job dies early, a missing file is a clue about where it died.</dd>
+        </div>
+      </dl>
+
+      <p class="note" style="margin-top: var(--sp-100)">
+        Partition names, maximum times, memory sizes, GPU types and QOS names above are invented for
+        this page. Substitute your site's values, which <code>sinfo</code> and
+        <code>scontrol show partition</code> will tell you.
+        <span class="tag tag-site">site configuration</span>
+      </p>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>sbatch, srun and salloc are not three names for the same thing</h3>
+        <p>
+          A <strong>job</strong> owns an allocation. A <strong>step</strong> is work launched inside
+          it. The three commands differ in what they create and whether they block your shell.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="modes-title">
+        <div class="lab-head">
+          <h3 id="modes-title">Lab: what each command does</h3>
+          <span class="lab-badge">pick one</span>
+        </div>
+        <div class="lab-body">
+          <div class="seg" role="group" aria-label="Choose a Slurm command" data-seg="mode" style="margin-bottom: var(--sp-200)">
+            <button type="button" data-mode="sbatch" aria-pressed="true">sbatch</button>
+            <button type="button" data-mode="srun" aria-pressed="false">srun</button>
+            <button type="button" data-mode="salloc" aria-pressed="false">salloc</button>
+          </div>
+          <div class="lab-split">
+            <div>
+              <ol class="seq" id="modeSeq"></ol>
+            </div>
+            <div class="stack">
+              <div class="code-panel">
+                <div class="code-head"><span id="modeCodeTitle">shell</span></div>
+                <pre><code id="modeCode"></code></pre>
+              </div>
+              <p class="note" id="modeNote"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top: var(--sp-300)">
+        <strong>The step inside the script.</strong> When a batch script calls <code>srun</code>,
+        Slurm reuses the allocation the script already owns and starts a step on some or all of its
+        nodes. Without an <code>srun</code>, a batch script simply runs as one process on the batch
+        host and never uses the other nodes it reserved.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MACHINERY -->
+  <section class="section" id="machinery" aria-labelledby="machinery-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 4</p>
+        <h2 id="machinery-title">The machinery: one job from submit to finish</h2>
+        <p>
+          Four daemons matter. <code>slurmctld</code> is the controller: it holds the queue and
+          decides who gets resources. <code>slurmd</code> runs on every compute node and starts,
+          watches and kills work. <code>slurmstepd</code> is spawned per job on a node to supervise
+          that job's steps. <code>slurmdbd</code> writes accounting history to a database.
+        </p>
+        <p>
+          MUNGE is not a Slurm daemon. It is the authentication service that proves to each daemon
+          that a message really came from another cluster host, using a key every host shares.
+        </p>
+      </header>
+
+      <div class="scrolly" data-scrolly="life">
+        <div class="scrolly-figure-col">
+          <figure class="figure figure-sticky" aria-labelledby="life-fig-title">
+            <div class="figure-head">
+              <span id="life-fig-title">Figure 3</span>
+              <span class="figure-tag">one job, end to end</span>
+            </div>
+            <div class="figure-canvas" id="lifeCanvas">
+              <div class="life-strip">
+                <div class="life-cell" data-part="submit"><b>1 Submit</b><span>sbatch sends the script and the request</span></div>
+                <div class="life-cell" data-part="queue"><b>2 Queue</b><span>slurmctld holds it as pending</span></div>
+                <div class="life-cell" data-part="alloc"><b>3 Allocate</b><span>nodes chosen, job configuring</span></div>
+                <div class="life-cell" data-part="run"><b>4 Run</b><span>slurmd starts slurmstepd and tasks</span></div>
+                <div class="life-cell" data-part="cleanup"><b>5 Clean up</b><span>completing, epilog, state settled</span></div>
+                <div class="life-cell" data-part="record"><b>6 Record</b><span>accounting written, resources freed</span></div>
+              </div>
+            </div>
+            <figcaption id="lifeCaption">
+              <p>A job moves through the system once, but its state moves through several names.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <ol class="scrolly-steps" id="lifeSteps">
+          <li class="step is-active" data-part="submit" data-caption="Submission creates a job ID and a pending record. No hardware is involved yet.">
+            <span class="step-kicker">Step 1 of 6</span>
+            <h3>Submit</h3>
+            <p>
+              <code>sbatch</code> hands the script and the request to <code>slurmctld</code>. The job
+              exists immediately with a numeric ID and the state <code>PD</code>, pending.
+            </p>
+          </li>
+          <li class="step" data-part="queue" data-caption="While pending, the job has a reason: Priority if a higher priority job is ahead, Resources if the shape it needs is not free.">
+            <span class="step-kicker">Step 2 of 6</span>
+            <h3>Wait, with a reason</h3>
+            <p>
+              A pending job carries a reason code. <code>Priority</code> means the queue order is the
+              obstacle, not the hardware. <code>Resources</code> means the hardware it needs is not
+              available right now.
+            </p>
+          </li>
+          <li class="step" data-part="alloc" data-caption="Once resources are assigned, the job is configuring (CF) while nodes boot or prologs run. The allocation is now a promise.">
+            <span class="step-kicker">Step 3 of 6</span>
+            <h3>Allocate</h3>
+            <p>
+              The scheduler picks nodes and the job becomes <code>CF</code>, configuring: the
+              allocation exists, but the nodes may still be booting or running prolog scripts.
+              Prologs are site supplied setup scripts.
+            </p>
+          </li>
+          <li class="step" data-part="run" data-caption="slurmd starts slurmstepd on each node, which launches tasks inside the allocation. The job is now running (R) and cgroup limits apply.">
+            <span class="step-kicker">Step 4 of 6</span>
+            <h3>Run</h3>
+            <p>
+              <code>slurmd</code> starts <code>slurmstepd</code>, which launches the tasks and
+              supervises them: input, output, signals, accounting samples, cgroup limits. The job is
+              <code>R</code>.
+            </p>
+          </li>
+          <li class="step" data-part="cleanup" data-caption="When the script ends, the job is completing (CG): epilog runs, processes are cleaned up, and only then does it become completed (CD) or failed (F).">
+            <span class="step-kicker">Step 5 of 6</span>
+            <h3>Clean up</h3>
+            <p>
+              Ending is a stage, not an instant. The job becomes <code>CG</code>, completing, while
+              the epilog runs and leftover processes are cleaned up. Then it settles as
+              <code>CD</code> for a zero exit or <code>F</code> for a failure.
+            </p>
+          </li>
+          <li class="step" data-part="record" data-caption="The accounting record goes to slurmdbd, and the resources return to the pool. If a node failed or the job timed out, the final state says so.">
+            <span class="step-kicker">Step 6 of 6</span>
+            <h3>Record</h3>
+            <p>
+              <code>slurmdbd</code> gets the job's accounting record and the resources return to the
+              pool. Failures are recorded by cause: <code>TO</code> for a time limit,
+              <code>OOM</code> for memory, <code>NF</code> for a lost node.
+            </p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="step-nav" data-scrolly-nav="life">
+        <div class="step-nav-buttons">
+          <button class="btn btn-sm" type="button" data-step-prev>Prev</button>
+          <button class="btn btn-sm btn-primary" type="button" data-step-next>Next</button>
+        </div>
+        <span class="step-count" data-step-count>Step 1 of 6</span>
+      </div>
+
+      <div class="lab" aria-labelledby="life-lab-title">
+        <div class="lab-head">
+          <h3 id="life-lab-title">Lab: drive one job through its states</h3>
+          <span class="lab-badge">simulated</span>
+        </div>
+        <div class="lab-body">
+          <ol class="state-path" id="statePath" aria-label="Job states">
+            <li class="state-chip is-current" data-state="PD"><b>PD</b><span>Pending</span></li>
+            <li class="state-chip" data-state="CF"><b>CF</b><span>Configuring</span></li>
+            <li class="state-chip" data-state="R"><b>R</b><span>Running</span></li>
+            <li class="state-chip" data-state="CG"><b>CG</b><span>Completing</span></li>
+            <li class="state-chip" data-state="CD"><b>CD</b><span>Completed</span></li>
+            <li class="state-chip" data-state="CA"><b>CA</b><span>Cancelled</span></li>
+            <li class="state-chip is-failure" data-state="F"><b>F</b><span>Failed</span></li>
+            <li class="state-chip is-failure" data-state="TO"><b>TO</b><span>Timeout</span></li>
+            <li class="state-chip is-failure" data-state="OOM"><b>OOM</b><span>Out of memory</span></li>
+            <li class="state-chip is-failure" data-state="NF"><b>NF</b><span>Node fail</span></li>
+          </ol>
+
+          <div class="life-grid">
+            <div>
+              <div class="job-card">
+                <div class="job-title">
+                  <strong>job 512884 &middot; train-bert</strong>
+                  <span class="state-badge" id="jobStateBadge">PD Pending</span>
+                </div>
+                <dl class="job-facts">
+                  <dt>User</dt><dd>ana</dd>
+                  <dt>Partition</dt><dd>gpu</dd>
+                  <dt>Nodes</dt><dd>2 (gpu01, gpu02)</dd>
+                  <dt>Request</dt><dd>8 tasks, 4 CPUs each, 2 GPUs per node</dd>
+                  <dt>Time limit</dt><dd>4:00:00</dd>
+                  <dt>Elapsed</dt><dd id="jobElapsed">0:00</dd>
+                </dl>
+                <code class="queue-line" id="queueLine">512884  gpu  train-bert  ana  PD  0:00  2  (Resources)</code>
+              </div>
+              <div class="event-log" id="eventLog" aria-live="polite">
+                <p>Ready. The job has not been submitted yet in this lab.</p>
+              </div>
+              <div class="branch-btns">
+                <button class="btn btn-sm btn-primary" type="button" id="lifeStep">Step the job</button>
+                <button class="btn btn-sm" type="button" data-event="timeout">Hit time limit</button>
+                <button class="btn btn-sm" type="button" data-event="oom">Exceed memory</button>
+                <button class="btn btn-sm" type="button" data-event="nodefail">Lose a node</button>
+                <button class="btn btn-sm" type="button" data-event="cancel">scancel</button>
+                <button class="btn btn-sm btn-quiet" type="button" id="lifeReset">Reset</button>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="readout">
+                <h4>What this state means</h4>
+                <p id="stateExplainer">Waiting for an allocation. The scheduler has not found a set of resources that fits.</p>
+              </div>
+              <div class="readout">
+                <h4>Where to look</h4>
+                <p id="stateWhere"><code>squeue -u ana</code> shows the state and the reason. <code>scontrol show job 512884</code> shows the full request.</p>
+              </div>
+              <p class="smallprint">
+                One path through a simplified state machine. Slurm has more states than these ten;
+                the full list is in the documentation.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>The states you will actually see</h3>
+      </div>
+
+      <div class="grid-3">
+        <div class="card"><h3>PD, pending</h3><p>A job with no allocation yet. Always read the reason next to it, or you will debug the wrong thing.</p></div>
+        <div class="card"><h3>CF, configuring</h3><p>Resources are assigned but not ready: nodes booting, prolog running. If a job sits here, the setup is slow or stuck, not the queue.</p></div>
+        <div class="card"><h3>R, running</h3><p>The allocation exists and at least one step is executing. This is the only state where your program is doing work.</p></div>
+        <div class="card"><h3>CG, completing</h3><p>The job is ending. Cleanup and epilog may still be running. Processes can still be alive briefly.</p></div>
+        <div class="card"><h3>CD, completed</h3><p>All processes ended with exit code zero. This says nothing about whether your science was correct.</p></div>
+        <div class="card"><h3>F, failed</h3><p>A non zero exit or another failure condition. Read the output file and <code>sacct</code> before resubmitting.</p></div>
+        <div class="card"><h3>TO, timeout</h3><p>The job reached its time limit. Tasks got SIGTERM, then SIGKILL after a grace period.</p></div>
+        <div class="card"><h3>OOM, out of memory</h3><p>A memory limit was crossed. Without an enforced cgroup limit, this may be the node running out instead.</p></div>
+        <div class="card"><h3>NF, node fail</h3><p>A node that held the job failed. If the job was eligible for requeue, it may run again from the top with the same job ID.</p></div>
+      </div>
+
+      <p class="note" style="margin-top: var(--sp-100)">
+        Also common: <code>CA</code> cancelled, <code>PR</code> preempted, <code>RQ</code> requeued,
+        <code>S</code> suspended. The full list lives in the job state codes page.
+      </p>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>Heartbeats, and what happens when a node dies</h3>
+        <p>
+          Every <code>slurmd</code> sends the controller a heartbeat. If the controller hears
+          nothing for <code>SlurmdTimeout</code> seconds, 300 by default, it marks the node
+          <strong>DOWN</strong> and stops placing work there. A job that was running on it ends as
+          <code>NF</code> unless it is allowed to requeue, in which case it can start again from the
+          beginning with the same job ID.
+        </p>
+        <p>
+          The node does not quietly rejoin the pool on its own unless the site configures it to
+          return to service. Some clusters need an administrator, or a health check, to put it back.
+          That is why work lost at 3 a.m. can be waiting for a human rather than for capacity.
+        </p>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>Why is my job pending?</h3>
+        <p>
+          The reason code is the difference between "the cluster is full" and "you asked for
+          something impossible". Pick a situation to see the reason Slurm would report and what to
+          check.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="reasons-title">
+        <div class="lab-head">
+          <h3 id="reasons-title">Lab: read a pending reason</h3>
+          <span class="lab-badge">diagnosis</span>
+        </div>
+        <div class="lab-body">
+          <div class="reasons-grid">
+            <div class="scenario-list" role="group" aria-label="Pending scenarios">
+              <button class="scenario" type="button" data-scenario="0" aria-pressed="true">Four node job, two nodes free</button>
+              <button class="scenario" type="button" data-scenario="1" aria-pressed="false">A bigger, older job is ahead</button>
+              <button class="scenario" type="button" data-scenario="2" aria-pressed="false">afterok on a job that failed</button>
+              <button class="scenario" type="button" data-scenario="3" aria-pressed="false">The group is at its CPU cap</button>
+              <button class="scenario" type="button" data-scenario="4" aria-pressed="false">Already at the QOS job limit</button>
+              <button class="scenario" type="button" data-scenario="5" aria-pressed="false">--begin is set to tomorrow</button>
+            </div>
+            <div class="answer" aria-live="polite">
+              <h4 id="reasonTitle">Reason: Resources</h4>
+              <p id="reasonBody">The resources requested are not available right now, most often because other jobs already hold them.</p>
+              <p><strong>What to check:</strong> <span id="reasonCheck"><code>squeue --start -j 512884</code> estimates a start, and <code>sinfo</code> shows node states.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ DECISION -->
+  <section class="section" id="decision" aria-labelledby="decision-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 5</p>
+        <h2 id="decision-title">The decision: order, fit, and the right to jump ahead</h2>
+        <p>
+          Slurm's scheduler wakes on events, when a job is submitted or a job ends, and again every
+          <code>sched_interval</code> seconds, 60 by default. It walks jobs in priority order and
+          tries to place each one. The default plugin is <code>sched/backfill</code>, which adds one
+          powerful idea: start a lower priority job <strong>only if</strong> it does not delay the expected
+          start of any higher priority job.
+        </p>
+        <p>
+          That sentence explains most of the surprises. A small job can pass a big one because the
+          big one cannot use the small job's hole anyway. And a job that asks for a wildly generous
+          time limit can block itself, because backfill must assume it will use every hour it
+          declared.
+        </p>
+      </header>
+
+      <div class="lab" aria-labelledby="gantt-title">
+        <div class="lab-head">
+          <h3 id="gantt-title">Lab: FIFO versus backfill on four nodes</h3>
+          <span class="lab-badge">simplified model</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-split">
+            <div class="controls">
+              <div class="control">
+                <span class="control-label" id="policyLabel">Scheduler</span>
+                <div class="seg" role="group" aria-labelledby="policyLabel" data-seg="policy">
+                  <button type="button" data-policy="fifo" aria-pressed="false">Strict priority (FIFO)</button>
+                  <button type="button" data-policy="backfill" aria-pressed="true">Backfill</button>
+                </div>
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="sHours">Tune's declared time <span class="hint">--time</span><span class="hint" id="sHoursOut">1 h</span></label>
+                <input id="sHours" type="range" min="1" max="8" step="1" value="1">
+              </div>
+
+              <div class="control">
+                <label class="control-label" for="sNodes">Tune's nodes <span class="hint">--nodes</span><span class="hint" id="sNodesOut">2</span></label>
+                <input id="sNodes" type="range" min="1" max="3" step="1" value="2">
+              </div>
+
+              <div class="control-row">
+                <button class="btn btn-sm" type="button" id="ganttPlay">Play the hour line</button>
+                <button class="btn btn-sm btn-quiet" type="button" id="ganttReset">Reset</button>
+              </div>
+
+              <div class="callout" id="ganttNow" aria-live="polite">
+                The hour line is at 0 h. Nothing has changed yet.
+              </div>
+
+              <p class="smallprint">
+                A hand built model with four nodes and four jobs. Slurm's backfill is more
+                sophisticated: it plans reservations node by node, and it reserves whole nodes even
+                for jobs that need less. The teaching point is the same. This is not Slurm's real
+                algorithm.
+              </p>
+            </div>
+
+            <div>
+              <div class="gantt-wrap">
+                <div class="gantt-axis" id="ganttAxis" aria-hidden="true"></div>
+                <div id="ganttRows" role="img" aria-label="Gantt chart of four nodes over sixteen hours"></div>
+              </div>
+              <div class="gantt-legend">
+                <span><i class="swatch swatch-gray"></i> already running</span>
+                <span><i class="swatch swatch-a"></i> sweep (top job)</span>
+                <span><i class="swatch swatch-b"></i> tune (your small job)</span>
+                <span><i class="swatch swatch-resv"></i> held by backfill</span>
+              </div>
+              <div class="gantt-readout">
+                <h4>Why this happens</h4>
+                <p id="ganttWhy"></p>
+                <p id="ganttMetric"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: var(--sp-300)">
+        <div class="card">
+          <h3>Why a small job can jump ahead</h3>
+          <p>
+            <strong>sweep</strong> is next in line and needs all four nodes, so its expected start is
+            6 h. <strong>tune</strong> arrives later with lower priority. Backfill asks a narrow
+            question: can tune run and finish before 6 h without touching the nodes held for sweep?
+            If yes, starting it early delays nobody. If no, it waits.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Why an honest --time matters</h3>
+          <p>
+            Backfill plans around declared time limits. A one hour job is a one hour block; the same
+            job declared as eight hours is an eight hour block that may not fit in any hole. The
+            cluster is not being unfair. It is believing you.
+          </p>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>Priority is a weighted sum, not a single rule</h3>
+        <p>
+          With <code>PriorityType=priority/multifactor</code>, each pending job gets a number built
+          from factors that all range from 0 to 1, multiplied by weights that are integers. The
+          larger the number, the sooner the job is considered. Nine factors exist: age, association,
+          fair share, job size, nice, partition, QOS, site and TRES.
+        </p>
+        <p>
+          Every factor with weight zero has no effect, and the documentation notes that default
+          weights are zero: a site opts in to each factor. Age maxes out at
+          <code>PriorityMaxAge</code>, seven days by default. Fair share and age need the accounting
+          database, so a cluster without <code>slurmdbd</code> cannot use them.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="prio-lab-title">
+        <div class="lab-head">
+          <h3 id="prio-lab-title">Lab: move the weights, reorder the queue</h3>
+          <span class="lab-badge">illustrative factors</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-split">
+            <div class="controls">
+              <div class="seg" role="group" aria-label="Preset weight sets" style="margin-bottom: var(--sp-100)">
+                <button type="button" data-preset="fair" aria-pressed="false">Fairness first</button>
+                <button type="button" data-preset="size" aria-pressed="false">Big jobs first</button>
+                <button type="button" data-preset="age" aria-pressed="false">Oldest first</button>
+                <button type="button" data-preset="reset" aria-pressed="false">Reset</button>
+              </div>
+              <div class="slider-grid">
+                <div class="control">
+                  <label class="control-label" for="wAge">Age <span class="hint" id="wAgeOut">1000</span></label>
+                  <input id="wAge" type="range" min="0" max="10000" step="100" value="1000" data-weight="age">
+                </div>
+                <div class="control">
+                  <label class="control-label" for="wFair">Fair share <span class="hint" id="wFairOut">5000</span></label>
+                  <input id="wFair" type="range" min="0" max="10000" step="100" value="5000" data-weight="fair">
+                </div>
+                <div class="control">
+                  <label class="control-label" for="wSize">Job size <span class="hint" id="wSizeOut">1000</span></label>
+                  <input id="wSize" type="range" min="0" max="10000" step="100" value="1000" data-weight="size">
+                </div>
+                <div class="control">
+                  <label class="control-label" for="wPart">Partition <span class="hint" id="wPartOut">500</span></label>
+                  <input id="wPart" type="range" min="0" max="10000" step="100" value="500" data-weight="part">
+                </div>
+                <div class="control">
+                  <label class="control-label" for="wQos">QOS <span class="hint" id="wQosOut">1000</span></label>
+                  <input id="wQos" type="range" min="0" max="10000" step="100" value="1000" data-weight="qos">
+                </div>
+                <div class="control">
+                  <label class="control-label" for="wTres">TRES (GPUs) <span class="hint" id="wTresOut">500</span></label>
+                  <input id="wTres" type="range" min="0" max="10000" step="100" value="500" data-weight="tres">
+                </div>
+              </div>
+              <p class="smallprint">
+                Factors here are illustrative: age capped at 72 h, job size as CPUs over 64, partition
+                and QOS as configured priorities, TRES as GPUs over 8. Real values come from the
+                accounting database and the partition and QOS records.
+              </p>
+            </div>
+            <div>
+              <div class="readout" aria-live="polite">
+                <h4 id="prioOrder">Queue order changes as you move weights</h4>
+                <ol class="prio-list" id="prioList"></ol>
+                <p class="prio-formula">
+                  Priority = weight(age) &times; age + weight(fair share) &times; fair share + ... ,
+                  then negative nice. Factors are 0 to 1; weights are integers. Inspect a real
+                  cluster with <code>sprio -w</code> and <code>sprio -j &lt;job&gt;</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>Preemption is a separate agreement</h3>
+        <p>
+          Priority affects the order of the queue. Preemption goes further: a job that qualifies can
+          take resources from a running job. What happens to the victim is a site decision, set with
+          <code>PreemptMode</code>. By default preemption is off.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="preempt-lab-title">
+        <div class="lab-head">
+          <h3 id="preempt-lab-title">Lab: what happens to the job that gets bumped</h3>
+          <span class="lab-badge">site policy</span>
+        </div>
+        <div class="lab-body">
+          <div class="controls" style="margin-bottom: var(--sp-200)">
+            <div class="control-row">
+              <div class="control" style="flex:1 1 200px">
+                <label class="control-label" for="preemptType">Who can preempt</label>
+                <select id="preemptType">
+                  <option value="none" selected>preempt/none (off)</option>
+                  <option value="partition">preempt/partition_prio (PriorityTier)</option>
+                  <option value="qos">preempt/qos (QOS priority)</option>
+                </select>
+              </div>
+              <div class="control" style="flex:1 1 200px">
+                <label class="control-label" for="preemptMode">What happens to the victim</label>
+                <select id="preemptMode">
+                  <option value="OFF" selected>OFF</option>
+                  <option value="CANCEL">CANCEL</option>
+                  <option value="REQUEUE">REQUEUE</option>
+                  <option value="SUSPEND">SUSPEND (needs GANG)</option>
+                </select>
+              </div>
+              <div class="control" style="flex:1 1 160px">
+                <label class="control-label" for="grace">GraceTime <span class="hint" id="graceOut">0 s</span></label>
+                <input id="grace" type="range" min="0" max="300" step="30" value="0">
+              </div>
+            </div>
+          </div>
+          <div class="preempt-grid">
+            <div class="preempt-node">
+              <h5>Node gpu01, before</h5>
+              <div class="preempt-slot low" id="victimSlot">ana, low priority, running for 3:12 of 4:00</div>
+              <div class="preempt-slot empty">free</div>
+            </div>
+            <div class="preempt-node">
+              <h5>Node gpu01, after</h5>
+              <div class="preempt-slot" id="afterSlot">Nothing changes</div>
+              <p class="preempt-status" id="preemptStatus" aria-live="polite">
+                Preemption is off. The high priority job waits in the queue like everyone else.
+              </p>
+            </div>
+          </div>
+          <p class="smallprint" style="margin-top: var(--sp-100)">
+            Partitions or QOS records set the priorities. <code>SUSPEND</code> also needs gang
+            scheduling enabled. <code>REQUEUE</code> only works for jobs that allow requeue.
+            <span class="tag tag-site">site configuration</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>Inside a node: who gets which core</h3>
+        <p>
+          Allocation is not just "this many nodes". The resource selection plugin decides whether
+          Slurm hands out whole nodes or tracks sockets, cores, CPUs, memory and GPUs separately.
+          <code>select/linear</code> is the simple whole node approach. <code>select/cons_tres</code>
+          tracks consumable resources, so several jobs can share a node without colliding, and
+          memory and GPUs can be accounted per job.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="sel-lab-title">
+        <div class="lab-head">
+          <h3 id="sel-lab-title">Lab: three jobs, three nodes, one choice</h3>
+          <span class="lab-badge">plugin choice</span>
+        </div>
+        <div class="lab-body">
+          <div class="seg" role="group" aria-label="Choose a selection plugin" data-seg="select" style="margin-bottom: var(--sp-200)">
+            <button type="button" data-select="linear" aria-pressed="true">select/linear</button>
+            <button type="button" data-select="cons" aria-pressed="false">select/cons_tres</button>
+          </div>
+          <div class="grid-2">
+            <div id="selectNodes" aria-live="polite"></div>
+            <div class="readout">
+              <h4 id="selectTitle">Whole nodes, exclusive by default</h4>
+              <p id="selectBody">Each job gets an entire node, even though it only asked for 8 of 32 cores. Three jobs consume three nodes and 24 cores sit idle.</p>
+              <p class="smallprint" id="selectNote">With <code>SelectType=select/linear</code>, a node belongs to one job at a time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top: var(--sp-200)">
+        <strong>What a job actually asks for.</strong> Cores, memory and GPUs are tracked resources.
+        Slurm calls them TRES, trackable resources. Your request becomes a claim on each kind, and
+        the scheduler can only place you where every kind is available at once.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BOUNDARIES -->
+  <section class="section" id="boundaries" aria-labelledby="boundaries-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 6</p>
+        <h2 id="boundaries-title">The boundaries: what a job can touch</h2>
+        <p>
+          A cluster is not a set of private computers. It is a set of shared Linux hosts, and Slurm
+          is a tenant that hands out slices of them. <strong>cgroup</strong> stands for control
+          group: a kernel feature that groups processes and limits what they can use, such as CPU
+          time, memory and devices. Slurm's cgroup plugins apply those limits per job, step and task.
+        </p>
+        <p>
+          Two plugins do different jobs. <code>task/cgroup</code> is the one that writes limits: a
+          cpuset, a memory ceiling, a device allow list. <code>proctrack/cgroup</code> is how Slurm
+          finds every process that belongs to the job, so a signal, an accounting sample or a
+          cleanup reaches all of it; on cgroup v2 it can freeze the whole group at once. Process
+          tracking on its own constrains nothing.
+        </p>
+        <p>
+          Turn the boundaries on and off below. Every switch is a real configuration option, and
+          every one of them is off by default in some installations. cgroup v1 is deprecated in
+          Slurm; the examples here assume v2.
+        </p>
+      </header>
+
+      <div class="lab" aria-labelledby="iso-lab-title">
+        <div class="lab-head">
+          <h3 id="iso-lab-title">Lab: one node, two jobs, six switches</h3>
+          <span class="lab-badge">site configuration</span>
+        </div>
+        <div class="lab-body">
+          <div class="iso-grid">
+            <div class="iso-toggles">
+              <label class="toggle">
+                <input type="checkbox" id="isoCores" checked>
+                <span><b>CPU cores</b><span><code>task/cgroup</code> plus <code>ConstrainCores=yes</code>. Jobs get a cpuset, not just a promise.</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="isoRam" checked>
+                <span><b>Memory ceiling</b><span><code>ConstrainRAMSpace=yes</code>. The kernel enforces the limit instead of Slurm watching from outside.</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="isoDevices" checked>
+                <span><b>GPU devices</b><span><code>ConstrainDevices=yes</code>. Only the allocated device files are visible to the job.</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="isoTmp">
+                <span><b>Private /tmp</b><span><code>NamespaceType=namespace/tmpfs</code> plus <code>PrologFlags=Contain</code>. A mount namespace per job.</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="isoPam" checked>
+                <span><b>SSH adoption</b><span><code>pam_slurm_adopt</code>. You can only log in to a node where you have a job, and the session joins it.</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="isoAffinity" checked>
+                <span><b>CPU pinning</b><span><code>task/affinity</code>. Tasks are bound to specific cores instead of drifting across the node.</span></span>
+              </label>
+              <div class="control-row">
+                <button class="btn btn-sm btn-quiet" type="button" id="isoReset">Reset to the common setup</button>
+              </div>
+            </div>
+
+            <div class="iso-canvas">
+              <div class="iso-node">
+                <div class="iso-node-title">
+                  <span>compute node gpu01</span>
+                  <span id="isoMode">cgroup v2, task/cgroup</span>
+                </div>
+                <div id="isoJobs"></div>
+                <div class="iso-facts" id="isoFacts"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="not-iso">
+            <h3>What is still not isolated</h3>
+            <ul>
+              <li>
+                <strong>The network.</strong> Jobs share the host network stack. Two jobs can reach
+                each other's open ports unless something else blocks it, and there is no per job
+                virtual network by default.
+              </li>
+              <li>
+                <strong>The filesystem.</strong> Home and scratch are shared and mounted everywhere.
+                Unix permissions are the boundary. A world readable file is readable by every job on
+                every node.
+              </li>
+              <li>
+                <strong>The kernel.</strong> All jobs share one kernel. A kernel bug, a module, or a
+                host level misconfiguration is common to everyone. There is no hypervisor between
+                your job and the node.
+              </li>
+              <li>
+                <strong>Other processes.</strong> Process tracking is for accounting and killing, not
+                for hiding. Users on the same node may see each other's processes; ptrace rules come
+                from the kernel and the distro.
+              </li>
+              <li>
+                <strong>Root on the node.</strong> Administrators see everything. PAM rules and
+                cgroups constrain users, not the site.
+              </li>
+              <li>
+                <strong>Devices, unless you configure it.</strong> Without
+                <code>ConstrainDevices</code>, an allocated GPU is a convention, not a wall. Device
+                files remain visible and accessible.
+              </li>
+            </ul>
+          </div>
+
+          <div class="iso-compare">
+            <div class="card">
+              <h3>A cgroup boundary</h3>
+              <p>
+                Processes are grouped so the kernel can account and limit their CPU, memory and
+                devices. It is a resource boundary inside one kernel, not a security boundary.
+              </p>
+            </div>
+            <div class="card">
+              <h3>A container boundary</h3>
+              <p>
+                Namespaces hide parts of the system (mounts, process IDs, network) and cgroups limit
+                resources. The container shares the host kernel, so an escape is a kernel bug away.
+              </p>
+            </div>
+            <div class="card">
+              <h3>A virtual machine boundary</h3>
+              <p>
+                The hypervisor gives the guest its own kernel. That is a much stronger wall, bought
+                with boot time, memory overhead and less direct access to accelerators.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>When memory runs out</h3>
+        <p>
+          Memory is the limit people hit first, and the behavior surprises them. If the site has not
+          configured memory enforcement, <code>--mem</code> is a request for scheduling, not a wall.
+          Your process may grow until the whole node is in trouble.
+        </p>
+        <p>
+          With <code>ConstrainRAMSpace=yes</code>, the job's memory cgroup gets a hard limit. The
+          kernel, not Slurm, kills processes that cross it. Slurm records an out of memory event.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="oom-lab-title">
+        <div class="lab-head">
+          <h3 id="oom-lab-title">Sequence: a job crosses its memory limit</h3>
+          <span class="lab-badge">cgroup v2</span>
+        </div>
+        <div class="lab-body">
+          <ol class="seq">
+            <li>The job asks for memory with <code>--mem</code> or <code>--mem-per-cpu</code>; the scheduler reserves that much on each node.</li>
+            <li>At step start, Slurm writes the job's limit into the memory controller of its cgroup, a file such as <code>memory.max</code>.</li>
+            <li>Processes keep allocating. The kernel reclaims what it can, then invokes its OOM killer against processes in that cgroup.</li>
+            <li>One or more processes die. Slurm marks the step out of memory. Depending on how <code>OOMKillStep</code> is configured, the whole step may be killed rather than one process.</li>
+            <li>The job ends, or keeps running with fewer processes. The final state can be <code>OOM</code>, and the kernel ring buffer, <code>dmesg</code>, has the details.</li>
+          </ol>
+          <p class="smallprint" style="margin-top: var(--sp-200)">
+            The cgroup documentation is explicit that with <code>ConstrainRAMSpace</code> alone the
+            kernel kills processes in the step and the step is marked OOM, while
+            <code>OverMemoryKill</code> cancels the whole step. Which behavior you see depends on the
+            site's task plugin settings.
+            <span class="tag tag-site">site configuration</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>Sharing one GPU between jobs</h3>
+        <p>
+          GPUs are the resource most often requested and least often shared well. Slurm supports
+          three different ideas, and they are not interchangeable. All three depend on the site
+          configuring <code>gres.conf</code> and the GPU driver.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>MIG <span class="tag">hardware slices</span></h3>
+          <p>
+            Multi Instance GPU partitions a supported card into isolated instances, each with its own
+            memory and compute slices. Slurm treats each instance as its own GPU, with cgroup
+            isolation and task binding. The partition layout is fixed before jobs run; Slurm does not
+            repartition dynamically.
+          </p>
+          <p class="smallprint">Configured with <code>AutoDetect=nvml</code> and GPU counts in <code>slurm.conf</code>. Requires an A100 class card or newer.</p>
+        </div>
+        <div class="card">
+          <h3>MPS <span class="tag">time sharing</span></h3>
+          <p>
+            CUDA Multi Process Service lets several processes share one GPU. Slurm models capacity
+            with <code>gres/mps</code> counts and sets
+            <code>CUDA_MPS_ACTIVE_THREAD_PERCENTAGE</code>. A prolog starts the MPS server. NVIDIA's
+            own limitation means different users are serialized, not truly concurrent.
+          </p>
+          <p class="smallprint">Requires <code>select/cons_tres</code>, one GPU per node for MPS, and a prolog that starts and stops servers.</p>
+        </div>
+        <div class="card">
+          <h3>Shards <span class="tag">logical slots</span></h3>
+          <p>
+            A GPU is advertised as a number of slots that jobs can take. By default sharding does not
+            fence processes and does not limit device memory; it only permits sharing. Device memory
+            limits need the opt in <code>ConstrainDeviceMemory</code> with cgroup v2 and a recent
+            kernel.
+          </p>
+          <p class="smallprint">Best for homogeneous workloads. Configure counts like <code>Gres=gpu:2,shard:64</code>.</p>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-500)">
+        <h3>Containers on a cluster</h3>
+        <p>
+          Slurm can run a job or step inside an OCI container through <code>oci.conf</code>, with
+          runtimes such as <code>runc</code> or <code>crun</code>, or through plugins such as Pyxis
+          with Enroot, Shifter and Sarus. Containers help with software stacks and library versions.
+        </p>
+        <p>
+          They do not turn the node into a private machine. Slurm's OCI support is unprivileged,
+          containers use the host network, and the container bundle must already exist on the node.
+          A container is still a process tree on a shared kernel.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ COMPARE -->
+  <section class="section" id="compare" aria-labelledby="compare-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Chapter 7</p>
+        <h2 id="compare-title">Where Slurm fits</h2>
+        <p>
+          Slurm, Kubernetes, Kueue, Airflow and Temporal all appear in conversations about running
+          work at scale, and they answer different questions. Slurm allocates hardware for jobs with
+          a time limit. Kubernetes keeps containers running where you asked them to run. Kueue is a
+          queueing layer that decides when a job on Kubernetes may start. Airflow and Temporal
+          order dependent steps and remember where they got to.
+        </p>
+      </header>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison table, scroll horizontally on small screens">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th scope="col">Question</th>
+              <th scope="col">Slurm</th>
+              <th scope="col">Kubernetes</th>
+              <th scope="col">Kueue (on Kubernetes)</th>
+              <th scope="col">Airflow / Temporal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Unit of work</th>
+              <td>A job, made of steps and tasks, with an allocation</td>
+              <td>A pod, or a Job / JobSet that creates pods</td>
+              <td>A workload that admits a Job or JobSet</td>
+              <td>A task in a DAG, or an activity in a workflow</td>
+            </tr>
+            <tr>
+              <th scope="row">What it decides</th>
+              <td>Which nodes a job holds, and for how long</td>
+              <td>Which node each pod lands on, continuously</td>
+              <td>When a job may start, against quotas</td>
+              <td>What runs next, in what order, and how often to retry</td>
+            </tr>
+            <tr>
+              <th scope="row">Time</th>
+              <td>Wall clock limit per job, enforced with signals</td>
+              <td>Deadlines on Jobs; pods are restarted, not leased</td>
+              <td>Inherits the job; no hardware lease of its own</td>
+              <td>Timeouts and schedules, not a hardware lease</td>
+            </tr>
+            <tr>
+              <th scope="row">Many nodes as one unit</th>
+              <td>Native: one step can span every node in the allocation</td>
+              <td>Not native; needs JobSet, an operator, or gang scheduling</td>
+              <td>All or nothing admission for a job's pods</td>
+              <td>Not its job; each task calls something that allocates</td>
+            </tr>
+            <tr>
+              <th scope="row">Fairness and quotas</th>
+              <td>Accounts, QOS, fair share, association limits</td>
+              <td>ResourceQuota, priority classes, preemption</td>
+              <td>ClusterQueue, cohorts, borrowing and preemption</td>
+              <td>Executor slots and pools; no fair share of hardware</td>
+            </tr>
+            <tr>
+              <th scope="row">Isolation</th>
+              <td>cgroups, optional mount namespaces, optional PAM rules</td>
+              <td>Namespaces and cgroups per container, network policies</td>
+              <td>Whatever Kubernetes provides</td>
+              <td>Whatever the worker or executor provides</td>
+            </tr>
+            <tr>
+              <th scope="row">State lives in</th>
+              <td>Controller state files, plus the accounting database</td>
+              <td>etcd</td>
+              <td>etcd</td>
+              <td>Its own metadata database</td>
+            </tr>
+            <tr>
+              <th scope="row">Typical use</th>
+              <td>Simulation, training and analysis on a fixed HPC cluster</td>
+              <td>Services and container workloads that must keep running</td>
+              <td>Batch and AI jobs sharing an existing cluster</td>
+              <td>Pipelines of dependent steps, durable business workflows</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>The line to remember</h3>
+        <p>
+          Airflow style tools order <strong>dependent steps</strong>. Slurm allocates
+          <strong>hardware</strong>. A single Airflow DAG can trigger a Slurm job with
+          <code>sbatch</code>, wait for it, and then start the next step. In that arrangement Airflow
+          is the conductor and Slurm is the venue. Replacing one with the other is usually a category
+          mistake, not a migration.
+        </p>
+      </div>
+
+      <div class="lab" aria-labelledby="pick-title">
+        <div class="lab-head">
+          <h3 id="pick-title">Lab: pick a tool for the need</h3>
+          <span class="lab-badge">rules of thumb</span>
+        </div>
+        <div class="lab-body">
+          <div class="need-chips" role="group" aria-label="Choose a need">
+            <button class="need-chip" type="button" data-need="mpi" aria-pressed="true">One job across 64 nodes</button>
+            <button class="need-chip" type="button" data-need="dag" aria-pressed="false">Nightly DAG of steps</button>
+            <button class="need-chip" type="button" data-need="durable" aria-pressed="false">Durable workflow with retries</button>
+            <button class="need-chip" type="button" data-need="quota" aria-pressed="false">Batch jobs with quotas on Kubernetes</button>
+            <button class="need-chip" type="button" data-need="service" aria-pressed="false">A service that stays up</button>
+          </div>
+          <div class="answer" aria-live="polite">
+            <h4 id="needTitle">Reach for Slurm</h4>
+            <p id="needBody">
+              A multi node MPI job that must start as one unit is what Slurm was built for: an
+              allocation, a step across every node, and a time limit that returns the hardware.
+            </p>
+            <p id="needCaveat">
+              Kubernetes can do this with extra machinery (JobSet, an MPI operator, gang scheduling),
+              but you are assembling a scheduler. Slurm will not give you service discovery,
+              rolling deploys, or a container ecosystem.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top: var(--sp-200)">
+        <strong>Where Kueue fits.</strong> Kueue is Kubernetes native and does not replace the
+        kube-scheduler. It manages quotas, admits jobs, and can preempt them; pod placement and
+        autoscaling stay with the cluster. Think of it as the queue in front of Kubernetes, not as a
+        Slurm replacement for tightly coupled multi node work.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CHECK -->
+  <section class="section" id="check" aria-labelledby="check-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Recap</p>
+        <h2 id="check-title">Five things worth keeping</h2>
+        <p>
+          If you remember nothing else: a job is a request and a lease, the controller keeps the
+          promise, backfill fills holes without delaying the queue, priority is a weighted sum, and
+          cgroups limit resources without turning a node into a private computer.
+        </p>
+      </header>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. The request is the contract</h3>
+          <p>
+            Nodes, tasks, CPUs per task, memory, GPUs and time all become claims. A wrong claim is
+            the most common reason a job pends or dies.
+          </p>
+        </div>
+        <div class="card">
+          <h3>2. Pending has a reason</h3>
+          <p>
+            <code>Priority</code> and <code>Resources</code> mean different things.
+            <code>squeue</code> puts the reason next to the job; read it before changing anything.
+          </p>
+        </div>
+        <div class="card">
+          <h3>3. Backfill buys utilization with honesty</h3>
+          <p>
+            Small jobs start early only when they finish before a higher priority job's expected
+            start. Declared time is what makes that calculation possible.
+          </p>
+        </div>
+        <div class="card">
+          <h3>4. Priority is local policy</h3>
+          <p>
+            Age, fair share, size, partition, QOS and TRES are weights a site chooses. The same job
+            can be first on one cluster and last on another.
+          </p>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top: var(--sp-400)">
+        <h3>Check yourself</h3>
+        <p>Seven questions. Pick an answer to see why it is right or wrong.</p>
+      </div>
+
+      <div class="quiz" id="quiz">
+        <div class="q" data-q="1">
+          <h3>1. You run <code>sbatch train.sh</code> and it returns immediately. What is true?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false">Training has started on a compute node.</button>
+            <button class="opt" type="button" data-correct="true">The controller has the script and you have a job ID.</button>
+            <button class="opt" type="button" data-correct="false">The script has been copied to every node in the partition.</button>
+            <button class="opt" type="button" data-correct="false">You now hold an allocation until you log out.</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="2">
+          <h3>2. Which two options cannot be used together?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="true"><code>--mem</code> and <code>--mem-per-cpu</code></button>
+            <button class="opt" type="button" data-correct="false"><code>--nodes</code> and <code>--ntasks</code></button>
+            <button class="opt" type="button" data-correct="false"><code>--gres</code> and <code>--cpus-per-task</code></button>
+            <button class="opt" type="button" data-correct="false"><code>--time</code> and <code>--partition</code></button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="3">
+          <h3>3. A job is pending with reason <code>Priority</code>. What does that mean?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false">The cluster has no free cores anywhere.</button>
+            <button class="opt" type="button" data-correct="true">A higher priority job is ahead, so queue order is the obstacle.</button>
+            <button class="opt" type="button" data-correct="false">The job's dependency has failed.</button>
+            <button class="opt" type="button" data-correct="false">The scheduler is not running.</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="4">
+          <h3>4. Why can backfill start a small job before a large higher priority one?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false">Small jobs always have higher priority.</button>
+            <button class="opt" type="button" data-correct="false">Backfill ignores priority order.</button>
+            <button class="opt" type="button" data-correct="true">The small job finishes before the large job's expected start, so it delays nobody.</button>
+            <button class="opt" type="button" data-correct="false">It starts on nodes the large job did not ask for.</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="5">
+          <h3>5. Which is not isolated by default between two jobs on one node?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false">Allocated CPU cores, when ConstrainCores is set.</button>
+            <button class="opt" type="button" data-correct="false">Memory, when ConstrainRAMSpace is set.</button>
+            <button class="opt" type="button" data-correct="true">The network and the shared filesystem.</button>
+            <button class="opt" type="button" data-correct="false">GPU device files, when ConstrainDevices is set.</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="6">
+          <h3>6. A job is killed by the kernel after crossing its cgroup memory limit. Which state is most likely?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false"><code>TO</code>, timeout</button>
+            <button class="opt" type="button" data-correct="true"><code>OOM</code>, out of memory</button>
+            <button class="opt" type="button" data-correct="false"><code>NF</code>, node fail</button>
+            <button class="opt" type="button" data-correct="false"><code>CD</code>, completed</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="q" data-q="7">
+          <h3>7. Which sentence separates Airflow from Slurm?</h3>
+          <div class="q-options">
+            <button class="opt" type="button" data-correct="false">Airflow allocates nodes for each task and Slurm orders the steps.</button>
+            <button class="opt" type="button" data-correct="true">Airflow orders dependent steps; Slurm allocates hardware.</button>
+            <button class="opt" type="button" data-correct="false">They are interchangeable, since both use DAGs.</button>
+            <button class="opt" type="button" data-correct="false">Slurm is only for interactive shells.</button>
+          </div>
+          <p class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-foot">
+          <span class="score" id="quizScore">Score: <b>0</b> of 7 answered</span>
+          <button class="btn btn-sm" type="button" id="quizReset">Start over</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ GLOSSARY -->
+  <section class="section" id="glossary" aria-labelledby="glossary-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Reference</p>
+        <h2 id="glossary-title">Glossary</h2>
+        <p>Plain definitions for every term used above. Filter by typing part of a word.</p>
+      </header>
+
+      <div class="glossary-tools">
+        <label for="glossFilter">Filter terms</label>
+        <input id="glossFilter" type="search" placeholder="try: backfill, cgroup, MIG" autocomplete="off">
+        <span class="note" id="glossCount" aria-live="polite">34 terms</span>
+      </div>
+      <p class="empty" id="glossEmpty" hidden>No term matches that filter. Try a shorter word.</p>
+
+      <dl class="glossary" id="glossaryList">
+        <div class="gloss-item"><dt>Account</dt><dd>A budget or project an association is charged against. Not the same as your login.</dd></div>
+        <div class="gloss-item"><dt>Allocation</dt><dd>A claim on specific resources (nodes, cores, memory, GPUs) for a window of time, owned by a job.</dd></div>
+        <div class="gloss-item"><dt>Association</dt><dd>The record that links a user, an account and a cluster, with limits and a share. Stored in the accounting database.</dd></div>
+        <div class="gloss-item"><dt>Backfill</dt><dd>A scheduling method that starts a lower priority job only when it finishes before a higher priority job's expected start.</dd></div>
+        <div class="gloss-item"><dt>Batch script</dt><dd>A shell script with <code>#SBATCH</code> directive lines at the top, submitted with <code>sbatch</code>.</dd></div>
+        <div class="gloss-item"><dt>cgroup</dt><dd>Control group. A kernel mechanism that groups processes and limits their CPU, memory and devices.</dd></div>
+        <div class="gloss-item"><dt>Cluster</dt><dd>A set of networked computers managed as one pool of resources.</dd></div>
+        <div class="gloss-item"><dt>Compute node</dt><dd>A machine in the cluster that runs jobs, as opposed to a login node that people use to type commands.</dd></div>
+        <div class="gloss-item"><dt>Controller</dt><dd>The <code>slurmctld</code> daemon. It holds the queue, allocates resources and keeps the cluster state.</dd></div>
+        <div class="gloss-item"><dt>Daemon</dt><dd>A background program with no window that runs until stopped.</dd></div>
+        <div class="gloss-item"><dt>Dependency</dt><dd>A rule that holds a job until another job reaches a state, such as finished successfully.</dd></div>
+        <div class="gloss-item"><dt>Drain</dt><dd>A node state meaning it takes no new work, often because an administrator is fixing it.</dd></div>
+        <div class="gloss-item"><dt>Exclusive</dt><dd>A job that will not share its nodes. It gets all CPUs and GPUs, but only the memory it requested.</dd></div>
+        <div class="gloss-item"><dt>Fair share</dt><dd>Ordering by usage relative to a promised share. It changes the queue order, not a hard cutoff.</dd></div>
+        <div class="gloss-item"><dt>GRES</dt><dd>Generic resource, such as a GPU, that a site configures in <code>gres.conf</code> and jobs request with <code>--gres</code>.</dd></div>
+        <div class="gloss-item"><dt>Job</dt><dd>A program plus a resource request, submitted to the scheduler. It owns an allocation and can contain several steps.</dd></div>
+        <div class="gloss-item"><dt>Job ID</dt><dd>The number Slurm assigns at submission. Array tasks add an underscore and an index.</dd></div>
+        <div class="gloss-item"><dt>Job step</dt><dd>A set of tasks launched together inside a job, usually by <code>srun</code>.</dd></div>
+        <div class="gloss-item"><dt>MIG</dt><dd>Multi Instance GPU. Hardware partitioning of a supported NVIDIA GPU into isolated instances.</dd></div>
+        <div class="gloss-item"><dt>MPS</dt><dd>CUDA Multi Process Service. Software sharing of one GPU by several processes.</dd></div>
+        <div class="gloss-item"><dt>MUNGE</dt><dd>The authentication service Slurm uses by default to prove a message came from a trusted cluster host.</dd></div>
+        <div class="gloss-item"><dt>OOM</dt><dd>Out of memory. A job state, and an event where the kernel kills processes that exceed a limit.</dd></div>
+        <div class="gloss-item"><dt>Partition</dt><dd>A named group of nodes with limits and an access policy, often called a queue.</dd></div>
+        <div class="gloss-item"><dt>Pending</dt><dd>The state of a job waiting for an allocation, usually with a reason code.</dd></div>
+        <div class="gloss-item"><dt>Preemption</dt><dd>A higher priority job taking resources from a running one, which is cancelled, requeued or suspended.</dd></div>
+        <div class="gloss-item"><dt>Prolog / epilog</dt><dd>Site supplied scripts that run before a job starts and after it ends, for setup and cleanup.</dd></div>
+        <div class="gloss-item"><dt>QOS</dt><dd>Quality of service. A named bundle of limits and priority, defined by the site.</dd></div>
+        <div class="gloss-item"><dt>Requeue</dt><dd>Starting a job again from the beginning with the same job ID, if the job is allowed to be requeued.</dd></div>
+        <div class="gloss-item"><dt>Scheduler</dt><dd>The component that chooses which pending job runs next and where.</dd></div>
+        <div class="gloss-item"><dt>slurmd</dt><dd>The per node daemon that starts, monitors and kills work on that node.</dd></div>
+        <div class="gloss-item"><dt>slurmdbd</dt><dd>The accounting daemon that stores job history and associations in a database.</dd></div>
+        <div class="gloss-item"><dt>slurmstepd</dt><dd>The per job daemon on a node that supervises steps, output, signals and limits.</dd></div>
+        <div class="gloss-item"><dt>Time limit</dt><dd>The maximum wall clock time a job may run before Slurm terminates it.</dd></div>
+        <div class="gloss-item"><dt>TRES</dt><dd>Trackable resource, such as cpu, memory, a GPU or a license. Slurm accounts for each kind separately.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============================================================ SOURCES -->
+  <section class="section" id="sources" aria-labelledby="sources-title">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="section-kicker">Sources</p>
+        <h2 id="sources-title">Where every claim came from</h2>
+        <p>
+          These are the official pages used while writing this page, checked on 29 December 2026.
+          Slurm's manual tracks its releases, so a detail can change between versions. Where a
+          behavior depends on configuration, the page says so instead of pretending there is one
+          answer.
+        </p>
+      </header>
+
+      <ol class="sources">
+        <li><a href="https://slurm.schedmd.com/sbatch.html">sbatch(1)</a><span>Job submission options, including memory, GPUs, time, arrays, dependencies, exclusivity and output patterns. Behavior of <code>sbatch</code> returning after submission.</span></li>
+        <li><a href="https://slurm.schedmd.com/srun.html">srun(1)</a><span>Launching tasks and job steps, and creating an allocation when none exists.</span></li>
+        <li><a href="https://slurm.schedmd.com/salloc.html">salloc(1)</a><span>Allocating resources in real time, typically for an interactive shell.</span></li>
+        <li><a href="https://slurm.schedmd.com/squeue.html">squeue(1)</a><span>Queue output, job reason codes and job state codes, including PD, CF, R, CG, CD, F, TO, OOM and NF.</span></li>
+        <li><a href="https://slurm.schedmd.com/job_state_codes.html">Job State Codes</a><span>Base states and state flags, including configuring, completing, requeued and suspended.</span></li>
+        <li><a href="https://slurm.schedmd.com/job_reason_codes.html">Job Reason Codes</a><span>Why a pending job is pending: Priority, Resources, Dependency, QOS and association limits, BeginTime.</span></li>
+        <li><a href="https://slurm.schedmd.com/quickstart.html">Quick Start User Guide</a><span>The architecture, daemons, entities (nodes, partitions, jobs, steps) and the basic commands.</span></li>
+        <li><a href="https://slurm.schedmd.com/quickstart_admin.html">Quick Start Administrator Guide</a><span>High availability, state saving every five seconds, MUNGE keys and clock sync, PAM and node access.</span></li>
+        <li><a href="https://slurm.schedmd.com/sched_config.html">Scheduling Configuration Guide</a><span>Backfill: the no delay rule, bf_interval 30 seconds, bf_resolution 60 seconds, bf_window one day, sched_interval 60 seconds.</span></li>
+        <li><a href="https://slurm.schedmd.com/priority_multifactor.html">Multifactor Priority Plugin</a><span>The factor list, the weighted sum, default weights of zero, PriorityMaxAge seven days, fair share and TRES.</span></li>
+        <li><a href="https://slurm.schedmd.com/preempt.html">Preemption</a><span>PreemptType, PreemptMode OFF, CANCEL, REQUEUE, SUSPEND, GANG, GraceTime and the requeue requirement.</span></li>
+        <li><a href="https://slurm.schedmd.com/cgroups.html">Control Group in Slurm</a><span>proctrack/cgroup, task/cgroup and jobacct_gather/cgroup; what each plugin constrains; cgroup v1 deprecation.</span></li>
+        <li><a href="https://slurm.schedmd.com/cgroup.conf.html">cgroup.conf(5)</a><span>ConstrainCores, ConstrainRAMSpace, ConstrainDevices, AllowedRAMSpace and the OOM behavior notes.</span></li>
+        <li><a href="https://slurm.schedmd.com/job_container.conf.html">job_container.conf(5)</a><span>Private mount namespaces for /tmp and /dev/shm, BasePath, and the PrologFlags=Contain requirement.</span></li>
+        <li><a href="https://slurm.schedmd.com/pam_slurm_adopt.html">pam_slurm_adopt</a><span>Blocking SSH to nodes without a job, adopting sessions into the external step, and its prerequisites.</span></li>
+        <li><a href="https://slurm.schedmd.com/gres.html">Generic Resource (GRES) Scheduling</a><span>GPU requests, MPS management, MIG management, sharding and shared GRES behavior.</span></li>
+        <li><a href="https://slurm.schedmd.com/gres.conf.html">gres.conf(5)</a><span>Device files, cores, AutoDetect and shard configuration on nodes.</span></li>
+        <li><a href="https://slurm.schedmd.com/cons_tres.html">Consumable Resources in Slurm</a><span>select/linear versus select/cons_tres, tracked sockets, cores, CPUs, memory and GRES.</span></li>
+        <li><a href="https://slurm.schedmd.com/containers.html">Containers Guide</a><span>OCI containers in Slurm, oci.conf, unprivileged operation, host networking and plugin options.</span></li>
+        <li><a href="https://slurm.schedmd.com/slurm.conf.html">slurm.conf(5)</a><span>SlurmdTimeout, SlurmctldTimeout, StateSaveLocation, SelectType, PrologFlags, PriorityType and related parameters.</span></li>
+        <li><a href="https://slurm.schedmd.com/slurmctld.html">slurmctld(8)</a><span>The controller's role, backup host, state recovery and signal handling.</span></li>
+        <li><a href="https://slurm.schedmd.com/slurmd.html">slurmd(8)</a><span>The compute node daemon and what it launches and kills.</span></li>
+        <li><a href="https://slurm.schedmd.com/slurmstepd.html">slurmstepd(8)</a><span>The per job step manager spawned by slurmd.</span></li>
+        <li><a href="https://kueue.sigs.k8s.io/docs/overview/">Kueue overview</a><span>Quotas, admission, preemption, StrictFIFO and BestEffortFIFO, cohorts, and the stated division of labor with kube-scheduler.</span></li>
+        <li><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/">Kubernetes scheduling and eviction</a><span>How kube-scheduler places pods, and how priority and preemption work.</span></li>
+        <li><a href="https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/">Airflow core concepts</a><span>DAGs, tasks, the scheduler and executors.</span></li>
+        <li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a><span>Durable execution, workflows, activities and task queues.</span></li>
+        <li><a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide/">NVIDIA MIG user guide</a><span>How Multi Instance GPU partitions are created and what they isolate.</span></li>
+      </ol>
+
+      <p class="note" style="margin-top: var(--sp-200)">
+        The cluster in every example is invented: gpu01, gpu02, cpu07, jobs 512884 and 481203, users
+        ana and ben. No real cluster, employer or person is described.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="shell footer-inner">
+    <p>
+      An experiment in explaining systems. Static page, no trackers, no accounts. Geist is self
+      hosted under the SIL Open Font License. Built with the visual system in
+      <a href="../../skills/landing-page-design/SKILL.md">skills/landing-page-design</a>.
+    </p>
+    <p><a href="../../">All experiments</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
