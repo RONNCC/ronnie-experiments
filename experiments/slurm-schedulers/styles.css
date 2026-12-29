@@ -434,6 +434,7 @@ button:disabled {
 
   .nav-rail.is-open {
     display: flex;
+    min-height: calc(100vh - var(--nav-h));
   }
 
   .nav-rail a {
