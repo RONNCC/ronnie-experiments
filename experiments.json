@@ -1,5 +1,20 @@
 [
   {
+    "id": "slurm-schedulers",
+    "title": "Slurm from zero: how a workload scheduler thinks",
+    "description": "A beginner-first interactive guide to Slurm for software engineers who have never run a cluster: the whole system in one picture, an sbatch request builder, a job lifecycle you can drive through its states and failures, a FIFO versus backfill Gantt, priority weights you can move, preemption, cgroup isolation, GPU sharing, a Slurm versus Kubernetes versus Airflow comparison, a glossary, a quiz and links to every official doc used.",
+    "path": "experiments/slurm-schedulers/",
+    "category": "Education",
+    "tags": [
+      "Slurm",
+      "HPC",
+      "Scheduling",
+      "Linux",
+      "Interactive"
+    ],
+    "date": "2026-12-29"
+  },
+  {
     "id": "age-vs-gpg",
     "title": "age vs GPG, explained from zero",
     "description": "Two tools for locking files, for first-timers: public and private keys, what is inside an age file, why signing is different, post-quantum keys, a measured speed test, and a row-by-row check of a comparison table.",
